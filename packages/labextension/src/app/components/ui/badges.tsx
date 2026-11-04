@@ -138,3 +138,29 @@ export const FeedbackAssignmentBadge = ({
     </Badge> 
     );
  };
+
+export const FetchedBadge = ({ 
+  className = ''
+ }: { 
+  className?: string; 
+ }) => {
+  return(<Badge
+      className={`${className} ${commonStyle} bg-[#ADADFA] border-[#7979B2] dark:bg-[#06066A] dark:border-[#7979B2]`}
+    >
+      Fetched
+    </Badge> 
+    );
+};
+
+export const SubmittedBadge = ({ 
+  className = ''
+ }: { 
+  className?: string; 
+ }) => {
+  return(<Badge
+      className={`${className} ${commonStyle} bg-[#CED662] border-[#ACB252] dark:bg-[#60651A] dark:border-[#B4BA64]`}
+    >
+      Submitted
+    </Badge> 
+    );
+};
