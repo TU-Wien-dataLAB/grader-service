@@ -87,7 +87,6 @@ export const getRoutes = () => {
           requireRole('student');
           const lectureId = Number(params.lectureId);
           await queryClient.ensureQueryData(lectureQuery(lectureId));
-          await queryClient.ensureQueryData(assignmentsQuery(lectureId));
           return null;
         }}
       ></Route>
