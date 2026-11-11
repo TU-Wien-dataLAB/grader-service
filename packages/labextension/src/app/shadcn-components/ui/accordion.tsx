@@ -13,17 +13,14 @@ function Accordion({
   />
 }
 
-function AccordionItem({
-  className,
-  ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Item>) {
+function AccordionItem({ className, ...props }: AccordionPrimitive.Item.Props) {
   return (
     <AccordionPrimitive.Item
       data-slot="accordion-item"
       className={cn("mt-2 py-3 px-4 bg-card data-[state=closed]:border-l-0 data-[state=open]:border-l-2 data-[state=open]:border-l-primary", className)}
       {...props}
     />
-  )
+  );
 }
 
 type AccordionTriggerProps = React.ComponentProps<typeof AccordionPrimitive.Trigger> & {
@@ -41,7 +38,15 @@ function AccordionTrigger({
   ...props
 }: AccordionTriggerProps) {
   return (
-    <AccordionPrimitive.Header className="flex">
+    <AccordionPrimitive.Header className="flex items-center justify-between bg-[#F5F5F5] text-primary gap-2 px-4">
+      <ChevronDownIcon
+        data-slot="accordion-trigger-icon"
+        className="pointer-events-none size-4 text-primary shrink-0 group-aria-expanded/accordion-trigger:hidden"
+      />
+      <ChevronUpIcon
+        data-slot="accordion-trigger-icon"
+        className="pointer-events-none hidden size-4 text-primary shrink-0 group-aria-expanded/accordion-trigger:inline"
+      />
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
@@ -66,18 +71,18 @@ function AccordionTrigger({
         </Button>
       )}
     </AccordionPrimitive.Header>
-  )
+  );
 }
 
 function AccordionContent({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Content>) {
+}: AccordionPrimitive.Panel.Props) {
   return (
-    <AccordionPrimitive.Content
+    <AccordionPrimitive.Panel
       data-slot="accordion-content"
-      className="overflow-hidden text-sm data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
+      className="overflow-hidden text-sm data-open:animate-accordion-down data-closed:animate-accordion-up"
       {...props}
     >
       <div className={cn(className)}>{children}</div>
@@ -85,4 +90,4 @@ function AccordionContent({
   )
 }
 
-export { Accordion, AccordionItem, AccordionTrigger, AccordionContent }
+export { Accordion, AccordionItem, AccordionTrigger, AccordionContent };
