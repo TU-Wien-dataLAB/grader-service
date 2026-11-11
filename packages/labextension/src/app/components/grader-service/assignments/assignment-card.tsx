@@ -47,7 +47,7 @@ export const AssignmentCard = (props: IAssignment) => {
   /* assignment tabs */
   const navigate = useNavigate();
   const goToAssignment = (tab: string) => {
-    navigate(`/lectures/${lectureId}/assignments/${props.assignment.id}`, {
+    navigate(`/instructor/lectures/${lectureId}/assignments/${props.assignment.id}`, {
       state: { activeTab: tab }
     });
   };

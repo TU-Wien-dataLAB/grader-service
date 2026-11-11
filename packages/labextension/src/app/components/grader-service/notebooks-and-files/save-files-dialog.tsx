@@ -212,11 +212,11 @@ export const SaveFilesDialog = (props: ISaveFilesDialogProps) => {
 
                     {unselectedFileTrees.length > 0 && (
                       <Accordion>
-                        <AccordionItem value="unselected-files">
+                        <AccordionItem value="unselected-files" className="bg-[#F5F5F5]">
                           <AccordionTrigger>
                             Unselected notebooks & files
                           </AccordionTrigger>
-                          <AccordionContent className="flex max-h-100 overflow-y-scroll p-4 flex-col items-start self-stretch border-primary border-l-2 bg-[#F5F5F5] gap-1">
+                          <AccordionContent className="flex max-h-100 overflow-y-scroll pt-2 flex-col items-start self-stretch gap-1">
                             {unselectedFileTrees.map(file =>
                               renderRow(file, 0)
                             )}

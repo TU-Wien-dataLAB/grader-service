@@ -19,23 +19,64 @@ import { Submission } from "../../../model/submission";
 
 //TODO: delete mockFiles when files are available from backend
 const mockFiles: IFile[] = [
-  { name: 'notebook.ipynb', path: 'notebook.ipynb', type: 'file', content: [] },
+  {
+    name: 'notebook.ipynb',
+    path: 'notebook.ipynb',
+    type: 'file',
+    last_modified: '2026-11-05T09:12:00Z',
+    size: 31_457_280, // ~30 MB
+    content: [],
+  },
   {
     name: 'data',
     path: 'data',
     type: 'directory',
+    last_modified: '2026-11-06T14:45:00Z',
+    size: 0,
     content: [
-      { name: 'train.csv', path: 'data/train.csv', type: 'file', content: [] },
-      { name: 'test.csv', path: 'data/test.csv', type: 'file', content: [] },
+      {
+        name: 'train.csv',
+        path: 'data/train.csv',
+        type: 'file',
+        last_modified: '2026-11-06T14:40:00Z',
+        size: 2_411_724, // ~2.3 MB
+        content: [],
+      },
+      {
+        name: 'test.csv',
+        path: 'data/test.csv',
+        type: 'file',
+        last_modified: '2026-11-06T14:41:00Z',
+        size: 604_160, // ~590 KB
+        content: [],
+      },
       {
         name: 'raw',
         path: 'data/raw',
         type: 'directory',
-        content: [{ name: 'dump.json', path: 'data/raw/dump.json', type: 'file', content: [] }],
+        last_modified: '2026-11-06T14:42:00Z',
+        size: 0,
+        content: [
+          {
+            name: 'dump.json',
+            path: 'data/raw/dump.json',
+            type: 'file',
+            last_modified: '2026-11-06T14:42:00Z',
+            size: 1_024, // 1 KB
+            content: [],
+          },
+        ],
       },
     ],
   },
-  { name: 'script.py', path: 'script.py', type: 'file', content: [] },
+  {
+    name: 'script.py',
+    path: 'script.py',
+    type: 'file',
+    last_modified: '2026-11-07T18:30:00Z',
+    size: 4_096, // 4 KB
+    content: [],
+  },
 ];
 
 const mockSubmissions = [

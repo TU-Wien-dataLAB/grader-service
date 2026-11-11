@@ -61,7 +61,7 @@ export const Assignment = () => {
     >
       <div className={'flex items-center gap-6 self-stretch'}>
         <div className={'flex items-center gap-4 w-full'}>
-          <Link to={`/lectures/${lectureId}`}>
+          <Link to={`/instructor/lectures/${lectureId}`}>
             <ArrowLeft className={'size-4 cursor-pointer text-primary'} />
           </Link>
           <div

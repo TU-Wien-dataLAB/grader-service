@@ -1,23 +1,24 @@
-import * as React from "react"
-import { ChevronDownIcon} from "lucide-react"
-import { Accordion as AccordionPrimitive } from "radix-ui"
+import * as React from 'react';
+import { Accordion as AccordionPrimitive } from '@base-ui/react/accordion';
+import { cn } from '../../lib/utils';
+import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
+import { Button } from "./button";
 
-import { cn } from "../../lib/utils"
-import { Button } from "./button"
-
-function Accordion({
-  ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Root>) {
-  return <AccordionPrimitive.Root 
-    data-slot="accordion" {...props} 
-  />
+function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
+  return (
+    <AccordionPrimitive.Root
+      data-slot="accordion"
+      className={cn('', className)}
+      {...props}
+    />
+  );
 }
 
 function AccordionItem({ className, ...props }: AccordionPrimitive.Item.Props) {
   return (
     <AccordionPrimitive.Item
       data-slot="accordion-item"
-      className={cn("mt-2 py-3 px-4 bg-card data-[state=closed]:border-l-0 data-[state=open]:border-l-2 data-[state=open]:border-l-primary", className)}
+      className={cn("mt-2 py-3 px-4 bg-card data-closed:border-l-0 data-open:border-l-2 data-open:border-l-primary", className)}      
       {...props}
     />
   );
@@ -38,15 +39,8 @@ function AccordionTrigger({
   ...props
 }: AccordionTriggerProps) {
   return (
-    <AccordionPrimitive.Header className="flex items-center justify-between bg-[#F5F5F5] text-primary gap-2 px-4">
-      <ChevronDownIcon
-        data-slot="accordion-trigger-icon"
-        className="pointer-events-none size-4 text-primary shrink-0 group-aria-expanded/accordion-trigger:hidden"
-      />
-      <ChevronUpIcon
-        data-slot="accordion-trigger-icon"
-        className="pointer-events-none hidden size-4 text-primary shrink-0 group-aria-expanded/accordion-trigger:inline"
-      />
+    <AccordionPrimitive.Header className="flex items-center justify-between text-primary gap-2">
+
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
@@ -55,7 +49,14 @@ function AccordionTrigger({
         )}
         {...props}
       >
-        <ChevronDownIcon className="pointer-events-none size-4 shrink-0 translate-y-0.5 text-primary transition-transform duration-200" />
+      <ChevronDownIcon
+        data-slot="accordion-trigger-icon"
+        className="pointer-events-none size-4 text-primary shrink-0 group-aria-expanded/accordion-trigger:hidden"
+      />
+      <ChevronUpIcon
+        data-slot="accordion-trigger-icon"
+        className="pointer-events-none hidden size-4 text-primary shrink-0 group-aria-expanded/accordion-trigger:inline"
+      />
         {children}
       </AccordionPrimitive.Trigger>
        {actionIcon && (
@@ -85,9 +86,16 @@ function AccordionContent({
       className="overflow-hidden text-sm data-open:animate-accordion-down data-closed:animate-accordion-up"
       {...props}
     >
-      <div className={cn(className)}>{children}</div>
-    </AccordionPrimitive.Content>
-  )
+      <div
+        className={cn(
+          'h-(--accordion-panel-height) pt-0 pb-2.5 data-ending-style:h-0 data-starting-style:h-0 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4',
+          className
+        )}
+      >
+        {children}
+      </div>
+    </AccordionPrimitive.Panel>
+  );
 }
 
 export { Accordion, AccordionItem, AccordionTrigger, AccordionContent };

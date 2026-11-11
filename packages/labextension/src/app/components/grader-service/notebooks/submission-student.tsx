@@ -72,7 +72,7 @@ export const SubmissionStudent = ({ submissions, onDelete }: SubmissionStudentPr
   const files = ["notebook.ipynb", "report.pdf"].map(name => ({ name, path: name, type: "file" })) as IFile[];
 
   return (
-    <Accordion type="multiple" className="w-full">
+    <Accordion className="w-full">
       {sorted.map(s => (
         <AccordionItem key={s.id} value={String(s.id)}>
           <AccordionTrigger
