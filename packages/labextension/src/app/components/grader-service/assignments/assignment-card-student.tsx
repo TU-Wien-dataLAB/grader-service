@@ -20,7 +20,7 @@ import { useParams } from 'react-router';
 import { getSubmissionCount, getSubmissions } from '../../../../services/submissions.service';
 import { useQuery } from '@tanstack/react-query';
 import { ChangesAssignmentBadge, FeedbackAssignmentBadge, NewAssignmentBadge, NoSubmissionAssignmentBadge } from '../../ui/badges';
-import { MoreTimeIcon } from '../../../../assets/more-time-icon';
+//import { MoreTimeIcon } from '../../../../assets/more-time-icon';
 import { getFiles, lectureBasePath } from '../../../../services/local-file.service';
 import { lectureQuery } from '../../../../services/queries/lectures.queries';
 
@@ -114,9 +114,9 @@ export const AssignmentCardStudent = (props: IAssignment) => {
                       <TooltipContent>Deadline over</TooltipContent>
                     </Tooltip>
                   )}
-                {props.assignment.settings.late_submission && (new Date(props.assignment.settings?.deadline) > new Date()) &&
+                {/*props.assignment.settings.late_submission && (new Date(props.assignment.settings?.deadline) > new Date()) &&
                     <MoreTimeIcon className="absolute right-0 top-0 size-4 translate-x-1/2 -translate-y-1/2 text-primary"/>
-                }
+                */}
               </div>
             </div>
             <div className={'flex flex-col gap-2 items-start'}>
