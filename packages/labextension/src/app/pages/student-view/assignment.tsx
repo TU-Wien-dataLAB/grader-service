@@ -5,20 +5,21 @@ import { ArrowLeft, EllipsisVertical} from "lucide-react";
 import { EmptyState } from "../../components/utils/empty-state";
 import { EmptyIcon } from "../../../assets/empty-icon";
 import { Button } from "../../shadcn-components/ui/button";
-import { FileStudent } from "../../components/grader-service/notebooks/file-student";
-import { FolderStudent } from "../../components/grader-service/notebooks/folder-student";
-import { SubmissionStudent } from "../../components/grader-service/notebooks/submission-student";
+import { SubmissionStudent } from "../../components/grader-service/notebooks-and-files/submission-student";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
-//import { lectureQuery } from "../../../services/queries/lectures.queries";
-//import { getFiles, lectureBasePath } from '../../../services/local-file.service';
+import { lectureQuery } from "../../../services/queries/lectures.queries";
+import { getFiles, lectureBasePath } from '../../../services/local-file.service';
 import { getSubmissions } from "../../../services/submissions.service";
 import { getAssignment } from "../../../services/assignments.service";
-import { IFile } from "../../../services/local-file.service";
+//import { IFile } from "../../../services/local-file.service";
 import { Submission } from "../../../model/submission";
+import { pullAssignment } from "../../../services/git.service";
+import { RepoType } from "../../components/utils/repo-type";
+import { FileViewStudent } from "../../components/grader-service/notebooks-and-files/file-view-student";
 
 //TODO: delete mockFiles when files are available from backend
-const mockFiles: IFile[] = [
+{/* const mockFiles: IFile[] = [
   {
     name: 'notebook.ipynb',
     path: 'notebook.ipynb',
@@ -78,6 +79,7 @@ const mockFiles: IFile[] = [
     content: [],
   },
 ];
+ */}
 
 const mockSubmissions = [
   {
@@ -110,17 +112,33 @@ const mockSubmissions = [
     feedback_status: 'not_generated',
     edited: true,
   },
+    {
+    id: 3,
+    submitted_at: '2026-11-06T14:45:00Z',
+    auto_status: 'automatically_graded',
+    manual_status: 'manually_graded',
+    user_id: 7,
+    user_display_name: 'Lina Hoffmann',
+    grading_score: 8,
+    score_scaling: 1,
+    score: 8,
+    assignid: 33,
+    commit_hash: 'b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1',
+    feedback_status: 'not_generated',
+    edited: true,
+  },
 ] as Submission[];
+
 
 export const Assignment = () => {
     const params = useParams();
+    
     const lectureId = Number(params.lectureId);
-
-    /*const { data: lecture } = useQuery(
+    const { data: lecture } = useQuery(
         lectureQuery(lectureId)
-    );*/
+    );
+    
     const assignmentId = Number(params.assignmentId);
-
     const { data: assignment, isPending: isAssignmentPending } = useQuery({
     queryKey: ['assignment', lectureId, assignmentId],
     queryFn: async () => {
@@ -130,13 +148,14 @@ export const Assignment = () => {
     }); 
     const maxSubmissions = assignment?.settings?.max_submissions;
 
+    
+
     const { data: files } = useQuery({
     queryKey: ['files', lectureId, assignmentId],
     queryFn: async () => {
         //TODO: uncomment when files are available
-        //const files = await getFiles(`${lectureBasePath}${lecture?.code}/assignments/${assignmentId}`); 
-        const files = mockFiles;
-        return files
+        const files = await getFiles(`${lectureBasePath}${lecture?.code}/assignments/${assignmentId}`); 
+        return files;
     },
     }); 
     const isAssignmentfetched = files?.length > 0;
@@ -175,24 +194,6 @@ export const Assignment = () => {
         }
     }
 
-    const FileTree = ({ entries, nested = false }: { entries: IFile[]; nested?: boolean }) => {
-        const files = entries.filter(e => e.type !== 'directory');
-        const folders = entries.filter(e => e.type === 'directory');
-
-        return (
-            <>
-            {files.map(file => (
-                <FileStudent key={file.path} name={file.name} nested={nested} />
-            ))}
-            {folders.map(folder => (
-                <FolderStudent key={folder.path} name={folder.name}>
-                <FileTree entries={folder.content ?? []} nested />
-                </FolderStudent>
-            ))}
-            </>
-        );
-    };
-
     return(
         <div
         className={
@@ -203,9 +204,7 @@ export const Assignment = () => {
             <>
             <div className={'flex flex-row gap-4 items-center w-full'}>
                 <Link to={`/student/lectures/${lectureId}`} >
-                <Button variant="link">
-                    <ArrowLeft className="h-6 w-6 text-primary" />
-                </Button>
+                    <ArrowLeft className={'size-4 cursor-pointer text-primary'} />
                 </Link>
               <h1 className={'text-2xl w-full font-bold truncate'}>
                 {assignment?.name}
@@ -244,10 +243,10 @@ export const Assignment = () => {
                 {isAssignmentfetched ? (
                     <div className="flex flex-col self-stretch overflow-y-auto gap-4">
                         <div className={'flex flex-col gap-2'}>
-                            <FileTree entries={files ?? []} />
+                            <FileViewStudent entries={files ?? []} />
                         </div>
                         <div className={'flex flex-row gap-4'}>
-                            <Button variant="default">
+                            <Button variant="default" disabled={(!submissions.length || submissions.length >= (maxSubmissions ?? Infinity))}>
                                 Submit
                             </Button>
                             <Button variant="outline">
@@ -269,7 +268,7 @@ export const Assignment = () => {
                             />
                         </div>
                         <div className={'flex flex-row gap-4'}>
-                            <Button variant="default">
+                            <Button variant="default" onClick={() => pullAssignment(lectureId, assignmentId, RepoType.RELEASE)}>
                                 Fetch notebooks & files
                             </Button>
                             <Button variant="outline">
