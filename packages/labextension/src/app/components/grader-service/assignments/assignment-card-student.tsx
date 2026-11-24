@@ -7,22 +7,16 @@ import {
   CardTitle,
 } from '../../../shadcn-components/ui/card';
 import { Button } from '../../../shadcn-components/ui/button';
-import { Octagon, OctagonAlert } from 'lucide-react';
-import { getDateTime } from '../../utils/utils';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '../../../shadcn-components/ui/tooltip';
 import { Assignment } from '../../../../model/assignment';
 import { Link } from 'react-router';
 import { useParams } from 'react-router';
 import { getSubmissionCount, getSubmissions } from '../../../../services/submissions.service';
 import { useQuery } from '@tanstack/react-query';
 import { ChangesAssignmentBadge, FeedbackAssignmentBadge, NewAssignmentBadge, NoSubmissionAssignmentBadge } from '../../ui/badges';
-//import { MoreTimeIcon } from '../../../../assets/more-time-icon';
 import { getFiles, lectureBasePath } from '../../../../services/local-file.service';
 import { lectureQuery } from '../../../../services/queries/lectures.queries';
+import { DeadlineIcon } from '../../ui/deadline-icon';
+import { getDateTime } from '../../utils/utils';
 
 export interface IAssignment {
   key: React.Key;
@@ -46,7 +40,7 @@ export const AssignmentCardStudent = (props: IAssignment) => {
     queryFn: async () => {
         const submissions = await getSubmissions(lectureId, props.assignment.id, undefined, false);
         for (const s of submissions){
-            if(s.feedback_status) return true;
+            if(s.feedback_status == 'generated') return true;
         }
         return false;
     },
@@ -56,7 +50,7 @@ export const AssignmentCardStudent = (props: IAssignment) => {
       lectureQuery(lectureId)
     );
 
-    const { data: isAssignmentfetched } = useQuery({
+    const { data: isAssignmentfetched, isPending: isPendingAssignments } = useQuery({
     queryKey: ['filesStatus', lectureId, props.assignment.id],
     queryFn: async () => {
         const files = await getFiles(`${lectureBasePath}${lecture?.code}/assignments/${props.assignment.id}`);
@@ -69,7 +63,7 @@ export const AssignmentCardStudent = (props: IAssignment) => {
         if (deadline && (new Date(deadline) < new Date()) && submissionCount === 0) {
             return <NoSubmissionAssignmentBadge/>;
         } 
-        else if (!isAssignmentfetched) {
+        else if (!isAssignmentfetched && !isPendingAssignments) {
             return <NewAssignmentBadge/>;
         } else if (false) {
             return <ChangesAssignmentBadge/>;
@@ -102,21 +96,10 @@ export const AssignmentCardStudent = (props: IAssignment) => {
                 {props.assignment.settings?.deadline
                   ? getDateTime(new Date(props.assignment.settings?.deadline))
                   : '-'}
-                {props.assignment.settings?.deadline &&
-                  new Date(props.assignment.settings?.deadline) < new Date() && (
-                    <Tooltip>
-                      <TooltipTrigger>
-                            <span className="relative inline-flex size-4">
-                            <Octagon className="absolute inset-0 size-4 fill-red-500 text-red-500" />
-                            <OctagonAlert className="absolute inset-0 size-4 text-card [&>path:last-child]:stroke-red-500" />
-                            </span>                      
-                        </TooltipTrigger>
-                      <TooltipContent>Deadline over</TooltipContent>
-                    </Tooltip>
-                  )}
-                {/*props.assignment.settings.late_submission && (new Date(props.assignment.settings?.deadline) > new Date()) &&
-                    <MoreTimeIcon className="absolute right-0 top-0 size-4 translate-x-1/2 -translate-y-1/2 text-primary"/>
-                */}
+                <DeadlineIcon 
+                  deadline={props.assignment.settings?.deadline} 
+                  lateSubmission={props.assignment.settings?.late_submission}
+                />
               </div>
             </div>
             <div className={'flex flex-col gap-2 items-start'}>

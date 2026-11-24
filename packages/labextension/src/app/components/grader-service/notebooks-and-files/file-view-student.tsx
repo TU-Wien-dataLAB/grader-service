@@ -10,7 +10,9 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from "../../../shadcn-components/ui/accordion";
-import type { IFile } from "../../../../services/local-file.service";
+import { type IFile } from "../../../../services/local-file.service";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../../shadcn-components/ui/tooltip";
+
 
 interface FileViewStudentProps {
   entries: IFile[];
@@ -54,15 +56,23 @@ const FileRow = ({ file, nested = false, onDownload }: FileRowProps) => (
         ({formatFileSize(file.size)})
       </span>
     )}
+    <Tooltip >
+      <TooltipTrigger className="ml-auto shrink-0">
+        <Button
+          variant="ghost"
+          onClick={() => onDownload?.(file)}
+          className="ml-auto shrink-0"
+          aria-label={`Download ${file.name}`}
+        >
+          <DownloadIcon className="h-4 w-4 text-primary" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        Download
+      </TooltipContent>
+    </Tooltip>
 
-    <Button
-      variant="ghost"
-      onClick={() => onDownload?.(file)}
-      className="ml-auto shrink-0"
-      aria-label={`Download ${file.name}`}
-    >
-      <DownloadIcon className="h-4 w-4 text-primary" />
-    </Button>
+    
   </div>
 );
 

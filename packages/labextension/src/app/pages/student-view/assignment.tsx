@@ -1,7 +1,7 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { FeedbackAssignmentBadge, FetchedBadge, NewAssignmentBadge, SubmittedBadge } from "../../components/ui/badges";
 import { Link } from 'react-router';
-import { ArrowLeft, EllipsisVertical} from "lucide-react";
+import { ArrowLeft, CircleMinus, Octagon, OctagonAlert} from "lucide-react";
 import { EmptyState } from "../../components/utils/empty-state";
 import { EmptyIcon } from "../../../assets/empty-icon";
 import { Button } from "../../shadcn-components/ui/button";
@@ -9,130 +9,29 @@ import { SubmissionStudent } from "../../components/grader-service/notebooks-and
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { lectureQuery } from "../../../services/queries/lectures.queries";
-import { getFiles, lectureBasePath } from '../../../services/local-file.service';
-import { getSubmissions } from "../../../services/submissions.service";
+import { getFiles, lectureBasePath, openInFileBrowser } from '../../../services/local-file.service';
+import { getSubmissionCount, getSubmissions } from "../../../services/submissions.service";
 import { getAssignment } from "../../../services/assignments.service";
-//import { IFile } from "../../../services/local-file.service";
-import { Submission } from "../../../model/submission";
-import { pullAssignment } from "../../../services/git.service";
-import { RepoType } from "../../components/utils/repo-type";
 import { FileViewStudent } from "../../components/grader-service/notebooks-and-files/file-view-student";
-
-//TODO: delete mockFiles when files are available from backend
-{/* const mockFiles: IFile[] = [
-  {
-    name: 'notebook.ipynb',
-    path: 'notebook.ipynb',
-    type: 'file',
-    last_modified: '2026-11-05T09:12:00Z',
-    size: 31_457_280, // ~30 MB
-    content: [],
-  },
-  {
-    name: 'data',
-    path: 'data',
-    type: 'directory',
-    last_modified: '2026-11-06T14:45:00Z',
-    size: 0,
-    content: [
-      {
-        name: 'train.csv',
-        path: 'data/train.csv',
-        type: 'file',
-        last_modified: '2026-11-06T14:40:00Z',
-        size: 2_411_724, // ~2.3 MB
-        content: [],
-      },
-      {
-        name: 'test.csv',
-        path: 'data/test.csv',
-        type: 'file',
-        last_modified: '2026-11-06T14:41:00Z',
-        size: 604_160, // ~590 KB
-        content: [],
-      },
-      {
-        name: 'raw',
-        path: 'data/raw',
-        type: 'directory',
-        last_modified: '2026-11-06T14:42:00Z',
-        size: 0,
-        content: [
-          {
-            name: 'dump.json',
-            path: 'data/raw/dump.json',
-            type: 'file',
-            last_modified: '2026-11-06T14:42:00Z',
-            size: 1_024, // 1 KB
-            content: [],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    name: 'script.py',
-    path: 'script.py',
-    type: 'file',
-    last_modified: '2026-11-07T18:30:00Z',
-    size: 4_096, // 4 KB
-    content: [],
-  },
-];
- */}
-
-const mockSubmissions = [
-  {
-    id: 1,
-    submitted_at: '2026-11-03T09:12:00Z',
-    auto_status: 'automatically_graded',
-    manual_status: 'not_graded',
-    user_id: 7,
-    user_display_name: 'Lina Hoffmann',
-    grading_score: 6,
-    score_scaling: 1,
-    score: 6,
-    assignid: 33,
-    commit_hash: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0',
-    feedback_status: 'not_generated',
-    edited: false,
-  },
-  {
-    id: 2,
-    submitted_at: '2026-11-06T14:45:00Z',
-    auto_status: 'automatically_graded',
-    manual_status: 'manually_graded',
-    user_id: 7,
-    user_display_name: 'Lina Hoffmann',
-    grading_score: 8,
-    score_scaling: 1,
-    score: 8,
-    assignid: 33,
-    commit_hash: 'b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1',
-    feedback_status: 'not_generated',
-    edited: true,
-  },
-    {
-    id: 3,
-    submitted_at: '2026-11-06T14:45:00Z',
-    auto_status: 'automatically_graded',
-    manual_status: 'manually_graded',
-    user_id: 7,
-    user_display_name: 'Lina Hoffmann',
-    grading_score: 8,
-    score_scaling: 1,
-    score: 8,
-    assignid: 33,
-    commit_hash: 'b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1',
-    feedback_status: 'not_generated',
-    edited: true,
-  },
-] as Submission[];
+import { MoreTimeIcon } from "../../../assets/more-time-icon";
+import { getDateTime } from "../../components/utils/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../shadcn-components/ui/tooltip";
+import { RestoreDropdownStudent } from "../../components/grader-service/notebooks-and-files/restore-dropdown-student";
+import { ModaleDialog } from "../../components/grader-service/notebooks-and-files/modale-dialog-student";
+import { useMutationStatus } from "../../../widget";
+import { SuccessBanner } from "../../components/ui/success-banner";
+import { ErrorBanner } from "../../components/ui/error-banner";
+import { useAssignmentPull } from "../../hooks/assignment/assignment-pull-hook";
+import { useAssignmentReset } from "../../hooks/assignment/assignment-reset-hook";
+import { useAssignmentSubmit } from "../../hooks/submissions/submission-submit-hook";
+import { Spinner } from "../../shadcn-components/ui/spinner";
+import { getHasDeadlinePassed } from "../../components/utils/deadline";
+import { useAssignmentDownload } from "../../hooks/submissions/submission-download-hook";
 
 
 export const Assignment = () => {
     const params = useParams();
-    
+   
     const lectureId = Number(params.lectureId);
     const { data: lecture } = useQuery(
         lectureQuery(lectureId)
@@ -140,50 +39,51 @@ export const Assignment = () => {
     
     const assignmentId = Number(params.assignmentId);
     const { data: assignment, isPending: isAssignmentPending } = useQuery({
-    queryKey: ['assignment', lectureId, assignmentId],
-    queryFn: async () => {
-        const assignment = await getAssignment(lectureId, assignmentId);
-        return assignment;
-    },
+        queryKey: ['assignment', lectureId, assignmentId],
+        queryFn: async () => {
+            const assignment = await getAssignment(lectureId, assignmentId);
+            return assignment;
+        },
     }); 
+
     const maxSubmissions = assignment?.settings?.max_submissions;
 
-    
+    const { data: submissionCount = 0 } = useQuery({
+        queryKey: ['submissionCount', lectureId, assignmentId],
+        queryFn: async () => {
+            const res = await getSubmissionCount(lectureId, assignmentId);
+            return res.submission_count;
+        },
+    });
 
     const { data: files } = useQuery({
-    queryKey: ['files', lectureId, assignmentId],
-    queryFn: async () => {
-        //TODO: uncomment when files are available
-        const files = await getFiles(`${lectureBasePath}${lecture?.code}/assignments/${assignmentId}`); 
-        return files;
-    },
+        queryKey: ['files', lectureId, assignmentId],
+        queryFn: async () => {
+            const files = await getFiles(`${lectureBasePath}${lecture?.code}/assignments/${assignmentId}`); 
+            return files;
+        },
     }); 
     const isAssignmentfetched = files?.length > 0;
 
     const { data: submissions } = useQuery({
     queryKey: ['submissions', lectureId, assignmentId],
     queryFn: async () => {
-        //TODO: uncomment when files are available
-        //const submissions = await getSubmissions(lectureId, assignmentId, undefined, false);
-        const submissions = mockSubmissions;
+        const submissions = await getSubmissions(lectureId, assignmentId, undefined, false, false);
         return submissions;
     },
     }); 
-    const isSubmitted = submissions?.length > 0;
+    const isSubmitted = submissionCount > 0;
+    const feedbackStatus = submissions?.some(s => s.feedback_status === 'generated') ?? false;
+    const maxSubmisionsReached = submissionCount >= (maxSubmissions ?? Infinity); 
+    const hasDeadlinePassed = useMemo(
+        () => getHasDeadlinePassed(assignment),
+        [assignment?.settings?.deadline, assignment?.settings?.late_submission]
+    );
 
-    const { data: feedbackStatus } = useQuery({
-    queryKey: ['feedbackStatus', lectureId, assignmentId],
-    queryFn: async () => {
-        const submissions = await getSubmissions(lectureId, assignmentId, undefined, false);
-        for (const s of submissions){
-            if(s.feedback_status) return true;
-        }
-        return false;
-    },
-    }); 
-
+    const { status } = useMutationStatus();
+    
     const badgeCase = () => {
-        if (!isAssignmentfetched) {
+        if (!isAssignmentfetched && !isAssignmentPending) {
             return <NewAssignmentBadge/>;
         }else if (feedbackStatus) {
             return <FeedbackAssignmentBadge/>;
@@ -194,7 +94,20 @@ export const Assignment = () => {
         }
     }
 
+    const { handlePullAssignment, isPulling } = useAssignmentPull();
+    const { handleResetAssignment } = useAssignmentReset();
+    const { handleSubmitAssignment } = useAssignmentSubmit();
+    const { handleDownload } = useAssignmentDownload();
+
+    const [openReset, setOpenReset] = useState(false);
+    const [openSubmit, setOpenSubmit] = useState(false);
+
+    useEffect(() => {
+        openInFileBrowser(`${lectureBasePath}${lecture.code}/assignments/${assignmentId}`);
+    });
+
     return(
+        <>
         <div
         className={
             'flex flex-col bg-background items-start p-6 gap-6 self-stretch w-full h-full overflow-hidden'
@@ -211,19 +124,42 @@ export const Assignment = () => {
               </h1>
             </div>
 
+            {status.status === 'success' && <SuccessBanner message={status.message} />}
+            {status.status === 'error' && <ErrorBanner message={status.message} />}
+
             <div className="grid grid-cols-[auto_1fr] grid-rows-3 text-[14px] gap-x-4 gap-y-1 items-center">
                 <h6 className="font-bold">Status</h6>
 
                 {badgeCase()}
 
                 <h6 className="font-bold">Deadline</h6>
-                <h6>{assignment?.settings?.deadline}</h6>
+                <div className="flex flex-row gap-2 items-center">
+                    <h6>
+                        {assignment.settings?.deadline
+                        ? getDateTime(new Date(assignment.settings?.deadline))
+                        : '-'}
+                    </h6>
+                    {assignment.settings?.deadline &&
+                        new Date(assignment.settings?.deadline) < new Date() && (
+                            <Tooltip>
+                            <TooltipTrigger>
+                                    <span className="relative inline-flex size-4">
+                                    <Octagon className="absolute inset-0 size-4 fill-red-500 text-red-500" />
+                                    <OctagonAlert className="absolute inset-0 size-4 text-card [&>path:last-child]:stroke-red-500" />
+                                    </span>                      
+                                </TooltipTrigger>
+                            <TooltipContent>Deadline over</TooltipContent>
+                            </Tooltip>
+                    )}
+                    {assignment.settings.late_submission && (new Date(assignment.settings?.deadline) > new Date()) &&
+                        <MoreTimeIcon className="relative right-0 top-0 size-4 text-primary"/>
+                    }
+                </div>
 
                 <h6 className="font-bold">Max Points</h6>
                 <h6>{assignment?.points}</h6>
             </div>
-            </>
-            )}
+            
 
             <div className={'w-full flex flex-col gap-6 overflow-y-auto'}>
                 <div className={'flex flex-col gap-4 w-full'}>
@@ -233,65 +169,161 @@ export const Assignment = () => {
                         </h2>
                         {isAssignmentfetched && (
                         <div className={'flex flex-row items-center gap-2 ml-auto'}>
-                            <Button variant="outline">Reset</Button>
-                            <EllipsisVertical className="h-6 w-6 m-2 text-primary" />
+                            <Button 
+                                variant="outline"
+                                onClick={e => {
+                                    e.stopPropagation(); 
+                                    setOpenReset(true);
+                                }}
+                            >
+                                Reset
+                            </Button>
+                            {isSubmitted && (submissions?.length > 0) && (
+                                <RestoreDropdownStudent
+                                    submissions={submissions}
+                                    lectureId={lectureId}
+                                    assignmentId={assignmentId}
+                                />                 
+                            )}
+                            
                         </div>
                         )}
                     </div>
                 
 
-                {isAssignmentfetched ? (
-                    <div className="flex flex-col self-stretch overflow-y-auto gap-4">
-                        <div className={'flex flex-col gap-2'}>
-                            <FileViewStudent entries={files ?? []} />
+                    {isAssignmentfetched ? (
+                        <div className="flex flex-col self-stretch overflow-y-auto gap-4">
+                            <div className="flex flex-col gap-2">
+                                <FileViewStudent entries={files ?? []} onDownload={handleDownload} />
+                            </div>
+                            <div className="flex flex-row gap-4">
+                                <Tooltip>
+                                    <TooltipTrigger>
+                                        <span>
+                                            <Button
+                                                variant="default"
+                                                disabled={hasDeadlinePassed || maxSubmisionsReached}
+                                                onClick={e => {
+                                                    e.stopPropagation(); 
+                                                    setOpenSubmit(true);
+                                                }}
+                                            >
+                                                {hasDeadlinePassed ? (
+                                                    <>
+                                                        <CircleMinus className="fill-primary-foreground stroke-border" />
+                                                        Submit
+                                                    </>
+                                                ) : maxSubmisionsReached ? (
+                                                    <>
+                                                        <CircleMinus className="fill-primary-foreground stroke-border" />
+                                                        Submit (0 left)
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        Submit{' '}
+                                                        {maxSubmissions
+                                                            ? `(${maxSubmissions - submissionCount} left)`
+                                                            : null}
+                                                    </>
+                                                )}
+                                            </Button>
+                                        </span>
+                                    </TooltipTrigger>
+                                    {!hasDeadlinePassed && maxSubmisionsReached && (
+                                        <TooltipContent className="max-w-50">
+                                            You've reached the maximum number of submissions.
+                                        </TooltipContent>
+                                    )}
+                                </Tooltip>
+                                <Button
+                                    variant="outline"
+                                    onClick={() =>
+                                        openInFileBrowser(
+                                            `${lectureBasePath}${lecture.code}/assignments/${assignmentId}`
+                                        )
+                                    }
+                                >
+                                    Show in filebrowser
+                                </Button>
+                            </div>
                         </div>
-                        <div className={'flex flex-row gap-4'}>
-                            <Button variant="default" disabled={(!submissions.length || submissions.length >= (maxSubmissions ?? Infinity))}>
-                                Submit
-                            </Button>
-                            <Button variant="outline">
-                                Show in filebrowser
-                            </Button>
+                    ) : !isPulling ? (
+                        <div className="flex flex-col items-center py-6 self-stretch w-full">
+                            <div className="max-w-xs text-center">
+                                <EmptyState
+                                    title="No notebooks & files yet"
+                                    icon={<EmptyIcon />}
+                                    description='Use "Fetch notebooks & files" to load content or "Show in filebrowser" to access them manually.'
+                                />
+                            </div>
+                            <div className="flex flex-row gap-4">
+                                <Button
+                                    variant="default"
+                                    onClick={() => handlePullAssignment(lectureId, assignmentId)}
+                                >
+                                    Fetch notebooks & files
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    onClick={() =>
+                                        openInFileBrowser(
+                                            `${lectureBasePath}${lecture.code}/assignments/${assignmentId}`
+                                        )
+                                    }
+                                >
+                                    Show in filebrowser
+                                </Button>
+                            </div>
                         </div>
-                    </div>
-                    
-        
-                ) : (
-                    <div className={'flex flex-col items-center py-6 self-stretch w-full'}>
-                        <div className={'max-w-xs text-center'}>
-                            <EmptyState
-                                title={'No notebooks & files yet'}
-                                icon={<EmptyIcon />}
-                                description={
-                                'Use "Fetch notebooks & files" to load content or "Show in filebrowser" to access them manually.'
-                                }
-                            />
+                    ) : (
+                        <div className="flex flex-col items-center py-6 self-stretch w-full">
+                            <Spinner className="size-24 text-primary"/>
+                            <div className="text-[24px] font-bold text-secondary-background pl-3">
+                                Loading...
+                            </div>
                         </div>
-                        <div className={'flex flex-row gap-4'}>
-                            <Button variant="default" onClick={() => pullAssignment(lectureId, assignmentId, RepoType.RELEASE)}>
-                                Fetch notebooks & files
-                            </Button>
-                            <Button variant="outline">
-                                Show in filebrowser
-                            </Button>
-                        </div>
-                    </div>
-                )}
-            </div>      
+                    )}
+                </div>      
             
-            {isAssignmentfetched && isSubmitted && (
-            <div className={'w-full'}>
-                <h2 className={'text-[20px] w-full font-bold truncate'}>
-                    Submissions ({submissions.length}{maxSubmissions != null && `/${maxSubmissions}`})
-                </h2>
+                {submissions && isSubmitted && (
+                <div className={'w-full'}>
+                    <h2 className={'text-[20px] w-full font-bold truncate'}>
+                        Submissions ({submissionCount}{maxSubmissions != null && `/${maxSubmissions}`})
+                    </h2>
 
-                  <SubmissionStudent submissions={mockSubmissions}/>
-         
+                        <SubmissionStudent 
+                            submissions={submissions}
+                            lectureId={lectureId}
+                            assignmentId={assignmentId}
+                        />
+                </div>
+                )}
             </div>
+            </>
             )}
-            </div>
 
         </div>
+        {openReset && (
+        <ModaleDialog
+            title="Reset"
+            description="Are you sure you want to reset this assignment? This action cannot be undone and all progress will be permanently deleted."
+            actionDescription= "Reset assignment"
+            doAction= {() => handleResetAssignment(lectureId, assignmentId)}
+            openDialog= {openReset}
+            setOpenDialog= {open => { if (!open) setOpenReset(false); }}
+        />
+        )}
+        {openSubmit && (
+        <ModaleDialog
+            title="Submit"
+            description="You are submitting an asignment. It will count towards your number of submissions."
+            actionDescription= "Submit assignment"
+            doAction= {() => handleSubmitAssignment(lectureId, assignmentId)}
+            openDialog= {openSubmit}
+            setOpenDialog= {open => { if (!open) setOpenSubmit(false); }}
+        />
+        )}
+        </>
     );
 
 

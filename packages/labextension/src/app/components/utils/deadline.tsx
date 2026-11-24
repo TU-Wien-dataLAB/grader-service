@@ -8,6 +8,8 @@ import * as React from 'react';
 import moment from 'moment';
 import { Clock } from 'lucide-react';
 import { Badge } from '../../shadcn-components/ui/badge';
+import { Assignment } from '../../../model/assignment';
+import { SubmissionPeriod } from '../../../model/submissionPeriod';
 
 export interface IDeadlineProps {
   deadline: string | null;
@@ -194,3 +196,22 @@ export function getDeadlineParts(date?: Date | string | null): {
     }), // "00:00"
   };
 }
+
+export function getHasDeadlinePassed(
+  assignment?: Assignment | null,
+  now: moment.Moment = moment()
+): boolean {
+  const deadlineValue = assignment?.settings?.deadline;
+  if (!deadlineValue) return false;
+
+  const longestLateMs = Math.max(
+    0,
+    ...(assignment?.settings?.late_submission ?? []).map(
+      (s: SubmissionPeriod) =>
+        s.period ? moment.duration(s.period).asMilliseconds() : 0
+    )
+  );
+
+  return now.isAfter(moment(deadlineValue).add(longestLateMs, 'ms'));
+}
+
