@@ -197,12 +197,11 @@ export function getDeadlineParts(date?: Date | string | null): {
   };
 }
 
-export function getHasDeadlinePassed(
-  assignment?: Assignment | null,
-  now: moment.Moment = moment()
-): boolean {
+export function getFinalDeadline(
+  assignment?: Assignment | null
+): moment.Moment | null {
   const deadlineValue = assignment?.settings?.deadline;
-  if (!deadlineValue) return false;
+  if (!deadlineValue) return null;
 
   const longestLateMs = Math.max(
     0,
@@ -212,6 +211,27 @@ export function getHasDeadlinePassed(
     )
   );
 
-  return now.isAfter(moment(deadlineValue).add(longestLateMs, 'ms'));
+  return moment(deadlineValue).add(longestLateMs, 'ms');
+}
+
+export function getHasDeadlinePassed(
+  assignment?: Assignment | null,
+  now: moment.Moment = moment()
+): boolean {
+  const finalDeadline = getFinalDeadline(assignment);
+  return finalDeadline ? now.isAfter(finalDeadline) : false;
+}
+
+export function getIsInLateSubmissionPeriod(
+  assignment?: Assignment | null,
+  now: moment.Moment = moment()
+): boolean {
+  const deadlineValue = assignment?.settings?.deadline;
+  if (!deadlineValue) return false;
+
+  const deadline = moment(deadlineValue);
+  if (!now.isAfter(deadline)) return false;
+
+  return !getHasDeadlinePassed(assignment, now); 
 }
 

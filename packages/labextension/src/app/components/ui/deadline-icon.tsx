@@ -1,26 +1,26 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../shadcn-components/ui/tooltip";
-import moment from 'moment';
 import { Octagon, OctagonAlert } from 'lucide-react';
 import { MoreTimeIcon } from '../../../assets/more-time-icon';
-import { SubmissionPeriod } from '../../../model/submissionPeriod';
+import { getFinalDeadline, getHasDeadlinePassed, getIsInLateSubmissionPeriod } from '../utils/deadline';
+import { Assignment } from '../../../model/assignment';
 
 
-export const DeadlineIcon = ({ deadline, lateSubmission }: { deadline?: string; lateSubmission?: Array<SubmissionPeriod> }) => {
-
-
-    const longestLateMs = Math.max(
-        0,
-        ...(lateSubmission ?? []).map((s: SubmissionPeriod) =>
-        s.period ? moment.duration(s.period).asMilliseconds() : 0
-        )
+export const DeadlineIcon = ({ assignment }: { assignment: Assignment}) => {
+    const hasDeadlinePassed = useMemo(
+        () => getHasDeadlinePassed(assignment),
+        [assignment?.settings?.deadline, assignment?.settings?.late_submission]
+    );
+    const isInLateSubmission = useMemo(
+        () => getIsInLateSubmissionPeriod(assignment),
+        [assignment?.settings?.deadline, assignment?.settings?.late_submission]
     );
 
-    const deadlinePassed = moment().isAfter(moment(deadline).add(longestLateMs, "ms"));
+    const finalDeadline = getFinalDeadline(assignment);
 
     return (
         <div>
-        {deadlinePassed && (
+        {hasDeadlinePassed && (
                 <Tooltip>
                 <TooltipTrigger>
                         <span className="relative inline-flex size-4">
@@ -31,8 +31,16 @@ export const DeadlineIcon = ({ deadline, lateSubmission }: { deadline?: string; 
                 <TooltipContent>Deadline over</TooltipContent>
                 </Tooltip>
         )}
-        {lateSubmission  && !deadlinePassed &&
-            <MoreTimeIcon className="relative right-0 top-0 size-4 text-primary"/>
+        {isInLateSubmission && (
+            <Tooltip>
+                <TooltipTrigger>
+                    <MoreTimeIcon className="relative right-0 top-0 size-4 text-primary"/>
+                </TooltipTrigger>
+                <TooltipContent>
+                    Late Submission: {finalDeadline.format('DD.MM.YYYY HH:mm')}
+                </TooltipContent>
+            </Tooltip>
+        )
         }
         </div>
     );

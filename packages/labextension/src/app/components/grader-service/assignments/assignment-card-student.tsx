@@ -17,6 +17,7 @@ import { getFiles, lectureBasePath } from '../../../../services/local-file.servi
 import { lectureQuery } from '../../../../services/queries/lectures.queries';
 import { DeadlineIcon } from '../../ui/deadline-icon';
 import { getDateTime } from '../../utils/utils';
+import { getHasDeadlinePassed } from '../../utils/deadline';
 
 export interface IAssignment {
   key: React.Key;
@@ -59,8 +60,7 @@ export const AssignmentCardStudent = (props: IAssignment) => {
     }); 
 
     const badgeCase = () => {
-        const deadline = props.assignment.settings?.deadline
-        if (deadline && (new Date(deadline) < new Date()) && submissionCount === 0) {
+        if (getHasDeadlinePassed(props.assignment) && submissionCount === 0) {
             return <NoSubmissionAssignmentBadge/>;
         } 
         else if (!isAssignmentfetched && !isPendingAssignments) {
@@ -85,7 +85,7 @@ export const AssignmentCardStudent = (props: IAssignment) => {
           {badgeCase()}
         </CardHeader>
         <CardContent
-          className={`flex flex-col gap-4 px-4`}
+          className={`flex flex-col mt-auto gap-4 px-4`}
         >
           <div
             className={`grid grid-cols-2 gap-4`}
@@ -97,8 +97,7 @@ export const AssignmentCardStudent = (props: IAssignment) => {
                   ? getDateTime(new Date(props.assignment.settings?.deadline))
                   : '-'}
                 <DeadlineIcon 
-                  deadline={props.assignment.settings?.deadline} 
-                  lateSubmission={props.assignment.settings?.late_submission}
+                  assignment={props.assignment}
                 />
               </div>
             </div>

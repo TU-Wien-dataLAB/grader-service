@@ -10,7 +10,7 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from "../../../shadcn-components/ui/accordion";
-import { type IFile } from "../../../../services/local-file.service";
+import { openInNewTab, type IFile } from "../../../../services/local-file.service";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../../shadcn-components/ui/tooltip";
 
 
@@ -47,10 +47,13 @@ const FileRow = ({ file, nested = false, onDownload }: FileRowProps) => (
     ) : (
       <MenuBookIcon className="h-4 w-4 text-primary mr-2" />
     )}
-
-    <span className="text-sm font-medium text-primary underline mr-1 truncate">
+    <Button
+      variant="link"
+      className="h-auto text-sm font-medium text-primary underline mr-1 truncate focus:ring-0 focus:ring-offset-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+      onClick={() => openInNewTab(file.path)}
+    >
       {file.name}
-    </span>
+    </Button>
     {file.size && (
       <span className="text-xs font-medium text-secondary-background shrink-0">
         ({formatFileSize(file.size)})

@@ -2,11 +2,10 @@ import React, { useState } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "../../../shadcn-components/ui/dropdown-menu";
 import { Button } from "../../../shadcn-components/ui/button";
 import { EllipsisVertical } from "lucide-react";
-import { pullAssignment, restoreSubmission } from "../../../../services/git.service";
-import { RepoType } from "../../utils/repo-type";
 import { Submission } from "../../../../model/submission";
 import { getDateTimeFormatted } from "../../utils/utils";
 import { ModaleDialog } from "./modale-dialog-student";
+import { useSubmissionRestore } from "../../../hooks/submissions/submission-restore-hook";
 
 interface RestoreDropdownStudent {
   submissions: Submission[];
@@ -18,24 +17,7 @@ interface RestoreDropdownStudent {
 export const RestoreDropdownStudent = ({ submissions, lectureId, assignmentId }: RestoreDropdownStudent) => {
     const [commitHash, setcommitHash] = useState<string | null>(null);
     
-    const handleRestoreSubmission = async () => {
-        try {
-            await restoreSubmission(
-                lectureId,
-                assignmentId,
-                commitHash,
-            )
-            await pullAssignment(
-                lectureId,
-                assignmentId,
-                RepoType.USER,
-            )
-            
-        } catch (err) {
-            //TODO: show somewhere
-            ({ message: 'Failed to reset & fetch assignment!', status: 'error' });
-        }
-    };
+    const { handleRestoreSubmission } = useSubmissionRestore();
 
     return (
         <>
@@ -66,7 +48,7 @@ export const RestoreDropdownStudent = ({ submissions, lectureId, assignmentId }:
                 title="Restore"
                 description="Are you sure you want to restore the assigment state to this submssion? All current changes will be deleted permanently. This does not restore a submission attempt."
                 actionDescription= "Restore submission"
-                doAction= {handleRestoreSubmission}
+                doAction= {() => handleRestoreSubmission(lectureId, assignmentId, commitHash)}
                 openDialog= {commitHash !== null}
                 setOpenDialog= {open => { if (!open) setcommitHash(null); }}
             />

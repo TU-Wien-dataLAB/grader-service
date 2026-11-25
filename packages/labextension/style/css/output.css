@@ -25,8 +25,6 @@
     --color-black: #000;
     --color-white: #fff;
     --spacing: 0.25rem;
-    --container-3xs: 16rem;
-    --container-2xs: 18rem;
     --container-xs: 20rem;
     --container-sm: 24rem;
     --container-2xl: 42rem;
@@ -1145,6 +1143,9 @@
   .border-\[\#9C7DB2\] {
     border-color: #9C7DB2;
   }
+  .border-\[\#0088CC\] {
+    border-color: #0088CC;
+  }
   .border-\[\#7979B2\] {
     border-color: #7979B2;
   }
@@ -1264,6 +1265,9 @@
   }
   .bg-\[\#E0E7EB\] {
     background-color: #E0E7EB;
+  }
+  .bg-\[\#E0F5FF\] {
+    background-color: #E0F5FF;
   }
   .bg-\[\#E9F5D2\] {
     background-color: #E9F5D2;
@@ -1436,6 +1440,9 @@
   .fill-\[\#6A9816\] {
     fill: #6A9816;
   }
+  .fill-\[\#0088CC\] {
+    fill: #0088CC;
+  }
   .fill-current {
     fill: currentcolor;
   }
@@ -1604,6 +1611,9 @@
   .pl-4 {
     padding-left: calc(var(--spacing) * 4);
   }
+  .pl-5 {
+    padding-left: calc(var(--spacing) * 5);
+  }
   .pl-8 {
     padding-left: calc(var(--spacing) * 8);
   }
@@ -1724,6 +1734,9 @@
   .text-\[\#DC182C\] {
     color: #DC182C;
   }
+  .text-\[\#E0F5FF\] {
+    color: #E0F5FF;
+  }
   .text-background {
     color: var(--background);
   }
@@ -1829,6 +1842,9 @@
   }
   .opacity-0 {
     opacity: 0%;
+  }
+  .opacity-30 {
+    opacity: 30%;
   }
   .opacity-50 {
     opacity: 50%;
@@ -2540,6 +2556,10 @@
       --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent);
     }
   }
+  .focus-visible\:ring-offset-0:focus-visible {
+    --tw-ring-offset-width: 0px;
+    --tw-ring-offset-shadow: var(--tw-ring-inset,) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  }
   .focus-visible\:ring-offset-1:focus-visible {
     --tw-ring-offset-width: 1px;
     --tw-ring-offset-shadow: var(--tw-ring-inset,) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
@@ -2951,9 +2971,6 @@
   }
   .data-disabled\:pointer-events-none[data-disabled] {
     pointer-events: none;
-  }
-  .data-disabled\:text-border[data-disabled] {
-    color: var(--border);
   }
   .data-disabled\:opacity-50[data-disabled] {
     opacity: 50%;
@@ -4168,9 +4185,6 @@
   .\[\&\>tr\]\:last\:border-b-0 > tr:last-child {
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 0px;
-  }
-  .\[\&\[data-state\=open\]\>svg\]\:rotate-180[data-state=open] > svg {
-    rotate: 180deg;
   }
   .\[\&\~\[data-slot\=autocomplete-clear\]\]\:right-1\.5 ~ [data-slot=autocomplete-clear] {
     right: calc(var(--spacing) * 1.5);

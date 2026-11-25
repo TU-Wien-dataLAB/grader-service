@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { FeedbackAssignmentBadge, FetchedBadge, NewAssignmentBadge, SubmittedBadge } from "../../components/ui/badges";
+import { ChangesAssignmentBadge, FeedbackAssignmentBadge, FetchedBadge, NewAssignmentBadge, NoSubmissionAssignmentBadge, SubmittedBadge } from "../../components/ui/badges";
 import { Link } from 'react-router';
-import { ArrowLeft, CircleMinus, Octagon, OctagonAlert} from "lucide-react";
+import { ArrowLeft, CircleMinus} from "lucide-react";
 import { EmptyState } from "../../components/utils/empty-state";
 import { EmptyIcon } from "../../../assets/empty-icon";
 import { Button } from "../../shadcn-components/ui/button";
@@ -13,7 +13,6 @@ import { getFiles, lectureBasePath, openInFileBrowser } from '../../../services/
 import { getSubmissionCount, getSubmissions } from "../../../services/submissions.service";
 import { getAssignment } from "../../../services/assignments.service";
 import { FileViewStudent } from "../../components/grader-service/notebooks-and-files/file-view-student";
-import { MoreTimeIcon } from "../../../assets/more-time-icon";
 import { getDateTime } from "../../components/utils/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../shadcn-components/ui/tooltip";
 import { RestoreDropdownStudent } from "../../components/grader-service/notebooks-and-files/restore-dropdown-student";
@@ -25,8 +24,12 @@ import { useAssignmentPull } from "../../hooks/assignment/assignment-pull-hook";
 import { useAssignmentReset } from "../../hooks/assignment/assignment-reset-hook";
 import { useAssignmentSubmit } from "../../hooks/submissions/submission-submit-hook";
 import { Spinner } from "../../shadcn-components/ui/spinner";
-import { getHasDeadlinePassed } from "../../components/utils/deadline";
+import { getHasDeadlinePassed, getIsInLateSubmissionPeriod } from "../../components/utils/deadline";
 import { useAssignmentDownload } from "../../hooks/submissions/submission-download-hook";
+import { InformationBanner } from "../../components/ui/information-banner";
+import { SubmissionPeriod } from "../../../model/submissionPeriod";
+import moment from "moment";
+import { DeadlineIcon } from "../../components/ui/deadline-icon";
 
 
 export const Assignment = () => {
@@ -79,8 +82,25 @@ export const Assignment = () => {
         () => getHasDeadlinePassed(assignment),
         [assignment?.settings?.deadline, assignment?.settings?.late_submission]
     );
+    const isInLateSubmission = useMemo(
+        () => getIsInLateSubmissionPeriod(assignment),
+        [assignment?.settings?.deadline, assignment?.settings?.late_submission]
+    );
+    const latePeriods = useMemo(() => {
+        const deadline = assignment?.settings?.deadline;
+        if (!deadline) return [];
+
+        return (assignment?.settings?.late_submission ?? [])
+            .filter((s: SubmissionPeriod) => s.period)
+            .map((s: SubmissionPeriod) => ({
+            until: moment(deadline).add(moment.duration(s.period)),
+            deduction: Math.round((1 - (s.scaling ?? 1)) * 100),
+            }))
+            .sort((a, b) => a.until.valueOf() - b.until.valueOf());
+    }, [assignment?.settings?.deadline, assignment?.settings?.late_submission]);
 
     const { status } = useMutationStatus();
+    const newChanges = false;
     
     const badgeCase = () => {
         if (!isAssignmentfetched && !isAssignmentPending) {
@@ -89,6 +109,10 @@ export const Assignment = () => {
             return <FeedbackAssignmentBadge/>;
         }else if(isSubmitted){
             return <SubmittedBadge/>;
+        }else if(!isSubmitted && hasDeadlinePassed){
+            return <NoSubmissionAssignmentBadge/>
+        }else if(newChanges){
+            return <ChangesAssignmentBadge/>
         }else{
             return <FetchedBadge/>;
         }
@@ -124,8 +148,30 @@ export const Assignment = () => {
               </h1>
             </div>
 
+            {(!isSubmitted && hasDeadlinePassed) && <ErrorBanner title="Assignment unavailable" message="The dealine has passed, and this assignment can no longer be accessed." />}
+            {newChanges && <InformationBanner title="Assignment updated" message="Your instructor made changes to this assignment. Please load the latest version to continue."/>}
+            {isInLateSubmission && !maxSubmisionsReached && (
+            <InformationBanner
+                title="Late submission available"
+                message={
+                <>
+                    <p>The deadline has passed. You can still submit late, with these deductions:</p>
+                    <ul className="mt-1 list-disc pl-5">
+                    {latePeriods
+                        .filter((p) => p.until.isAfter(moment()))
+                        .map((p) => (
+                        <li key={p.until.toISOString()}>
+                            until {p.until.format('DD.MM.YYYY HH:mm')}: {p.deduction}% of the points will be deducted
+                        </li>
+                        ))}
+                    </ul>
+                </>
+                }
+            />
+            )}
             {status.status === 'success' && <SuccessBanner message={status.message} />}
             {status.status === 'error' && <ErrorBanner message={status.message} />}
+
 
             <div className="grid grid-cols-[auto_1fr] grid-rows-3 text-[14px] gap-x-4 gap-y-1 items-center">
                 <h6 className="font-bold">Status</h6>
@@ -139,21 +185,9 @@ export const Assignment = () => {
                         ? getDateTime(new Date(assignment.settings?.deadline))
                         : '-'}
                     </h6>
-                    {assignment.settings?.deadline &&
-                        new Date(assignment.settings?.deadline) < new Date() && (
-                            <Tooltip>
-                            <TooltipTrigger>
-                                    <span className="relative inline-flex size-4">
-                                    <Octagon className="absolute inset-0 size-4 fill-red-500 text-red-500" />
-                                    <OctagonAlert className="absolute inset-0 size-4 text-card [&>path:last-child]:stroke-red-500" />
-                                    </span>                      
-                                </TooltipTrigger>
-                            <TooltipContent>Deadline over</TooltipContent>
-                            </Tooltip>
-                    )}
-                    {assignment.settings.late_submission && (new Date(assignment.settings?.deadline) > new Date()) &&
-                        <MoreTimeIcon className="relative right-0 top-0 size-4 text-primary"/>
-                    }
+                    <DeadlineIcon 
+                        assignment={assignment}
+                    />
                 </div>
 
                 <h6 className="font-bold">Max Points</h6>
@@ -234,6 +268,11 @@ export const Assignment = () => {
                                             You've reached the maximum number of submissions.
                                         </TooltipContent>
                                     )}
+                                    {hasDeadlinePassed && (
+                                        <TooltipContent className="max-w-50">
+                                            The deadline has passed. You can no longer submit.
+                                        </TooltipContent>
+                                    )}
                                 </Tooltip>
                                 <Button
                                     variant="outline"
@@ -248,7 +287,7 @@ export const Assignment = () => {
                             </div>
                         </div>
                     ) : !isPulling ? (
-                        <div className="flex flex-col items-center py-6 self-stretch w-full">
+                        <div className="flex flex-col items-center py-2 self-stretch w-full">
                             <div className="max-w-xs text-center">
                                 <EmptyState
                                     title="No notebooks & files yet"
@@ -256,14 +295,14 @@ export const Assignment = () => {
                                     description='Use "Fetch notebooks & files" to load content or "Show in filebrowser" to access them manually.'
                                 />
                             </div>
-                            <div className="flex flex-row gap-4">
+                            {!hasDeadlinePassed && <div className="flex flex-row gap-4">
                                 <Button
                                     variant="default"
                                     onClick={() => handlePullAssignment(lectureId, assignmentId)}
                                 >
                                     Fetch notebooks & files
                                 </Button>
-                                <Button
+                                {/* <Button
                                     variant="outline"
                                     onClick={() =>
                                         openInFileBrowser(
@@ -273,7 +312,9 @@ export const Assignment = () => {
                                 >
                                     Show in filebrowser
                                 </Button>
+                                */}
                             </div>
+}
                         </div>
                     ) : (
                         <div className="flex flex-col items-center py-6 self-stretch w-full">
@@ -290,7 +331,6 @@ export const Assignment = () => {
                     <h2 className={'text-[20px] w-full font-bold truncate'}>
                         Submissions ({submissionCount}{maxSubmissions != null && `/${maxSubmissions}`})
                     </h2>
-
                         <SubmissionStudent 
                             submissions={submissions}
                             lectureId={lectureId}

@@ -15,6 +15,7 @@ import { useAssignmentSubmissionDelete } from "../../../hooks/submissions/submis
 import { getHasDeadlinePassed } from "../../utils/deadline";
 import { useQuery } from "@tanstack/react-query";
 import { getAssignment } from "../../../../services/assignments.service";
+import { useSubmissionExtraCredit } from "../../../hooks/submissions/submission-extra-credit-hook";
 //import { pullFeedback } from "../../../../services/git.service";
 
 {/* type Dir = { files: string[]; dirs: Record<string, Dir> };
@@ -82,6 +83,37 @@ const SubmissionFiles = ({ lectureId, assignmentId, submissionId }: {
 
 */}
 
+function SubmissionScoreTooltip({
+  submission,
+  lectureId,
+  assignmentId
+}: {
+  submission: Submission;
+  lectureId: number;
+  assignmentId: number;
+}) {
+  const { extraCredit, isLoading } = useSubmissionExtraCredit(
+    lectureId,
+    assignmentId,
+    submission.id,
+    submission.feedback_status !== 'not_generated'
+  );
+
+  return (
+    <TooltipContent align="end">
+      <div className="flex flex-col gap-1">
+        <div>+ {submission.grading_score} Points</div>
+        <div>+ {isLoading ? '…' : extraCredit} Extra Credits</div>
+        <div>- {(1-submission.score_scaling)*(submission.grading_score/submission.score_scaling)} Late Submission</div>
+        <hr className="my-1 border-t border-current opacity-30" />
+        <div className="font-bold">
+          = {isLoading ? '…' : submission.grading_score + extraCredit} Total Score
+        </div>
+      </div>
+    </TooltipContent>
+  );
+}
+
 interface SubmissionStudentProps {
   submissions: Submission[];
   lectureId: number;
@@ -113,7 +145,6 @@ export const SubmissionStudent = ({ submissions, lectureId, assignmentId, onDele
     handleDeleteSubmission(lectureId, assignmentId, deleteId);
     setDeleteId(null);
   };
-  
 
   {/* const handlePullFeedback = async (submission: Submission) => {
     try {
@@ -162,18 +193,11 @@ export const SubmissionStudent = ({ submissions, lectureId, assignmentId, onDele
                       {s.grading_score}/{s.score} Points
                     </span>
                   </TooltipTrigger>
-                  <TooltipContent align="end">
-                    <div className="flex flex-col gap-1 text-[14px]">
-                      <div>+ {s.grading_score} Points</div>
-                      <div>+ {s.grading_score} Extra Credits</div>
-
-                      <hr className="mb-1 mt-2 border-t border-current" />
-
-                      <div className="font-bold">
-                        + {s.grading_score} Total Score
-                      </div>
-                    </div>
-                  </TooltipContent>
+                  <SubmissionScoreTooltip
+                    submission={s}
+                    lectureId={lectureId}
+                    assignmentId={assignmentId}
+                  />
                 </Tooltip>
 
               </div>

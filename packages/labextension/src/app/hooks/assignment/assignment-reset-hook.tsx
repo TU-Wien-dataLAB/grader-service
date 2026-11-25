@@ -1,4 +1,3 @@
-// useAssignmentReset.ts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { pullAssignment, resetAssignment } from '../../../services/git.service';
 import { RepoType } from '../../components/utils/repo-type';
@@ -27,7 +26,7 @@ export function useAssignmentReset() {
       });
       setStatus({
         status: 'success',
-        message: 'The submission was restored successfully.'
+        message: 'The submission was reset successfully.'
       });
     },
     onError: (error: HTTPError) =>
