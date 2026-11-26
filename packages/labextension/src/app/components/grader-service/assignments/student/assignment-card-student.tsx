@@ -8,16 +8,23 @@ import {
 } from '../../../shadcn-components/ui/card';
 import { Button } from '../../../shadcn-components/ui/button';
 import { Assignment } from '../../../../model/assignment';
+import { Button } from '../../../shadcn-components/ui/button';
+import { Octagon, OctagonAlert } from 'lucide-react';
+import { getDateTime } from '../../../utils/utils';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '../../../../shadcn-components/ui/tooltip';
+import { Assignment } from '../../../../../model/assignment';
 import { Link } from 'react-router';
 import { useParams } from 'react-router';
-import { getSubmissionCount, getSubmissions } from '../../../../services/submissions.service';
+import { getSubmissionCount, getSubmissions } from '../../../../../services/submissions.service';
 import { useQuery } from '@tanstack/react-query';
 import { ChangesAssignmentBadge, FeedbackAssignmentBadge, NewAssignmentBadge, NoSubmissionAssignmentBadge } from '../../ui/badges';
+import { MoreTimeIcon } from '../../../../assets/more-time-icon';
 import { getFiles, lectureBasePath } from '../../../../services/local-file.service';
 import { lectureQuery } from '../../../../services/queries/lectures.queries';
-import { DeadlineIcon } from '../../ui/deadline-icon';
-import { getDateTime } from '../../utils/utils';
-import { getHasDeadlinePassed } from '../../utils/deadline';
 
 export interface IAssignment {
   key: React.Key;
@@ -36,16 +43,16 @@ export const AssignmentCardStudent = (props: IAssignment) => {
     },
     });
 
-    const { data: feedbackStatus } = useQuery({
-    queryKey: ['feedbackStatus', lectureId, props.assignment.id],
+    const { data: submissions, isPending: isSubmissionsPending } = useQuery({
+    queryKey: ['submissions', lectureId, props.assignment.id],
     queryFn: async () => {
         const submissions = await getSubmissions(lectureId, props.assignment.id, undefined, false);
-        for (const s of submissions){
-            if(s.feedback_status == 'generated') return true;
-        }
-        return false;
+        return submissions;
     },
     }); 
+
+    const hasFeedback = (submissions?: Submission[] | null): boolean =>
+      (submissions ?? []).some((s) => s.feedback_status === 'generated');
 
     const { data: lecture } = useQuery(
       lectureQuery(lectureId)
@@ -60,14 +67,14 @@ export const AssignmentCardStudent = (props: IAssignment) => {
     }); 
 
     const badgeCase = () => {
-        if (getHasDeadlinePassed(props.assignment) && submissionCount === 0) {
+        if (!isSubmissionsPending && getHasDeadlinePassed(props.assignment) && submissions.length === 0) {
             return <NoSubmissionAssignmentBadge/>;
         } 
-        else if (!isAssignmentfetched && !isPendingAssignments) {
+        else if (!isAssignmentPending && !isAssignmentfetched) {
             return <NewAssignmentBadge/>;
         } else if (false) {
             return <ChangesAssignmentBadge/>;
-        }else if (feedbackStatus) {
+        }else if (!isSubmissionsPending && hasFeedback) {
             return <FeedbackAssignmentBadge/>;
         }
     }

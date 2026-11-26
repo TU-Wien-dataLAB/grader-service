@@ -2302,6 +2302,10 @@
     content: var(--tw-content);
     inset-inline: 0px;
   }
+  .group-data-horizontal\/tabs\:after\:-bottom-1\.25:is(:where(.group\/tabs)[data-horizontal] *)::after {
+    content: var(--tw-content);
+    bottom: calc(var(--spacing) * -1.25);
+  }
   .group-data-horizontal\/tabs\:after\:bottom-\[-5px\]:is(:where(.group\/tabs)[data-horizontal] *)::after {
     content: var(--tw-content);
     bottom: -5px;
@@ -3667,11 +3671,21 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+  @container (width >= 56rem) {
+    .\@4xl\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
   @container (width >= 72rem) {
     .\@6xl\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .\@6xl\:grid-cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @container (width >= 80rem) {
+    .\@7xl\:grid-cols-3 {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
