@@ -51,10 +51,6 @@ class AssignmentBaseHandler(ExtensionBaseHandler):
                 if str(assignment["id"]) not in dirs:
                     self.log.info(f"Creating directory {assignments_dir / str(assignment['id'])}")
                     (assignments_dir / str(assignment["id"])).mkdir(parents=True, exist_ok=True)
-                try:
-                    dirs.remove(assignment["id"])
-                except KeyError:
-                    pass
         except FileNotFoundError:
             pass
 
