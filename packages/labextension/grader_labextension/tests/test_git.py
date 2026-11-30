@@ -1,4 +1,4 @@
-# Copyright (c) 2022, TU Wien
+# Copyright (c) 2026, TU Wien
 # All rights reserved.
 #
 import logging
