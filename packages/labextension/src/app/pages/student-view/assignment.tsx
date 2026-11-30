@@ -107,10 +107,10 @@ export const Assignment = () => {
             return <NewAssignmentBadge/>;
         }else if (feedbackStatus) {
             return <FeedbackAssignmentBadge/>;
+        }else if( submissions.length === 0 && hasDeadlinePassed){
+            return <NoSubmissionAssignmentBadge/>
         }else if(isSubmitted){
             return <SubmittedBadge/>;
-        }else if(!isSubmitted && hasDeadlinePassed){
-            return <NoSubmissionAssignmentBadge/>
         }else if(newChanges){
             return <ChangesAssignmentBadge/>
         }else{

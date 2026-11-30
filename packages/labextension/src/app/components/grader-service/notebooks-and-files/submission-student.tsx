@@ -15,73 +15,9 @@ import { useAssignmentSubmissionDelete } from "../../../hooks/submissions/submis
 import { getHasDeadlinePassed } from "../../utils/deadline";
 import { useQuery } from "@tanstack/react-query";
 import { getAssignment } from "../../../../services/assignments.service";
-import { useSubmissionExtraCredit } from "../../../hooks/submissions/submission-extra-credit-hook";
-//import { pullFeedback } from "../../../../services/git.service";
-
-{/* type Dir = { files: string[]; dirs: Record<string, Dir> };
-
-const buildDir = (paths: string[]): Dir => {
-  const root: Dir = { files: [], dirs: {} };
-  for (const p of paths) {
-    const parts = p.split("/");
-    const name = parts.pop()!;
-    let dir = root;
-    for (const part of parts) dir = dir.dirs[part] ??= { files: [], dirs: {} };
-    dir.files.push(name);
-  }
-  return root;
-};
-
-const renderDir = (dir: Dir, path = "", nested = false): React.ReactNode => (
-  <>
-    {dir.files.sort().map(name => (
-      <div
-        key={path + name}
-        className={`flex flex-row bg-card pr-2 items-center w-full overflow-hidden ${
-          nested ? "pt-2 pr-1.5" : "py-2"
-        }`}
-      >
-        {nested ? (
-          <>
-            <SubfolderIcon className="h-4 w-4 mr-2" />
-            <FilePresentIcon className="h-4 w-4 text-secondary-foreground mr-2" />
-          </>
-        ) : (
-          <MenuBookIcon className="h-4 w-4 text-secondary-foreground mr-2" />
-        )}
-        <span className="text-sm text-secondary-foreground mr-1 truncate">{name}</span>
-      </div>
-    ))}
-    {Object.entries(dir.dirs).map(([name, sub]) => (
-      <div key={path + name} className="flex flex-col bg-card pr-1.5 py-2 w-full overflow-hidden">
-        <div className="flex flex-row gap-2 items-center">
-          <FolderIcon className="h-4 w-4 text-secondary-foreground fill-current" />
-          <h3 className="text-sm text-secondary-foreground truncate">{name}</h3>
-        </div>
-        {renderDir(sub, `${path}${name}/`, true)}
-      </div>
-    ))}
-  </>
-);
-
-const SubmissionFiles = ({ lectureId, assignmentId, submissionId }: {
-  lectureId: number;
-  assignmentId: number;
-  submissionId: number;
-}) => {
-  const { data: data, isLoading, isError } = useQuery({
-    queryKey: ['files', lectureId, assignmentId, submissionId],
-    queryFn: () => getProperties(lectureId, assignmentId, submissionId),
-  });
-
-  if (isLoading) return <p className="text-sm">Loading...</p>;
-  if (isError || !data) return <p>Failed to load files.</p>;
-  console.log("data: ", data);
-
-  return <>{renderDir(buildDir(data.extra_files))}</>;
-};
-
-*/}
+import { getProperties } from "../../../../services/submissions.service";
+import { GradeBook } from "../../../../services/gradebook.service";
+import { SubmissionFeedback } from "./submission-feedback";
 
 function SubmissionScoreTooltip({
   submission,
@@ -92,22 +28,31 @@ function SubmissionScoreTooltip({
   lectureId: number;
   assignmentId: number;
 }) {
-  const { extraCredit, isLoading } = useSubmissionExtraCredit(
-    lectureId,
-    assignmentId,
-    submission.id,
-    submission.feedback_status !== 'not_generated'
-  );
+
+  const { data: extraCredit = 0, isLoading } = useQuery({
+    queryKey: ['submissionProperties', lectureId, assignmentId, submission.id],
+    queryFn: async () => {
+      const properties = await getProperties(lectureId, assignmentId, submission.id);
+      return new GradeBook(properties).getExtraCredits();
+    },
+    enabled: submission.feedback_status !== 'not_generated'
+  });
+  
+  const formatScore = (value?: number | null): string => {
+    const n = Number.isFinite(value) ? Math.abs(value as number) : 0;
+    return n.toFixed(2).padStart(6, '0'); 
+  };
+  const lateDeduction = submission.score - submission.grading_score;
 
   return (
     <TooltipContent align="end">
       <div className="flex flex-col gap-1">
-        <div>+ {submission.grading_score} Points</div>
-        <div>+ {isLoading ? '…' : extraCredit} Extra Credits</div>
-        <div>- {(1-submission.score_scaling)*(submission.grading_score/submission.score_scaling)} Late Submission</div>
+        <div>+ {isLoading ? '…' : formatScore(submission.grading_score - extraCredit)} Points</div>
+        <div>+ {isLoading ? '…' : formatScore(extraCredit)} Extra Credits</div>
+        <div>– {formatScore(lateDeduction)} Late Submission</div>
         <hr className="my-1 border-t border-current opacity-30" />
         <div className="font-bold">
-          = {isLoading ? '…' : submission.grading_score + extraCredit} Total Score
+          = {isLoading ? '…' : formatScore(submission.score)} Total Score
         </div>
       </div>
     </TooltipContent>
@@ -146,15 +91,6 @@ export const SubmissionStudent = ({ submissions, lectureId, assignmentId, onDele
     setDeleteId(null);
   };
 
-  {/* const handlePullFeedback = async (submission: Submission) => {
-    try {
-        await pullFeedback(lectureId, assignmentId, submission);
-    } catch (err ){
-      ({ message: 'Failed to pull Feedback!', status: 'error' });
-    }
-  }
-    */}
-
   return (
     <>
     <Accordion className="w-full">
@@ -190,7 +126,7 @@ export const SubmissionStudent = ({ submissions, lectureId, assignmentId, onDele
                   <TooltipTrigger>
                     <span className="inline-flex flex-row gap-2 text-[#6A9816] dark:text-[#7AAE19]">
                       <StarIcon className="h-4 w-4 fill-[#6A9816] dark:fill-[#7AAE19]" />
-                      {s.grading_score}/{s.score} Points
+                      {s.score}/{assignment.points} Points
                     </span>
                   </TooltipTrigger>
                   <SubmissionScoreTooltip
@@ -204,15 +140,13 @@ export const SubmissionStudent = ({ submissions, lectureId, assignmentId, onDele
               </>
             )}
           </AccordionTrigger>
-          
-          
-          <AccordionContent>
+          <AccordionContent className="pt-2">
             {s.feedback_status === "generated" && (
-              <div>
-                <span>
-                file.html
-                </span>
-              </div>
+              <SubmissionFeedback
+                lectureId={lectureId}
+                assignmentId={assignmentId}
+                submission={s}
+              />
             )}
           </AccordionContent>
         </AccordionItem>

@@ -5,26 +5,20 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '../../../shadcn-components/ui/card';
-import { Button } from '../../../shadcn-components/ui/button';
-import { Assignment } from '../../../../model/assignment';
-import { Button } from '../../../shadcn-components/ui/button';
-import { Octagon, OctagonAlert } from 'lucide-react';
-import { getDateTime } from '../../../utils/utils';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '../../../../shadcn-components/ui/tooltip';
+} from '../../../../shadcn-components/ui/card';
+import { Button } from '../../../../shadcn-components/ui/button';
 import { Assignment } from '../../../../../model/assignment';
 import { Link } from 'react-router';
 import { useParams } from 'react-router';
 import { getSubmissionCount, getSubmissions } from '../../../../../services/submissions.service';
 import { useQuery } from '@tanstack/react-query';
-import { ChangesAssignmentBadge, FeedbackAssignmentBadge, NewAssignmentBadge, NoSubmissionAssignmentBadge } from '../../ui/badges';
-import { MoreTimeIcon } from '../../../../assets/more-time-icon';
-import { getFiles, lectureBasePath } from '../../../../services/local-file.service';
-import { lectureQuery } from '../../../../services/queries/lectures.queries';
+import { ChangesAssignmentBadge, FeedbackAssignmentBadge, NewAssignmentBadge, NoSubmissionAssignmentBadge } from '../../../ui/badges';
+import { getFiles, lectureBasePath } from '../../../../../services/local-file.service';
+import { lectureQuery } from '../../../../../services/queries/lectures.queries';
+import { Submission } from '../../../../../model/submission';
+import { getHasDeadlinePassed } from '../../../utils/deadline';
+import { DeadlineIcon } from '../../../ui/deadline-icon';
+import { getDateTime } from '../../../utils/utils';
 
 export interface IAssignment {
   key: React.Key;
@@ -70,7 +64,7 @@ export const AssignmentCardStudent = (props: IAssignment) => {
         if (!isSubmissionsPending && getHasDeadlinePassed(props.assignment) && submissions.length === 0) {
             return <NoSubmissionAssignmentBadge/>;
         } 
-        else if (!isAssignmentPending && !isAssignmentfetched) {
+        else if (!isPendingAssignments && !isAssignmentfetched) {
             return <NewAssignmentBadge/>;
         } else if (false) {
             return <ChangesAssignmentBadge/>;
