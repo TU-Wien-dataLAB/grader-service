@@ -3,7 +3,6 @@
 # grader service orm
 # This source code is licensed under the BSD-style license found in the
 # LICENSE file in the root directory of this source tree.
-from datetime import UTC, datetime
 from enum import StrEnum
 
 from sqlalchemy import Boolean, Column, DateTime, Enum, Float, ForeignKey, Integer, String
@@ -12,6 +11,7 @@ from sqlalchemy.orm import relationship
 
 from grader_service.api.models import submission
 from grader_service.orm.base import Base, DeleteState, Serializable
+from grader_service.utils import utcnow
 
 
 class AutoStatus(StrEnum):
@@ -56,9 +56,7 @@ class Submission(Base, Serializable):
     )
     deleted = Column(Enum(DeleteState), nullable=False, unique=False, default=DeleteState.active)
     edited = Column(Boolean, nullable=False)
-    updated_at = Column(
-        DateTime, default=datetime.now(UTC), onupdate=datetime.now(UTC), nullable=False
-    )
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
     grading_score = Column(Float, nullable=False)
     score_scaling = Column(Float, server_default="1.0", nullable=False)
 
