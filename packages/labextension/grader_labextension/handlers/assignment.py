@@ -9,7 +9,6 @@ from pathlib import Path
 
 import tornado
 
-from grader_labextension.services.dirs import create_dir
 from grader_service.errors import APIError
 from tornado.web import HTTPError, authenticated
 
@@ -51,7 +50,7 @@ class AssignmentBaseHandler(ExtensionBaseHandler):
             for assignment in response:
                 if str(assignment["id"]) not in dirs:
                     self.log.info(f"Creating directory {assignments_dir / str(assignment['id'])}")
-                    create_dir(assignments_dir / str(assignment["id"]))
+                    (assignments_dir / str(assignment["id"])).mkdir(parents=True, exist_ok=True)
                 try:
                     dirs.remove(assignment["id"])
                 except KeyError:
@@ -84,9 +83,9 @@ class AssignmentBaseHandler(ExtensionBaseHandler):
         # if we did not get an error when creating the assignment (i.e. the user is authorized
         # etc.) then we can create the directory structure if it does not exist yet
         lecture_dir = Path(self.root_dir) / lecture["code"]
-        create_dir(lecture_dir / "assignments" / str(response["id"]))
-        create_dir(lecture_dir / "source" / str(response["id"]))
-        create_dir(lecture_dir / "release" / str(response["id"]))
+        (lecture_dir / "assignments" / str(response["id"])).mkdir(parents=True, exist_ok=True)
+        (lecture_dir / "source" / str(response["id"])).mkdir(parents=True, exist_ok=True)
+        (lecture_dir / "release" / str(response["id"])).mkdir(parents=True, exist_ok=True)
 
         self.write(json.dumps(response))
 
@@ -147,7 +146,9 @@ class AssignmentObjectHandler(ExtensionBaseHandler):
         except RequestServiceError as e:
             self.log.error(e)
             raise HTTPError(e.code, reason=e.message)
-        create_dir(Path(self.root_dir) / lecture["code"] / "assignments" / str(response["id"]))
+        (Path(self.root_dir) / lecture["code"] / "assignments" / str(response["id"])).mkdir(
+            parents=True, exist_ok=True
+        )
 
         self.write(json.dumps(response))
 

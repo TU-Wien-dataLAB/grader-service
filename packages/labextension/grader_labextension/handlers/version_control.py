@@ -22,7 +22,6 @@ from grader_labextension.services.request import RequestServiceError
 
 from ..api.models.submission import Submission
 from ..registry import register_handler
-from ..services.dirs import create_dir, remove_file
 from ..services.git import GitError, GitService
 from .base_handler import ExtensionBaseHandler
 
@@ -63,7 +62,7 @@ class GenerateHandler(ExtensionBaseHandler):
             # delete contents of output directory since we might have chosen to disallow files
             self.log.info("Deleting files in release directory")
             shutil.rmtree(output_dir)
-            create_dir(output_dir)
+            output_dir.mkdir(exist_ok=True)
         except Exception as e:
             self.log.error(e)
             raise APIError(HTTPStatus.INTERNAL_SERVER_ERROR, message=str(e))
@@ -75,10 +74,9 @@ class GenerateHandler(ExtensionBaseHandler):
             self.log.error(e)
             raise APIError(HTTPStatus.CONFLICT, message=str(e))
 
-        # TODO
         gradebook_path = Path(generator._output_directory) / "gradebook.json"
         try:
-            remove_file(gradebook_path)
+            gradebook_path.unlink()
             self.log.info(f"Successfully deleted {gradebook_path.as_posix()}")
         except OSError as e:
             self.log.error(f"Could not delete {gradebook_path.as_posix()}! Error: {e.strerror}")
@@ -441,7 +439,7 @@ class PushHandler(ExtensionBaseHandler):
         await self._update_assignment_properties(gradebook_path, lecture_id, assignment_id)
 
         try:
-            remove_file(gradebook_path)
+            gradebook_path.unlink()
             self.log.info(f"Successfully deleted {gradebook_path.as_posix()}")
         except OSError as e:
             self.log.error(
@@ -466,7 +464,7 @@ class PushHandler(ExtensionBaseHandler):
     async def _generate_release_files(self, generator, output_path):
         try:
             shutil.rmtree(output_path)
-            create_dir(output_path)
+            output_path.mkdir(parents=True, exist_ok=True)
         except Exception as e:
             self.log.error(e)
             raise APIError(HTTPStatus.INTERNAL_SERVER_ERROR, message=str(e))

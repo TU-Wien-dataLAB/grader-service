@@ -12,7 +12,6 @@ from typing import Dict, List, Optional, Tuple, Union
 from urllib.parse import urlparse
 
 from grader_labextension.api.models.remote_file_status import RemoteFileStatus
-from grader_labextension.services.dirs import create_dir, remove_file
 from grader_service.artifact_types import ArtifactType
 from traitlets.config.configurable import Configurable
 from traitlets.traitlets import Unicode
@@ -60,7 +59,7 @@ class GitService(Configurable):
         self.artifact_type = artifact_type
 
         self.path = self._determine_repo_path(force_user_artifact, sub_id, username)
-        create_dir(self.path)
+        self.path.mkdir(parents=True, exist_ok=True)
 
         self._initialize_git_logging()
 
@@ -260,7 +259,7 @@ class GitService(Configurable):
         """
         for root, dirs, files in os.walk(self.path):
             for f in files:
-                remove_file(Path(root) / f)
+                (Path(root) / f).unlink()
                 self.log.info(f"Deleted {(Path(root) / f).as_posix()} from {self.git_root_dir}")
             for d in dirs:
                 if d != ".git" or include_git:

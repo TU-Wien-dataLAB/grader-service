@@ -13,7 +13,6 @@ from tornado.web import HTTPError, authenticated
 
 from grader_labextension.handlers.base_handler import ExtensionBaseHandler
 from grader_labextension.registry import register_handler
-from grader_labextension.services.dirs import create_dir
 from grader_labextension.services.request import RequestService, RequestServiceError
 
 
@@ -48,7 +47,7 @@ class LectureBaseHandler(ExtensionBaseHandler):
             self.log.error(e)
             raise HTTPError(e.code, reason=e.message)
         # Create root directory if it doesn't exist (/lectures)
-        create_dir(Path(self.root_dir))
+        Path(self.root_dir).mkdir(exist_ok=True)
         self.write(json.dumps(response))
 
     @authenticated
@@ -113,7 +112,7 @@ class LectureObjectHandler(ExtensionBaseHandler):
             self.log.error(e)
             raise HTTPError(e.code, reason=e.message)
 
-        create_dir(Path(self.root_dir) / response_data["code"])
+        (Path(self.root_dir) / response_data["code"]).mkdir(exist_ok=True, parents=True)
         self.write(json.dumps(response_data))
 
     @authenticated
@@ -207,7 +206,7 @@ class SubmissionLectureHandler(ExtensionBaseHandler):
 
         lecture = await self.get_lecture(lecture_id)
         dir_path = Path(self.root_dir) / lecture["code"]
-        create_dir(dir_path)
+        dir_path.mkdir(exist_ok=True, parents=True)
 
         parsed_query_params = urllib.parse.parse_qs(query_params.lstrip("?"))
         filter_value = parsed_query_params.get("filter", ["none"])[0]

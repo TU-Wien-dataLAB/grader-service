@@ -8,7 +8,6 @@ import shutil
 import urllib.parse
 from pathlib import Path
 
-from grader_labextension.services.dirs import create_dir
 from grader_service.errors import APIError
 from grader_service.artifact_types import ArtifactType
 from tornado.httpclient import HTTPResponse
@@ -73,7 +72,7 @@ class ExportGradesHandler(ExtensionBaseHandler):
         lecture = await self.get_lecture(lecture_id)
         assignment = await self.get_assignment(lecture_id, assignment_id)
         dir_path = Path(self.root_dir) / lecture["code"] / "assignments" / str(assignment["id"])
-        create_dir(dir_path)
+        dir_path.mkdir(parents=True, exist_ok=True)
         csv_content = response.body.decode("utf-8")
         parsed_query_params = urllib.parse.parse_qs(query_params.lstrip("?"))
         filter_value = parsed_query_params.get("filter", ["none"])[0]
@@ -188,7 +187,7 @@ class GradingManualHandler(ExtensionBaseHandler):
         self.log.info(f"Path: {git_service.path.as_posix()}")
 
         shutil.rmtree(git_service.path, ignore_errors=True)
-        create_dir(git_service.path)
+        git_service.path.mkdir(parents=True, exist_ok=True)
         try:
             if not git_service.is_git():
                 git_service.init()
@@ -290,7 +289,7 @@ class PullFeedbackHandler(ExtensionBaseHandler):
             / str(sub_id)
         )
         self.log.info(f"Path: {git_service.path.as_posix()}")
-        create_dir(git_service.path)
+        git_service.path.mkdir(parents=True, exist_ok=True)
 
         if not git_service.is_git():
             git_service.init()
