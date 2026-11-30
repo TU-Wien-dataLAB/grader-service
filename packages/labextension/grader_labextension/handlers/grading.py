@@ -184,7 +184,7 @@ class GradingManualHandler(ExtensionBaseHandler):
             / str(git_service.assignment_id)
             / str(sub_id)
         )
-        self.log.info(f"Path: {git_service.path.as_posix()}")
+        self.log.debug(f"Path: {str(git_service.path)}")
 
         shutil.rmtree(git_service.path, ignore_errors=True)
         git_service.path.mkdir(parents=True, exist_ok=True)
@@ -288,7 +288,7 @@ class PullFeedbackHandler(ExtensionBaseHandler):
             / str(git_service.assignment_id)
             / str(sub_id)
         )
-        self.log.info(f"Path: {git_service.path.as_posix()}")
+        self.log.debug(f"Path: {str(git_service.path)}")
         git_service.path.mkdir(parents=True, exist_ok=True)
 
         if not git_service.is_git():
