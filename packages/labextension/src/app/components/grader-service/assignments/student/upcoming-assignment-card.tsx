@@ -3,12 +3,12 @@ import { Button } from "../../../../shadcn-components/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "../../../../shadcn-components/ui/card";
 import { ChangesAssignmentBadge, NewAssignmentBadge } from "../../../ui/badges";
 import { CalendarX } from "lucide-react";
-import { MoreTimeIcon } from "../../../../../assets/more-time-icon";
 import { getDeadlineParts } from "../../../utils/deadline";
 import { UpcomingAssignment } from "../../../../../services/assignments.service";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { getFiles, lectureBasePath } from "../../../../../services/local-file.service";
+import { DeadlineIcon } from "../../../ui/deadline-icon";
 
 
 export const UpcomingAssignmentCard = ({ assignment }: { assignment: UpcomingAssignment } ) => {
@@ -37,9 +37,9 @@ export const UpcomingAssignmentCard = ({ assignment }: { assignment: UpcomingAss
         <>
           <h6 className="text-[#1E1E1E] font-semibold text-[14px]">{deadline.date}</h6>
           <h6 className="text-secondary-background text-[12px]">{deadline.time}</h6>
-          {assignment.settings.late_submission &&
-            <MoreTimeIcon className="absolute right-0 top-0 size-4 translate-x-1/2 -translate-y-1/2 text-primary"/>
-          }
+          <DeadlineIcon
+            assignment={assignment}
+          />
         </>
       ) : (
         <CalendarX className="text-[#1E1E1E] size-6 my-2 mx-3" />
