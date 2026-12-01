@@ -85,9 +85,17 @@ export const SubmissionStudent = ({ submissions, lectureId, assignmentId, onDele
     setDeleteId(null);
   };
 
+  const [openItems, setOpenItems] = useState<string[]>([]);
+  const closeItem = (id: number) =>
+    setOpenItems((prev) => prev.filter((v) => v !== String(id)));
+
   return (
     <>
-    <Accordion className="w-full">
+    <Accordion 
+      className="w-full"
+      value={openItems}
+      onValueChange={setOpenItems}
+    >
       {sorted.map(s => (
         <AccordionItem key={s.id} value={String(s.id)} disabled={s.feedback_status != "generated"}>
            <AccordionTrigger
@@ -142,6 +150,7 @@ export const SubmissionStudent = ({ submissions, lectureId, assignmentId, onDele
                 lectureId={lectureId}
                 assignmentId={assignmentId}
                 submission={s}
+                onError={() => closeItem(s.id)}
               />
             )}
           </AccordionContent>

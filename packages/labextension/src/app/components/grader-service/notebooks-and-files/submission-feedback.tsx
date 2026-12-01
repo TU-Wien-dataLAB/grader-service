@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Spinner } from "../../../shadcn-components/ui/spinner";
 import { Submission } from "../../../../model/submission";
 import { useQuery } from "@tanstack/react-query";
@@ -36,53 +36,39 @@ function FeedbackView({ feedbackFiles }: { feedbackFiles?: IFile[] }) {
 export function SubmissionFeedback({
   lectureId,
   assignmentId,
-  submission
+  submission,
+  onError
 }: {
   lectureId: number;
   assignmentId: number;
   submission: Submission;
+  onError: () => void;
 }) {
-
-const { isSuccess } = useSubmissionFeedback(lectureId, assignmentId, submission);
-console.log("isSuccess: ", isSuccess);
 
 const { data: lecture } = useQuery(
     lectureQuery(lectureId)
 );
+const { handlePullFeedback, isPulling, isSuccess } = useSubmissionFeedback({ onError });
 
-//TODO: delete ones feedbackFIles get fetched
-const mockFiles: IFile[] = [
-  {
-    name: 'notebook_feedback.html',
-    path: `${lectureBasePath}${lecture?.code}/feedback/${assignmentId}/notebook_feedback.html`
-  },
-  {
-    name: 'exercise_2_feedback.html',
-    path: `${lectureBasePath}${lecture?.code}/feedback/${assignmentId}/exercise_2_feedback.html`
-  },
-  {
-    name: 'notes.txt', 
-    path: `${lectureBasePath}${lecture?.code}/feedback/${assignmentId}/notes.txt`
-  }
-] as IFile[];
+  useEffect(() => {
+    handlePullFeedback(lectureId, assignmentId, submission);
+  }, [lectureId, assignmentId, submission.id]);
+
+console.log("isSuccess: ", isSuccess);
 
 const { data: feedbackFiles, isPending: isFilesPending, isError: isFilesError } = useQuery({
     queryKey: ['feedbackFiles', lectureId, assignmentId, submission.id],
-    queryFn: () => {
-        const files = getFiles(`${lectureBasePath}${lecture?.code}/feedback/${assignmentId}`);
-        console.log("files: ", files);
-        return mockFiles;
-    },
-    enabled: !!lecture?.code //&& isSuccess
+    queryFn: async () => (await getFiles(
+      `${lectureBasePath}${lecture?.code}/feedback/${assignmentId}`
+    )) ?? [],
+    enabled: isSuccess && !!lecture?.code,
+    gcTime: 0
 });
 
-    if (isFilesPending) return <Spinner />;
-    if (isFilesError)
-        return (
-        <div className="flex items-center gap-2">
-            <span>Failed to load feedback.</span>
-        </div>
-        );
-        
-    return <FeedbackView feedbackFiles={feedbackFiles} />; 
+  useEffect(() => {
+    if (isFilesError) onError();
+  }, [isFilesError]);
+
+  if (isPulling || isFilesPending) return <Spinner />;
+  return <FeedbackView feedbackFiles={feedbackFiles} />;
 }
