@@ -32,9 +32,7 @@ export const Assignment = () => {
     selectedDirQuery(lectureId, assignmentId)
   );
   const { data: lecture } = useQuery(lectureQuery(lectureId));
-  const { data: assignment } = useQuery(
-    assignmentQuery(lectureId, assignmentId)
-  );
+  const { data: assignment } = useQuery(assignmentQuery(lectureId, assignmentId));
 
   const location = useLocation();
   const { activeTab } = (location.state as { activeTab?: string }) ?? {};

@@ -14,10 +14,10 @@ import {
 import { useAssignmentSubmissionDelete } from "../../../hooks/submissions/submission-delete-hook";
 import { getHasDeadlinePassed } from "../../utils/deadline";
 import { useQuery } from "@tanstack/react-query";
-import { getAssignment } from "../../../../services/assignments.service";
 import { getProperties } from "../../../../services/submissions.service";
 import { GradeBook } from "../../../../services/gradebook.service";
 import { SubmissionFeedback } from "./submission-feedback";
+import { assignmentQuery } from "../../../../services/queries/assignments.queries";
 
 function SubmissionScoreTooltip({
   submission,
@@ -29,7 +29,7 @@ function SubmissionScoreTooltip({
   assignmentId: number;
 }) {
 
-  const { data: extraCredit = 0, isLoading } = useQuery({
+  const { data: extraCredit = 0, isPending } = useQuery({
     queryKey: ['submissionProperties', lectureId, assignmentId, submission.id],
     queryFn: async () => {
       const properties = await getProperties(lectureId, assignmentId, submission.id);
@@ -47,12 +47,12 @@ function SubmissionScoreTooltip({
   return (
     <TooltipContent align="end">
       <div className="flex flex-col gap-1">
-        <div>+ {isLoading ? '…' : formatScore(submission.grading_score - extraCredit)} Points</div>
-        <div>+ {isLoading ? '…' : formatScore(extraCredit)} Extra Credits</div>
-        <div>– {formatScore(lateDeduction)} Late Submission</div>
+        <div>+ {isPending ? '…' : formatScore(submission.grading_score - extraCredit)} Points</div>
+        {extraCredit !== 0 && (<div>+ {isPending ? '…' : formatScore(extraCredit)} Extra Credits</div>)}
+        {lateDeduction !== 0 && (<div>– {formatScore(lateDeduction)} Late Submission</div>)}
         <hr className="my-1 border-t border-current opacity-30" />
         <div className="font-bold">
-          = {isLoading ? '…' : formatScore(submission.score)} Total Score
+          = {isPending ? '…' : formatScore(submission.score)} Total Score
         </div>
       </div>
     </TooltipContent>
@@ -71,14 +71,8 @@ export const SubmissionStudent = ({ submissions, lectureId, assignmentId, onDele
     (a, b) => new Date(b.submitted_at ?? 0).getTime() - new Date(a.submitted_at ?? 0).getTime()
   );
 
-  const { data: assignment } = useQuery({
-      queryKey: ['assignment', lectureId, assignmentId],
-      queryFn: async () => {
-          const assignment = await getAssignment(lectureId, assignmentId);
-          return assignment;
-      },
-  }); 
-  const hasDeadlinePassed = getHasDeadlinePassed(assignment)
+  const { data: assignment } = useQuery(assignmentQuery(lectureId, assignmentId));
+  const hasDeadlinePassed = getHasDeadlinePassed(assignment);
 
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
@@ -121,13 +115,15 @@ export const SubmissionStudent = ({ submissions, lectureId, assignmentId, onDele
               <span className="inline-block no-underline">
                 <FeedbackAssignmentBadge />
               </span>
-              <div className="ml-auto">
+              <span className="ml-auto">
                 <Tooltip>
-                  <TooltipTrigger>
-                    <span className="inline-flex flex-row gap-2 text-[#6A9816] dark:text-[#7AAE19]">
-                      <StarIcon className="h-4 w-4 fill-[#6A9816] dark:fill-[#7AAE19]" />
-                      {s.score}/{assignment.points} Points
-                    </span>
+                  <TooltipTrigger
+                    render={
+                      <span className="inline-flex flex-row gap-2 text-[#6A9816] dark:text-[#7AAE19]" />
+                    }
+                  >
+                    <StarIcon className="h-4 w-4 fill-[#6A9816] dark:fill-[#7AAE19]" />
+                    {s.score}/{assignment?.points} Points
                   </TooltipTrigger>
                   <SubmissionScoreTooltip
                     submission={s}
@@ -136,7 +132,7 @@ export const SubmissionStudent = ({ submissions, lectureId, assignmentId, onDele
                   />
                 </Tooltip>
 
-              </div>
+              </span>
               </>
             )}
           </AccordionTrigger>

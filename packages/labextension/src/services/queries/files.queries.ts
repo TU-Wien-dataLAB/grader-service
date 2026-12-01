@@ -14,18 +14,18 @@ export const selectedDirQuery = (lectureId: number, assignmentId: number) =>
     }
   });
 
-export const assignmentFilesStatusQuery = (
+export const assignmentFilesQuery = (
 lectureId: number,
 assignmentId: number,
 lectureCode?: string
 ) =>
 queryOptions({
-  queryKey: ['filesStatus', lectureId, assignmentId],
+  queryKey: ['files', lectureId, assignmentId],
   queryFn: async () => {
     const files = await getFiles(
       `${lectureBasePath}${lectureCode}/assignments/${assignmentId}`
     );
-    return (files?.length ?? 0) > 0;
+    return files;
   },
   enabled: !!lectureCode
 });

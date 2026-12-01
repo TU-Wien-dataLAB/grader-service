@@ -7,23 +7,18 @@ import { getDeadlineParts } from "../../../utils/deadline";
 import { UpcomingAssignment } from "../../../../../services/assignments.service";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { getFiles, lectureBasePath } from "../../../../../services/local-file.service";
 import { DeadlineIcon } from "../../../ui/deadline-icon";
+import { assignmentFilesQuery } from "../../../../../services/queries/files.queries";
 
 
 export const UpcomingAssignmentCard = ({ assignment }: { assignment: UpcomingAssignment } ) => {
   const deadline = getDeadlineParts(assignment.settings?.deadline);
 
-  const { data: isAssignmentfetched, isPending } = useQuery({
-    queryKey: ['filesStatus', assignment.lecture.id, assignment.id],
-    queryFn: async () => {
-        const files = await getFiles(`${lectureBasePath}${assignment.lecture?.code}/assignments/${assignment.id}`);
-        return files?.length > 0;
-    },
-  }); 
+  const { data: files, isPending: isFilesPending } = useQuery(assignmentFilesQuery(assignment.lecture.id, assignment.id, assignment.lecture?.code));
+  const isAssignmentFetched = files?.length > 0 || false;
 
   const badgeCase = () => {
-      if (!isPending && !isAssignmentfetched) {
+      if (!isFilesPending && !isAssignmentFetched) {
           return <NewAssignmentBadge className="ml-2 shrink-0" />;
       } else if (false) {
           return <ChangesAssignmentBadge className="ml-2 shrink-0" />;

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ChangesAssignmentBadge, FeedbackAssignmentBadge, FetchedBadge, NewAssignmentBadge, NoSubmissionAssignmentBadge, SubmittedBadge } from "../../components/ui/badges";
 import { Link } from 'react-router';
 import { ArrowLeft, CircleMinus} from "lucide-react";
@@ -9,9 +9,7 @@ import { SubmissionStudent } from "../../components/grader-service/notebooks-and
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { lectureQuery } from "../../../services/queries/lectures.queries";
-import { getFiles, lectureBasePath, openInFileBrowser } from '../../../services/local-file.service';
-import { getSubmissionCount, getSubmissions } from "../../../services/submissions.service";
-import { getAssignment } from "../../../services/assignments.service";
+import { lectureBasePath, openInFileBrowser } from '../../../services/local-file.service';
 import { FileViewStudent } from "../../components/grader-service/notebooks-and-files/file-view-student";
 import { getDateTime } from "../../components/utils/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../shadcn-components/ui/tooltip";
@@ -30,94 +28,44 @@ import { InformationBanner } from "../../components/ui/information-banner";
 import { SubmissionPeriod } from "../../../model/submissionPeriod";
 import moment from "moment";
 import { DeadlineIcon } from "../../components/ui/deadline-icon";
+import { assignmentQuery } from "../../../services/queries/assignments.queries";
+import { assignmentFilesQuery } from "../../../services/queries/files.queries";
+import { submissionsCountQuery, submissionsQuery } from "../../../services/queries/submissions.queries";
 
 
 export const Assignment = () => {
     const params = useParams();
-   
     const lectureId = Number(params.lectureId);
-    const { data: lecture } = useQuery(
-        lectureQuery(lectureId)
-    );
-    
     const assignmentId = Number(params.assignmentId);
-    const { data: assignment, isPending: isAssignmentPending } = useQuery({
-        queryKey: ['assignment', lectureId, assignmentId],
-        queryFn: async () => {
-            const assignment = await getAssignment(lectureId, assignmentId);
-            return assignment;
-        },
-    }); 
+
+    const { data: lecture } = useQuery(lectureQuery(lectureId));
+    const { data: assignment, isPending: isAssignmentPending, isError: isAssignmentError } = useQuery(assignmentQuery(lectureId, assignmentId));
+    const { data: submissionCount = 0 } = useQuery(submissionsCountQuery(lectureId, assignmentId));
+    const { data: files, isPending: isFilesPending } = useQuery(assignmentFilesQuery(lectureId, assignmentId, lecture?.code));
+    const { data: submissions } = useQuery(submissionsQuery(lectureId, assignmentId));
 
     const maxSubmissions = assignment?.settings?.max_submissions;
-
-    const { data: submissionCount = 0 } = useQuery({
-        queryKey: ['submissionCount', lectureId, assignmentId],
-        queryFn: async () => {
-            const res = await getSubmissionCount(lectureId, assignmentId);
-            return res.submission_count;
-        },
-    });
-
-    const { data: files } = useQuery({
-        queryKey: ['files', lectureId, assignmentId],
-        queryFn: async () => {
-            const files = await getFiles(`${lectureBasePath}${lecture?.code}/assignments/${assignmentId}`); 
-            return files;
-        },
-    }); 
-    const isAssignmentfetched = files?.length > 0;
-
-    const { data: submissions } = useQuery({
-    queryKey: ['submissions', lectureId, assignmentId],
-    queryFn: async () => {
-        const submissions = await getSubmissions(lectureId, assignmentId, undefined, false, false);
-        return submissions;
-    },
-    }); 
+    const deadline = assignment?.settings?.deadline;
     const isSubmitted = submissionCount > 0;
+    const isAssignmentfetched = (files?.length ?? 0) > 0;
     const feedbackStatus = submissions?.some(s => s.feedback_status === 'generated') ?? false;
-    const maxSubmisionsReached = submissionCount >= (maxSubmissions ?? Infinity); 
-    const hasDeadlinePassed = useMemo(
-        () => getHasDeadlinePassed(assignment),
-        [assignment?.settings?.deadline, assignment?.settings?.late_submission]
-    );
-    const isInLateSubmission = useMemo(
-        () => getIsInLateSubmissionPeriod(assignment),
-        [assignment?.settings?.deadline, assignment?.settings?.late_submission]
-    );
-    const latePeriods = useMemo(() => {
-        const deadline = assignment?.settings?.deadline;
-        if (!deadline) return [];
-
-        return (assignment?.settings?.late_submission ?? [])
-            .filter((s: SubmissionPeriod) => s.period)
-            .map((s: SubmissionPeriod) => ({
-            until: moment(deadline).add(moment.duration(s.period)),
-            deduction: Math.round((1 - (s.scaling ?? 1)) * 100),
-            }))
-            .sort((a, b) => a.until.valueOf() - b.until.valueOf());
-    }, [assignment?.settings?.deadline, assignment?.settings?.late_submission]);
-
-    const { status } = useMutationStatus();
+    const maxSubmissionsReached = submissionCount >= (maxSubmissions ?? Infinity); 
     const newChanges = false;
     
-    const badgeCase = () => {
-        if (!isAssignmentfetched && !isAssignmentPending) {
-            return <NewAssignmentBadge/>;
-        }else if (feedbackStatus) {
-            return <FeedbackAssignmentBadge/>;
-        }else if( submissions.length === 0 && hasDeadlinePassed){
-            return <NoSubmissionAssignmentBadge/>
-        }else if(isSubmitted){
-            return <SubmittedBadge/>;
-        }else if(newChanges){
-            return <ChangesAssignmentBadge/>
-        }else{
-            return <FetchedBadge/>;
-        }
-    }
+    const hasDeadlinePassed = getHasDeadlinePassed(assignment);
+    const isInLateSubmission = getIsInLateSubmissionPeriod(assignment);
+    
+    const latePeriods = deadline
+        ? (assignment?.settings?.late_submission ?? [])
+            .filter((s: SubmissionPeriod) => s.period)
+            .map((s: SubmissionPeriod) => ({
+                until: moment(deadline).add(moment.duration(s.period)),
+                deduction: Math.round((1 - (s.scaling ?? 1)) * 100),
+            }))
+            .sort((a, b) => a.until.valueOf() - b.until.valueOf())
+        : [];
 
+    const { status } = useMutationStatus();   
     const { handlePullAssignment, isPulling } = useAssignmentPull();
     const { handleResetAssignment } = useAssignmentReset();
     const { handleSubmitAssignment } = useAssignmentSubmit();
@@ -127,8 +75,25 @@ export const Assignment = () => {
     const [openSubmit, setOpenSubmit] = useState(false);
 
     useEffect(() => {
+        if (!lecture?.code) return;
         openInFileBrowser(`${lectureBasePath}${lecture.code}/assignments/${assignmentId}`);
-    });
+    }, [lecture?.code, assignmentId]);
+
+    const badgeCase = () => {
+        if (!isFilesPending && !isAssignmentfetched && !isAssignmentPending) {
+            return <NewAssignmentBadge/>;
+        }else if (feedbackStatus) {
+            return <FeedbackAssignmentBadge/>;
+        }else if(submissions?.length === 0 && hasDeadlinePassed){
+            return <NoSubmissionAssignmentBadge/>
+        }else if(newChanges){
+            return <ChangesAssignmentBadge/>
+        }else if(isSubmitted){
+            return <SubmittedBadge/>;
+        }else{
+            return <FetchedBadge/>;
+        }
+    }
 
     return(
         <>
@@ -137,7 +102,7 @@ export const Assignment = () => {
             'flex flex-col bg-background items-start p-6 gap-6 self-stretch w-full h-full overflow-hidden'
             }
         >   
-            {!isAssignmentPending && (
+            {!isAssignmentPending && !isAssignmentError ? (
             <>
             <div className={'flex flex-row gap-4 items-center w-full'}>
                 <Link to={`/student/lectures/${lectureId}`} >
@@ -148,26 +113,26 @@ export const Assignment = () => {
               </h1>
             </div>
 
-            {(!isSubmitted && hasDeadlinePassed) && <ErrorBanner title="Assignment unavailable" message="The dealine has passed, and this assignment can no longer be accessed." />}
+            {(!isSubmitted && hasDeadlinePassed) && <ErrorBanner title="Assignment unavailable" message="The deadline has passed, and this assignment can no longer be accessed." />}
             {newChanges && <InformationBanner title="Assignment updated" message="Your instructor made changes to this assignment. Please load the latest version to continue."/>}
-            {isInLateSubmission && !maxSubmisionsReached && (
-            <InformationBanner
-                title="Late submission available"
-                message={
-                <>
-                    <p>The deadline has passed. You can still submit late, with these deductions:</p>
-                    <ul className="mt-1 list-disc pl-5">
-                    {latePeriods
-                        .filter((p) => p.until.isAfter(moment()))
-                        .map((p) => (
-                        <li key={p.until.toISOString()}>
-                            until {p.until.format('DD.MM.YYYY HH:mm')}: {p.deduction}% of the points will be deducted
-                        </li>
-                        ))}
-                    </ul>
-                </>
-                }
-            />
+            {isInLateSubmission && !maxSubmissionsReached && (
+                <InformationBanner
+                    title="Late submission available"
+                    message={
+                    <>
+                        <p>The deadline has passed. You can still submit late, with these deductions:</p>
+                        <ul className="mt-1 list-disc pl-5">
+                        {latePeriods
+                            .filter((p) => p.until.isAfter(moment()))
+                            .map((p) => (
+                            <li key={p.until.toISOString()}>
+                                until {p.until.format('DD.MM.YYYY HH:mm')}: {p.deduction}% of the points will be deducted
+                            </li>
+                            ))}
+                        </ul>
+                    </>
+                    }
+                />
             )}
             {status.status === 'success' && <SuccessBanner message={status.message} />}
             {status.status === 'error' && <ErrorBanner message={status.message} />}
@@ -175,9 +140,7 @@ export const Assignment = () => {
 
             <div className="grid grid-cols-[auto_1fr] grid-rows-3 text-[14px] gap-x-4 gap-y-1 items-center">
                 <h6 className="font-bold">Status</h6>
-
                 {badgeCase()}
-
                 <h6 className="font-bold">Deadline</h6>
                 <div className="flex flex-row gap-2 items-center">
                     <h6>
@@ -192,8 +155,7 @@ export const Assignment = () => {
 
                 <h6 className="font-bold">Max Points</h6>
                 <h6>{assignment?.points}</h6>
-            </div>
-            
+            </div>        
 
             <div className={'w-full flex flex-col gap-6 overflow-y-auto'}>
                 <div className={'flex flex-col gap-4 w-full'}>
@@ -222,8 +184,7 @@ export const Assignment = () => {
                             
                         </div>
                         )}
-                    </div>
-                
+                    </div>               
 
                     {isAssignmentfetched ? (
                         <div className="flex flex-col self-stretch overflow-y-auto gap-4">
@@ -233,13 +194,17 @@ export const Assignment = () => {
                             <div className="flex flex-row gap-4">
                                 <Tooltip>
                                     <TooltipTrigger>
-                                        <span>
                                             <Button
                                                 variant="default"
-                                                disabled={hasDeadlinePassed || maxSubmisionsReached}
+                                                disabled={hasDeadlinePassed || maxSubmissionsReached}
                                                 onClick={e => {
-                                                    e.stopPropagation(); 
-                                                    setOpenSubmit(true);
+                                                    if (newChanges){
+                                                        handlePullAssignment(lectureId, assignmentId)
+                                                    }else {
+                                                        e.stopPropagation(); 
+                                                        setOpenSubmit(true);
+                                                    }
+                                                    
                                                 }}
                                             >
                                                 {hasDeadlinePassed ? (
@@ -247,10 +212,14 @@ export const Assignment = () => {
                                                         <CircleMinus className="fill-primary-foreground stroke-border" />
                                                         Submit
                                                     </>
-                                                ) : maxSubmisionsReached ? (
+                                                ) : maxSubmissionsReached ? (
                                                     <>
                                                         <CircleMinus className="fill-primary-foreground stroke-border" />
                                                         Submit (0 left)
+                                                    </>
+                                                ) : newChanges ? (
+                                                    <>
+                                                        Fetch changes
                                                     </>
                                                 ) : (
                                                     <>
@@ -261,9 +230,8 @@ export const Assignment = () => {
                                                     </>
                                                 )}
                                             </Button>
-                                        </span>
                                     </TooltipTrigger>
-                                    {!hasDeadlinePassed && maxSubmisionsReached && (
+                                    {!hasDeadlinePassed && maxSubmissionsReached && (
                                         <TooltipContent className="max-w-50">
                                             You've reached the maximum number of submissions.
                                         </TooltipContent>
@@ -298,21 +266,14 @@ export const Assignment = () => {
                             {!hasDeadlinePassed && <div className="flex flex-row gap-4">
                                 <Button
                                     variant="default"
-                                    onClick={() => handlePullAssignment(lectureId, assignmentId)}
+                                    onClick={() => {
+                                        handlePullAssignment(lectureId, assignmentId);
+                                        openInFileBrowser(`${lectureBasePath}${lecture.code}/assignments/${assignmentId}`);
+                                        }
+                                    }
                                 >
                                     Fetch notebooks & files
                                 </Button>
-                                {/* <Button
-                                    variant="outline"
-                                    onClick={() =>
-                                        openInFileBrowser(
-                                            `${lectureBasePath}${lecture.code}/assignments/${assignmentId}`
-                                        )
-                                    }
-                                >
-                                    Show in filebrowser
-                                </Button>
-                                */}
                             </div>
 }
                         </div>
@@ -340,6 +301,29 @@ export const Assignment = () => {
                 )}
             </div>
             </>
+            ) : (
+
+            <div className={'flex flex-row gap-4 items-center w-full'}>
+                <Link to={`/student/lectures/${lectureId}`} >
+                    <ArrowLeft className={'size-4 cursor-pointer text-primary'} />
+                </Link>
+                {isAssignmentPending && (
+                    <div className="flex flex-col items-center py-6 self-stretch w-full">
+                        <Spinner className="size-24 text-primary"/>
+                        <div className="text-[24px] font-bold text-secondary-background pl-3">
+                            Loading...
+                        </div>
+                    </div>
+                )}
+                {isAssignmentError && (
+                    <div className="flex flex-col items-center py-6 self-stretch w-full">
+                        <div className="text-[24px] font-bold text-secondary-background pl-3">
+                            Error opening the assignment.
+                        </div>
+                    </div>
+                )}
+                
+            </div>    
             )}
 
         </div>
@@ -355,9 +339,9 @@ export const Assignment = () => {
         )}
         {openSubmit && (
         <ModaleDialog
-            title="Submit"
-            description="You are submitting an asignment. It will count towards your number of submissions."
-            actionDescription= "Submit assignment"
+            title="Submit assignment"
+            description="You are submitting an assignment. It will count towards your number of submissions."
+            actionDescription= "Submit"
             doAction= {() => handleSubmitAssignment(lectureId, assignmentId)}
             openDialog= {openSubmit}
             setOpenDialog= {open => { if (!open) setOpenSubmit(false); }}

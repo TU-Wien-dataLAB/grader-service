@@ -2,12 +2,10 @@ import React from "react";
 import { Spinner } from "../../../shadcn-components/ui/spinner";
 import { Submission } from "../../../../model/submission";
 import { useQuery } from "@tanstack/react-query";
-import {  IFile, lectureBasePath, openInNewTab } from "../../../../services/local-file.service";
+import {  getFiles, IFile, lectureBasePath, openInNewTab } from "../../../../services/local-file.service";
 import { Button } from "../../../shadcn-components/ui/button";
 import { lectureQuery } from "../../../../services/queries/lectures.queries";
-//import { useSubmissionFeedback } from "../../../hooks/submissions/submission-feedback-hook";
-
-
+import { useSubmissionFeedback } from "../../../hooks/submissions/submission-feedback-hook";
 
 function FeedbackView({ feedbackFiles }: { feedbackFiles?: IFile[] }) {
   const htmlFiles = (feedbackFiles ?? []).filter((f) =>
@@ -24,7 +22,7 @@ function FeedbackView({ feedbackFiles }: { feedbackFiles?: IFile[] }) {
         <li key={file.path}>
           <Button
             variant="link"
-            className="h-auto p-0 text-sm text-secondary-foreground font-medium focus:ring-0 focus:ring-offset-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+            className="h-auto p-0 text-sm text-secondary-foreground font-small underline focus:ring-0 focus:ring-offset-0 focus-visible:ring-0 focus-visible:ring-offset-0"
             onClick={() => openInNewTab(file.path)}
           >
             {file.name}
@@ -45,12 +43,14 @@ export function SubmissionFeedback({
   submission: Submission;
 }) {
 
-//const { isSuccess } = useSubmissionFeedback(lectureId, assignmentId, submission);
+const { isSuccess } = useSubmissionFeedback(lectureId, assignmentId, submission);
+console.log("isSuccess: ", isSuccess);
 
 const { data: lecture } = useQuery(
     lectureQuery(lectureId)
 );
 
+//TODO: delete ones feedbackFIles get fetched
 const mockFiles: IFile[] = [
   {
     name: 'notebook_feedback.html',
@@ -69,9 +69,9 @@ const mockFiles: IFile[] = [
 const { data: feedbackFiles, isPending: isFilesPending, isError: isFilesError } = useQuery({
     queryKey: ['feedbackFiles', lectureId, assignmentId, submission.id],
     queryFn: () => {
-        //const files = getFiles(`${lectureBasePath}${lecture?.code}/feedback/${assignmentId}`);
-        const files = mockFiles;
-        return files;
+        const files = getFiles(`${lectureBasePath}${lecture?.code}/feedback/${assignmentId}`);
+        console.log("files: ", files);
+        return mockFiles;
     },
     enabled: !!lecture?.code //&& isSuccess
 });

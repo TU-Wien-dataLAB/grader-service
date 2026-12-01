@@ -10,15 +10,14 @@ import { Button } from '../../../../shadcn-components/ui/button';
 import { Assignment } from '../../../../../model/assignment';
 import { Link } from 'react-router';
 import { useParams } from 'react-router';
-import { getSubmissionCount, getSubmissions } from '../../../../../services/submissions.service';
 import { useQuery } from '@tanstack/react-query';
 import { ChangesAssignmentBadge, FeedbackAssignmentBadge, NewAssignmentBadge, NoSubmissionAssignmentBadge } from '../../../ui/badges';
-import { getFiles, lectureBasePath } from '../../../../../services/local-file.service';
 import { lectureQuery } from '../../../../../services/queries/lectures.queries';
-import { Submission } from '../../../../../model/submission';
 import { getHasDeadlinePassed } from '../../../utils/deadline';
 import { DeadlineIcon } from '../../../ui/deadline-icon';
 import { getDateTime } from '../../../utils/utils';
+import { assignmentFilesQuery } from '../../../../../services/queries/files.queries';
+import { submissionsCountQuery, submissionsQuery } from '../../../../../services/queries/submissions.queries';
 
 export interface IAssignment {
   key: React.Key;
@@ -27,48 +26,27 @@ export interface IAssignment {
 
 export const AssignmentCardStudent = (props: IAssignment) => {
     const params = useParams();
+
     const lectureId = Number(params.id);
+    const { data: lecture } = useQuery(lectureQuery(lectureId));
 
-    const { data: submissionCount = 0 } = useQuery({
-    queryKey: ['submissionCount', lectureId, props.assignment.id],
-    queryFn: async () => {
-        const res = await getSubmissionCount(lectureId, props.assignment.id);
-        return res.submission_count;
-    },
-    });
+    const { data: submissionCount = 0 } = useQuery(submissionsCountQuery(lectureId, props.assignment.id));
+    const { data: submissions, isPending: isSubmissionsPending } = useQuery(submissionsQuery(lectureId, props.assignment.id));
 
-    const { data: submissions, isPending: isSubmissionsPending } = useQuery({
-    queryKey: ['submissions', lectureId, props.assignment.id],
-    queryFn: async () => {
-        const submissions = await getSubmissions(lectureId, props.assignment.id, undefined, false);
-        return submissions;
-    },
-    }); 
+    const feedbackStatus = submissions?.some(s => s.feedback_status === 'generated') ?? false;
 
-    const hasFeedback = (submissions?: Submission[] | null): boolean =>
-      (submissions ?? []).some((s) => s.feedback_status === 'generated');
-
-    const { data: lecture } = useQuery(
-      lectureQuery(lectureId)
-    );
-
-    const { data: isAssignmentfetched, isPending: isPendingAssignments } = useQuery({
-    queryKey: ['filesStatus', lectureId, props.assignment.id],
-    queryFn: async () => {
-        const files = await getFiles(`${lectureBasePath}${lecture?.code}/assignments/${props.assignment.id}`);
-        return files?.length > 0;
-    },
-    }); 
+    const { data: files, isPending: isFilesPending } = useQuery(assignmentFilesQuery(lectureId, props.assignment.id, lecture?.code));
+    const isAssignmentFetched = files?.length > 0 || false;
 
     const badgeCase = () => {
         if (!isSubmissionsPending && getHasDeadlinePassed(props.assignment) && submissions.length === 0) {
             return <NoSubmissionAssignmentBadge/>;
         } 
-        else if (!isPendingAssignments && !isAssignmentfetched) {
+        else if (!isFilesPending && !isAssignmentFetched) {
             return <NewAssignmentBadge/>;
         } else if (false) {
             return <ChangesAssignmentBadge/>;
-        }else if (!isSubmissionsPending && hasFeedback) {
+        }else if (!isSubmissionsPending && feedbackStatus) {
             return <FeedbackAssignmentBadge/>;
         }
     }
