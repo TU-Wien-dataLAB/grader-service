@@ -7,7 +7,7 @@ services:
       dockerfile: dev/docker-compose/Dockerfile-service
     command: bash -c "
         grader-service-migrate -f /app/grader_service_config.py
-        && uv run watchmedo auto-restart --directory=/app/packages/service/grader_service --pattern='*.py' --recursive -- grader-service -f /app/grader_service_config.py
+        && uv run watchmedo auto-restart --directory=/app/packages/service/grader_service --pattern='*.py;**/*.py' --recursive -- grader-service -f /app/grader_service_config.py
       "
     volumes:
       - ./grader_service_config.py:/app/grader_service_config.py
@@ -87,7 +87,7 @@ services:
       context: ../..
       dockerfile: dev/docker-compose/Dockerfile-service
     command: bash -c "
-        uv run watchmedo auto-restart --directory=/app/packages/service/grader_service --pattern='*.py' --recursive -- grader-worker -f /app/grader_service_config.py
+        uv run watchmedo auto-restart --directory=/app/packages/service/grader_service --pattern='*.py;**/*.py' --recursive -- grader-worker -f /app/grader_service_config.py
       "
     volumes:
       - ./grader_service_config.py:/app/grader_service_config.py
