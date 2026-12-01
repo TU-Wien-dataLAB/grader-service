@@ -124,10 +124,6 @@ export const SubmissionsView = (props: TProps) => {
     }
   ];
 
-  useEffect(() => {
-    openInFileBrowser(path);
-  }, [path]);
-
   const generateFeedbackMutation = useMutation({
     mutationFn: async () => {
       await Promise.all(
@@ -195,6 +191,10 @@ export const SubmissionsView = (props: TProps) => {
           }
     );
   };
+
+  useEffect(() => {
+    openInFileBrowser(path);
+  }, [path]);
 
   return (
     <div className={'flex flex-col items-start gap-4 self-stretch'}>

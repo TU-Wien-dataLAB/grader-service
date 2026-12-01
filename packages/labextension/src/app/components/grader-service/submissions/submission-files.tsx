@@ -30,6 +30,7 @@ const FileLink = ({
     </div>
   );
 };
+
 const FileRow = ({
   file,
   isEditMode
@@ -42,7 +43,7 @@ const FileRow = ({
   </div>
 );
 
-const FolderCard = ({
+const FolderBlock = ({
   folder,
   isEditMode
 }: {
@@ -81,7 +82,7 @@ const SubmissionFiles = ({
     <div className="space-y-2">
       {files.map(item => {
         return item.type === 'directory' ? (
-          <FolderCard
+          <FolderBlock
             isEditMode={isEditMode}
             key={item.path}
             folder={item as TSubmissionDirectory}

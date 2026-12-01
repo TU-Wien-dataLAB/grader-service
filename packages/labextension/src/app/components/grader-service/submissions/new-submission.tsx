@@ -40,7 +40,6 @@ type TProps = {
 
 const NewSubmission = (props: TProps) => {
   const { lectureId, assignmentId, setOpenNewSubmission } = props;
-
   const { data: lectureUsers } = useQuery(lectureUsersQuery(lectureId));
   const { data: lecture } = useQuery(lectureQuery(lectureId));
   const { status, setStatus } = useMutationStatus();

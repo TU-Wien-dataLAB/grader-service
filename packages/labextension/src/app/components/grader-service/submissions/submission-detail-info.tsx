@@ -11,19 +11,7 @@ import { formatSubmittedAt } from './utils';
 import { CustomBadge } from '../../ui/badges';
 import { AutoStatus } from '../../../../model/autoStatus';
 import { Assignment } from '../../../../model/assignment';
-
-enum feedback {
-  generated = 'Feedback given',
-  not_generated = 'No Feedback',
-  generation_failed = 'Feedback failed',
-  generating = 'Feedback pending',
-  feedback_outdated = 'Feedback outdated'
-}
-
-const SCORE_OPTIONS = Array.from({ length: 11 }, (_, i) => {
-  const value = i / 10;
-  return { label: value.toFixed(1), value };
-});
+import { FEEDBACK_ENUM, SCORE_OPTIONS } from './constants';
 
 const DetailRow = ({
   label,
@@ -65,7 +53,7 @@ const SubmissionDetailInfo = ({
           <CustomBadge type={submission.auto_status as AutoStatus} />
         </DetailRow>
         <DetailRow label="Feedback">
-          {feedback[submission.feedback_status]}
+          {FEEDBACK_ENUM[submission.feedback_status]}
         </DetailRow>
         <DetailRow label="Submitted at">
           {formatSubmittedAt(submission?.submitted_at)}

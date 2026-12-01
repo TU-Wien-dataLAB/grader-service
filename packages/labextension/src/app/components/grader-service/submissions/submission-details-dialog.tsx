@@ -22,10 +22,7 @@ import {
   getSubmissionById
 } from '../../../../services/queries/submissions.query';
 import { lectureQuery } from '../../../../services/queries/lectures.queries';
-import {
-  autogradeSubmission,
-  generateFeedback
-} from '../../../../services/grading.service';
+import { generateFeedback } from '../../../../services/grading.service';
 import { queryClient, useMutationStatus } from '../../../../widget';
 import { ErrorBanner } from '../../ui/error-banner';
 import { SuccessBanner } from '../../ui/success-banner';
@@ -35,6 +32,7 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '../../../shadcn-components/ui/tooltip';
+import { useAutogradeSubmission } from '../../../hooks/submissions/autograde-submission';
 
 type SubmissionDetailsDialogProps = {
   submissionId: number;
@@ -42,12 +40,12 @@ type SubmissionDetailsDialogProps = {
 };
 
 export type TSubmissionDirectory = IFile & { content: IFile };
+
 export const SubmissionDetailsDialog = ({
   submissionId,
   onClose
 }: SubmissionDetailsDialogProps) => {
   const params = useParams();
-
   const lectureId = Number(params.lid);
   const assignmentId = Number(params.aid);
   const navigate = useNavigate();
@@ -56,16 +54,16 @@ export const SubmissionDetailsDialog = ({
   const { data: assignment } = useQuery(
     assignmentQuery(lectureId, assignmentId)
   );
+  const { mutateAutograde } = useAutogradeSubmission();
+ const isSubmissionFilesPulled = useQuery(
+   getPulledAutogradedOrOriginalFiles(lectureId, assignmentId, submissionId)
+ );
 
   const goToEditSubmission = () => {
     navigate(
       `/lectures/${lectureId}/assignments/${assignmentId}/submissions/${submissionId}/edit`
     );
   };
-
-  const isSubmissionFilesPulled = useQuery(
-    getPulledAutogradedOrOriginalFiles(lectureId, assignmentId, submissionId)
-  );
 
   const path =
     lecture && assignmentId
@@ -98,27 +96,6 @@ export const SubmissionDetailsDialog = ({
     onError: () => {
       setStatus({
         message: 'Failed to generate a feedback. Please, try again!',
-        status: 'error'
-      });
-    }
-  });
-
-  const autogradeMutation = useMutation({
-    mutationFn: async () => {
-      await autogradeSubmission(lectureId, assignmentId, submissionId);
-    },
-    onSuccess: () => {
-      setStatus({
-        message: 'You successfully autograded a submission!',
-        status: 'success'
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['submissionById', submissionId]
-      });
-    },
-    onError: () => {
-      setStatus({
-        message: 'Failed to autograde. Please, try again!',
         status: 'error'
       });
     }
@@ -162,7 +139,7 @@ export const SubmissionDetailsDialog = ({
                 <div className="flex justify-between mb-2">
                   <h3 className="text-xl font-bold mb-2">Submission</h3>
                   <Button
-                    onClick={() => autogradeMutation.mutate()}
+                    onClick={() => mutateAutograde.mutate()}
                     variant="outline"
                   >
                     Autograde

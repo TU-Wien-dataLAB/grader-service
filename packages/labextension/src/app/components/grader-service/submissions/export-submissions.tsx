@@ -22,21 +22,15 @@ import { useParams } from 'react-router';
 import { useMutationStatus } from '../../../../widget';
 import { exportSubmissionsData } from '../../../../services/queries/submissions.query';
 import { openInNewTab } from '../../../../services/local-file.service';
+import {
+  SUBMISSION_FILTER_OPTIONS,
+  SUBMISSION_FORMAT_OPTIONS
+} from './constants';
 
 interface ISynchronizeGradesWithLTIProps {
   openDialog: boolean;
   setOpenDialog: React.Dispatch<React.SetStateAction<boolean>>;
 }
-
-export const SUBMISSION_FILTER_OPTIONS = [
-  { value: 'best', label: 'Best submissions' },
-  { value: 'latest', label: 'Latest submissions' }
-] as const;
-
-const SUBMISSION_FORMAT_OPTIONS = [
-  { value: 'csv', label: 'CSV' },
-  { value: 'json', label: 'JSON' }
-] as const;
 
 export const ExportSubmissionsDialog = (
   props: ISynchronizeGradesWithLTIProps

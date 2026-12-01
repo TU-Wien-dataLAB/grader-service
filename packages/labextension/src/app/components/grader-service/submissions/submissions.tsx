@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import NewSubmission from './new-submission';
 import { SubmissionsView } from './submissions-view';
 
-export type TSubmissionStates = 'view' | 'create-form' | 'edit-form';
-
 interface ISubmissionsProps {
   lectureId: number;
   assignmentId: number;

@@ -22,17 +22,13 @@ import {
   SelectValue
 } from '../../../shadcn-components/ui/select';
 import { RowSelectionState } from '@tanstack/react-table';
+import { SUBMISSION_SYNC_LTI_FILTER_OPTIONS } from './constants';
 
 interface ISynchronizeGradesWithLTIProps {
   openDialog: boolean;
   setOpenDialog: React.Dispatch<React.SetStateAction<boolean>>;
   selectedSubmissions: RowSelectionState;
 }
-export const SUBMISSION_SYNC_LTI_FILTER_OPTIONS = [
-  { value: 'best', label: 'Best submissions' },
-  { value: 'latest', label: 'Latest submissions' },
-  { value: 'selection', label: 'Selected submissions' }
-] as const;
 
 export const SynchronizeGradesWithLTIDialog = (
   props: ISynchronizeGradesWithLTIProps

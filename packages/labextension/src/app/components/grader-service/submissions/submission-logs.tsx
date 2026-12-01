@@ -9,6 +9,7 @@ import { Separator } from '../../../shadcn-components/ui/separator';
 import { useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getSubmissionLogsData } from '../../../../services/queries/submissions.query';
+import { TIMESTAMP_SPLIT } from './constants';
 
 type SubmissionLogsDialogProps = {
   submissionId: number;
@@ -20,15 +21,12 @@ export const SubmissionLogsDialog = ({
   onClose
 }: SubmissionLogsDialogProps) => {
   const params = useParams();
-
   const lectureId = Number(params.lid);
   const assignmentId = Number(params.aid);
 
   const { data: submissionLogs } = useQuery(
     getSubmissionLogsData(lectureId, assignmentId, submissionId)
   );
-
-  const TIMESTAMP_SPLIT = /(?=\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\])/;
 
   const lines = useMemo(
     () =>

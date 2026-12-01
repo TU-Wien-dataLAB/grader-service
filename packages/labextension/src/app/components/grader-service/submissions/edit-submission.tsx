@@ -34,7 +34,7 @@ import {
 } from '../../../shadcn-components/ui/tooltip';
 import { collectPaths } from './utils';
 import { useFilesChanged } from './use-files-status-hook';
-import { autogradeSubmission } from '../../../../services/grading.service';
+import { useAutogradeSubmission } from '../../../hooks/submissions/autograde-submission';
 
 const EditSubmission = () => {
   const params = useParams();
@@ -43,14 +43,13 @@ const EditSubmission = () => {
   const submissionId = Number(params.sid);
   const navigate = useNavigate();
   const { status, setStatus } = useMutationStatus();
+  const { mutateAutograde } = useAutogradeSubmission();
 
   const { data: assignment } = useQuery(
     assignmentQuery(lectureId, assignmentId)
   );
-
   const [openRestoreConfirmationDialog, setOpenRestoreConfirmationDialog] =
     useState<boolean>(false);
-
   const { data: submission } = useQuery(
     getSubmissionById(lectureId, assignmentId, submissionId)
   );
@@ -66,7 +65,12 @@ const EditSubmission = () => {
   const filePaths = useMemo(() => collectPaths(files), [files]);
   const { resetBaselines, anyChanged, clearBaselines } =
     useFilesChanged(filePaths);
-
+  const { refetch: refetchPullFiles } = useQuery(
+    getPulledSubmissionFiles(lectureId, assignmentId, submissionId)
+  );
+  const { refetch: refetchRestoreSubmission } = useQuery(
+    restoreLatestSubmission(lectureId, assignmentId, submission?.commit_hash)
+  );
   const clearBaselinesRef = useRef(clearBaselines);
 
   const goToSubmissionsView = () => {
@@ -74,27 +78,6 @@ const EditSubmission = () => {
       state: { activeTab: 'submissions' }
     });
   };
-
-  const autogradeMutation = useMutation({
-    mutationFn: async () => {
-      await autogradeSubmission(lectureId, assignmentId, submissionId);
-    },
-    onSuccess: () => {
-      setStatus({
-        message: 'You successfully autograded a submission!',
-        status: 'success'
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['submissionById', submissionId]
-      });
-    },
-    onError: () => {
-      setStatus({
-        message: 'Failed to autograde. Please, try again!',
-        status: 'error'
-      });
-    }
-  });
 
   const pushSubmissionFilesMutation = useMutation({
     mutationFn: async () => {
@@ -105,13 +88,12 @@ const EditSubmission = () => {
         message: 'You successfully push submission files.',
         status: 'success'
       });
-      autogradeMutation.mutate();
+      mutateAutograde.mutate();
+      resetBaselines();
       queryClient.invalidateQueries({ queryKey: ['submissions'] });
       queryClient.invalidateQueries({
         queryKey: ['submissionsById', submissionId]
       });
-
-      resetBaselines();
       queryClient.invalidateQueries({
         queryKey: ['submissionFiles', submissionId]
       });
@@ -123,10 +105,6 @@ const EditSubmission = () => {
       });
     }
   });
-
-  const { refetch: refetchPullFiles } = useQuery(
-    getPulledSubmissionFiles(lectureId, assignmentId, submissionId)
-  );
 
   const createOrOverrideEditRepositoryMutation = useMutation({
     mutationFn: async () => {
@@ -143,10 +121,6 @@ const EditSubmission = () => {
       refetchPullFiles().then(() => refetchFiles());
     }
   });
-
-  const { refetch: refetchRestoreSubmission } = useQuery(
-    restoreLatestSubmission(lectureId, assignmentId, submission?.commit_hash)
-  );
 
   useEffect(() => {
     openInFileBrowser(path);
