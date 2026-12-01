@@ -30,6 +30,11 @@ import { queryClient, useMutationStatus } from '../../../../widget';
 import { ErrorBanner } from '../../ui/error-banner';
 import { SuccessBanner } from '../../ui/success-banner';
 import { assignmentQuery } from '../../../../services/queries/assignments.queries';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '../../../shadcn-components/ui/tooltip';
 
 type SubmissionDetailsDialogProps = {
   submissionId: number;
@@ -166,15 +171,27 @@ export const SubmissionDetailsDialog = ({
                 <div>
                   <SubmissionFiles files={files} />
                   <div className="flex flex-start gap-4 mt-4">
-                    <Button
+                    <Tooltip
                       disabled={
-                        submission.auto_status !== 'automatically_graded'
+                        submission.auto_status == 'automatically_graded'
                       }
-                      onClick={() => generateFeedbackMutation.mutate()}
-                      variant="default"
                     >
-                      Generate feedback
-                    </Button>
+                      <TooltipTrigger>
+                        <Button
+                          disabled={
+                            submission.auto_status !== 'automatically_graded'
+                          }
+                          onClick={() => generateFeedbackMutation.mutate()}
+                          variant="default"
+                        >
+                          Generate feedback
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        Autograde the submission to generate the feedback
+                      </TooltipContent>
+                    </Tooltip>
+
                     <Button variant="outline" onClick={goToEditSubmission}>
                       Edit submission
                     </Button>

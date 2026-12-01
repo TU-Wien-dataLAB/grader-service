@@ -6,7 +6,7 @@ import { CustomBadge } from '../../ui/badges';
 import { useFileStatus } from './use-files-status-hook';
 
 const ROW_GRID =
-  'grid grid-cols-[minmax(0,15rem)_15rem_6rem_auto] items-center gap-x-6';
+  'grid grid-cols-[minmax(0,15rem)_15rem_auto] items-center gap-x-6';
 
 const FileLink = ({
   file,

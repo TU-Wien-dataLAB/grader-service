@@ -40,6 +40,11 @@ import {
   generateFeedback
 } from '../../../../services/grading.service';
 import { ErrorBanner } from '../../ui/error-banner';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '../../../shadcn-components/ui/tooltip';
 
 type TProps = {
   setOpenNewSubmission: (val: boolean) => void;
@@ -320,19 +325,34 @@ export const SubmissionsView = (props: TProps) => {
       )}
 
       <div className="flex gap-4">
-        <Button
-          onClick={() => autogradeMutation.mutate()}
-          disabled={!hasSelection}
-        >
-          Autograde
-        </Button>
-        <Button
-          onClick={() => generateFeedbackMutation.mutate()}
-          variant="outline"
-          disabled={!hasSelection}
-        >
-          Generate feedback
-        </Button>
+        <Tooltip disabled={hasSelection}>
+          <TooltipTrigger>
+            <Button
+              onClick={() => autogradeMutation.mutate()}
+              disabled={!hasSelection}
+            >
+              Autograde
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            You haven't selected any submission yet
+          </TooltipContent>
+        </Tooltip>
+
+        <Tooltip disabled={hasSelection}>
+          <TooltipTrigger>
+            <Button
+              onClick={() => generateFeedbackMutation.mutate()}
+              variant="outline"
+              disabled={!hasSelection}
+            >
+              Generate feedback
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            You haven't selected any submission yet
+          </TooltipContent>
+        </Tooltip>
       </div>
     </div>
   );

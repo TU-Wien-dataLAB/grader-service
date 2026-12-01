@@ -34,6 +34,7 @@ import {
 } from '../../../shadcn-components/ui/tooltip';
 import { collectPaths } from './utils';
 import { useFilesChanged } from './use-files-status-hook';
+import { autogradeSubmission } from '../../../../services/grading.service';
 
 const EditSubmission = () => {
   const params = useParams();
@@ -74,6 +75,27 @@ const EditSubmission = () => {
     });
   };
 
+  const autogradeMutation = useMutation({
+    mutationFn: async () => {
+      await autogradeSubmission(lectureId, assignmentId, submissionId);
+    },
+    onSuccess: () => {
+      setStatus({
+        message: 'You successfully autograded a submission!',
+        status: 'success'
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['submissionById', submissionId]
+      });
+    },
+    onError: () => {
+      setStatus({
+        message: 'Failed to autograde. Please, try again!',
+        status: 'error'
+      });
+    }
+  });
+
   const pushSubmissionFilesMutation = useMutation({
     mutationFn: async () => {
       await pushSubmissionFiles(lectureId, assignmentId, submission);
@@ -83,6 +105,7 @@ const EditSubmission = () => {
         message: 'You successfully push submission files.',
         status: 'success'
       });
+      autogradeMutation.mutate();
       queryClient.invalidateQueries({ queryKey: ['submissions'] });
       queryClient.invalidateQueries({
         queryKey: ['submissionsById', submissionId]
