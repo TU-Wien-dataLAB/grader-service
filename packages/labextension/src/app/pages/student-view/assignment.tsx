@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { ChangesAssignmentBadge, FeedbackAssignmentBadge, FetchedBadge, NewAssignmentBadge, NoSubmissionAssignmentBadge, SubmittedBadge } from "../../components/ui/badges";
 import { Link } from 'react-router';
 import { ArrowLeft, CircleMinus} from "lucide-react";
 import { EmptyState } from "../../components/utils/empty-state";
@@ -31,6 +30,8 @@ import { DeadlineIcon } from "../../components/ui/deadline-icon";
 import { assignmentQuery } from "../../../services/queries/assignments.queries";
 import { assignmentFilesQuery } from "../../../services/queries/files.queries";
 import { submissionsCountQuery, submissionsQuery } from "../../../services/queries/submissions.queries";
+import { useStudentAssignmentStatus } from "../../hooks/assignment/student-assignment-status-hook";
+import { StudentAssignmentBadge } from "../../components/ui/student-assignment-badge";
 
 
 export const Assignment = () => {
@@ -41,19 +42,19 @@ export const Assignment = () => {
     const { data: lecture } = useQuery(lectureQuery(lectureId));
     const { data: assignment, isPending: isAssignmentPending, isError: isAssignmentError } = useQuery(assignmentQuery(lectureId, assignmentId));
     const { data: submissionCount = 0 } = useQuery(submissionsCountQuery(lectureId, assignmentId));
-    const { data: files, isPending: isFilesPending } = useQuery(assignmentFilesQuery(lectureId, assignmentId, lecture?.code));
+    const { data: files  } = useQuery(assignmentFilesQuery(lectureId, assignmentId, lecture?.code));
     const { data: submissions } = useQuery(submissionsQuery(lectureId, assignmentId));
 
     const maxSubmissions = assignment?.settings?.max_submissions;
     const deadline = assignment?.settings?.deadline;
     const isSubmitted = submissionCount > 0;
     const isAssignmentfetched = (files?.length ?? 0) > 0;
-    const feedbackStatus = submissions?.some(s => s.feedback_status === 'generated') ?? false;
     const maxSubmissionsReached = submissionCount >= (maxSubmissions ?? Infinity); 
     const newChanges = false;
     
     const hasDeadlinePassed = getHasDeadlinePassed(assignment);
     const isInLateSubmission = getIsInLateSubmissionPeriod(assignment);
+    const studentAssignmentStatus = useStudentAssignmentStatus(lectureId, assignment);
     
     const latePeriods = deadline
         ? (assignment?.settings?.late_submission ?? [])
@@ -73,27 +74,11 @@ export const Assignment = () => {
 
     const [openReset, setOpenReset] = useState(false);
     const [openSubmit, setOpenSubmit] = useState(false);
-
+    
     useEffect(() => {
         if (!lecture?.code) return;
         openInFileBrowser(`${lectureBasePath}${lecture.code}/assignments/${assignmentId}`);
     }, [lecture?.code, assignmentId]);
-
-    const badgeCase = () => {
-        if (!isFilesPending && !isAssignmentfetched && !isAssignmentPending) {
-            return <NewAssignmentBadge/>;
-        }else if (feedbackStatus) {
-            return <FeedbackAssignmentBadge/>;
-        }else if(submissions?.length === 0 && hasDeadlinePassed){
-            return <NoSubmissionAssignmentBadge/>
-        }else if(newChanges){
-            return <ChangesAssignmentBadge/>
-        }else if(isSubmitted){
-            return <SubmittedBadge/>;
-        }else{
-            return <FetchedBadge/>;
-        }
-    }
 
     return(
         <>
@@ -140,7 +125,7 @@ export const Assignment = () => {
 
             <div className="grid grid-cols-[auto_1fr] grid-rows-3 text-[14px] gap-x-4 gap-y-1 items-center">
                 <h6 className="font-bold">Status</h6>
-                {badgeCase()}
+                <StudentAssignmentBadge status={studentAssignmentStatus} />
                 <h6 className="font-bold">Deadline</h6>
                 <div className="flex flex-row gap-2 items-center">
                     <h6>

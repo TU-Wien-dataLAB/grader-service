@@ -1,29 +1,18 @@
 import React from "react";
 import { Button } from "../../../../shadcn-components/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "../../../../shadcn-components/ui/card";
-import { ChangesAssignmentBadge, NewAssignmentBadge } from "../../../ui/badges";
 import { CalendarX } from "lucide-react";
 import { getDeadlineParts } from "../../../utils/deadline";
 import { UpcomingAssignment } from "../../../../../services/assignments.service";
 import { Link } from "react-router";
-import { useQuery } from "@tanstack/react-query";
 import { DeadlineIcon } from "../../../ui/deadline-icon";
-import { assignmentFilesQuery } from "../../../../../services/queries/files.queries";
+import { StudentAssignmentBadge } from "../../../ui/student-assignment-badge";
+import { useStudentAssignmentStatus } from "../../../../hooks/assignment/student-assignment-status-hook";
 
 
 export const UpcomingAssignmentCard = ({ assignment }: { assignment: UpcomingAssignment } ) => {
   const deadline = getDeadlineParts(assignment.settings?.deadline);
-
-  const { data: files, isPending: isFilesPending } = useQuery(assignmentFilesQuery(assignment.lecture.id, assignment.id, assignment.lecture?.code));
-  const isAssignmentFetched = files?.length > 0 || false;
-
-  const badgeCase = () => {
-      if (!isFilesPending && !isAssignmentFetched) {
-          return <NewAssignmentBadge className="ml-2 shrink-0" />;
-      } else if (false) {
-          return <ChangesAssignmentBadge className="ml-2 shrink-0" />;
-      }
-  }
+  const status = useStudentAssignmentStatus(assignment.lecture.id, assignment);
 
   return (
   <Card className="w-full bg-card p-4 flex flex-row flex-wrap gap-4 items-center">
@@ -46,7 +35,9 @@ export const UpcomingAssignmentCard = ({ assignment }: { assignment: UpcomingAss
         <CardTitle className="min-w-0 truncate text-[16px]">
           {assignment.name}
         </CardTitle>
-        {badgeCase()}
+        {status === "new" || status === "changes" &&
+          <StudentAssignmentBadge status={status} />
+        }
       </CardHeader>
       <CardDescription className="text-[12px] text-[#1E1E1E] py-1">
         {assignment.lecture.name}

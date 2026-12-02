@@ -4,7 +4,7 @@ import { getSubmissionCount, getSubmissions } from "../submissions.service";
 export const submissionsQuery = (lectureId: number, assignmentId: number) =>
   queryOptions({
     queryKey: ['submissions', lectureId, assignmentId],
-    queryFn: async () => getSubmissions(lectureId, assignmentId, undefined, false, false)
+    queryFn: async () => getSubmissions(lectureId, assignmentId, undefined, false, true)
 });
 
 export const submissionsCountQuery = (lectureId: number, assignmentId: number) =>

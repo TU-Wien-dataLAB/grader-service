@@ -11,13 +11,11 @@ import { Assignment } from '../../../../../model/assignment';
 import { Link } from 'react-router';
 import { useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ChangesAssignmentBadge, FeedbackAssignmentBadge, NewAssignmentBadge, NoSubmissionAssignmentBadge } from '../../../ui/badges';
-import { lectureQuery } from '../../../../../services/queries/lectures.queries';
-import { getHasDeadlinePassed } from '../../../utils/deadline';
 import { DeadlineIcon } from '../../../ui/deadline-icon';
 import { getDateTime } from '../../../utils/utils';
-import { assignmentFilesQuery } from '../../../../../services/queries/files.queries';
-import { submissionsCountQuery, submissionsQuery } from '../../../../../services/queries/submissions.queries';
+import { submissionsCountQuery } from '../../../../../services/queries/submissions.queries';
+import { StudentAssignmentBadge } from '../../../ui/student-assignment-badge';
+import { useStudentAssignmentStatus } from '../../../../hooks/assignment/student-assignment-status-hook';
 
 export interface IAssignment {
   key: React.Key;
@@ -26,30 +24,11 @@ export interface IAssignment {
 
 export const AssignmentCardStudent = (props: IAssignment) => {
     const params = useParams();
-
     const lectureId = Number(params.id);
-    const { data: lecture } = useQuery(lectureQuery(lectureId));
 
     const { data: submissionCount = 0 } = useQuery(submissionsCountQuery(lectureId, props.assignment.id));
-    const { data: submissions, isPending: isSubmissionsPending } = useQuery(submissionsQuery(lectureId, props.assignment.id));
 
-    const feedbackStatus = submissions?.some(s => s.feedback_status === 'generated') ?? false;
-
-    const { data: files, isPending: isFilesPending } = useQuery(assignmentFilesQuery(lectureId, props.assignment.id, lecture?.code));
-    const isAssignmentFetched = files?.length > 0 || false;
-
-    const badgeCase = () => {
-        if (!isSubmissionsPending && getHasDeadlinePassed(props.assignment) && submissions.length === 0) {
-            return <NoSubmissionAssignmentBadge/>;
-        } 
-        else if (!isFilesPending && !isAssignmentFetched) {
-            return <NewAssignmentBadge/>;
-        } else if (false) {
-            return <ChangesAssignmentBadge/>;
-        }else if (!isSubmissionsPending && feedbackStatus) {
-            return <FeedbackAssignmentBadge/>;
-        }
-    }
+    const status = useStudentAssignmentStatus(lectureId, props.assignment);
 
   return  (
       <Card
@@ -61,7 +40,9 @@ export const AssignmentCardStudent = (props: IAssignment) => {
           <CardTitle className={'text-[18px] line-clamp-2'}>
             {props.assignment.name}
           </CardTitle>
-          {badgeCase()}
+          {status !== "fetched" && status !== "submitted" &&
+            <StudentAssignmentBadge status={status} />
+          }      
         </CardHeader>
         <CardContent
           className={`flex flex-col mt-auto gap-4 px-4`}
