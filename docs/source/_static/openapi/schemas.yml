@@ -436,3 +436,17 @@ components:
       type: string
       enum: [ "auto", "full_auto", "manual"]
       default: "auto"
+    ErrorMessage:
+      type: "object"
+      required: [ "code", "error", "path" ]
+      properties:
+        code:
+          type: integer
+        error:
+          type: string
+        path:
+          type: string
+        message:
+          type: string
+        traceback:
+          type: string
