@@ -199,7 +199,6 @@ submissions:
               username:
                 type: string
                 description: Username of the user for which a submission is created, if an instructor creates one.
-                required: false
             example:
               commit_hash: "d2c2372811f226f61f106e5c3d42e5892fd25ee8"
               username: "enoether"
@@ -210,6 +209,24 @@ submissions:
           application/json:
             schema:
               $ref: "./schemas.yml#/components/schemas/Submission"
+      202:
+        description: Accepted. The submission was created and autograding was started.
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/Submission"
+      409:
+        description: Maximum number of submissions reached or deadline passed
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      422:
+        description: Submission files missing
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
       401:
         description: Unauthorized
         content:
