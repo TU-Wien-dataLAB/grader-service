@@ -643,7 +643,6 @@ assignmentsById:
     security:
       - hub_auth:
           - instructor
-          - tutor
     summary: Delete an existing assignment
     tags:
       - Assignments
