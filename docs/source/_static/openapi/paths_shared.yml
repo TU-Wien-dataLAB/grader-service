@@ -415,6 +415,18 @@ assignments:
           application/json:
             schema:
               $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      409:
+        description: Assignment name is already being used
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      422:
+        description: Cannot add object to database
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
       500:
         description: Internal server error
         content:
@@ -549,6 +561,12 @@ assignmentsById:
               $ref: "./schemas.yml#/components/schemas/ErrorMessage"
       404:
         description: Lecture id or assignment id not found.
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      409:
+        description: Assignment name is already being used
         content:
           application/json:
             schema:
