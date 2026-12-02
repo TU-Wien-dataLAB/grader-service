@@ -537,6 +537,7 @@ class UpcomingAssignmentsHandler(GraderBaseHandler):
                 .filter(
                     Submission.assignid.in_(candidate_ids),
                     Submission.user_id == self.user.id,
+                    Submission.deleted == DeleteState.active,
                 )
                 .distinct()
                 .all()

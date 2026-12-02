@@ -22,6 +22,9 @@ export function useAssignmentSubmit() {
             variables.lectureId,
             variables.assignmentId
           ]
+        }),
+        queryClient.invalidateQueries({ 
+          queryKey: ['assignments', 'upcoming'] 
         })
       ]);
       setStatus({

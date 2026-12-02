@@ -30,6 +30,9 @@ export function useAssignmentSubmissionDelete() {
       await queryClient.invalidateQueries({
         queryKey: ['submissions', variables.lectureId, variables.assignmentId]
       });
+      await queryClient.invalidateQueries({ 
+          queryKey: ['assignments', 'upcoming'] 
+      });
       setStatus({
         status: 'success',
         message: 'The submission was deleted successfully.'

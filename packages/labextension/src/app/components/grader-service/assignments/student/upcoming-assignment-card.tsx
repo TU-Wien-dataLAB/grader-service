@@ -35,7 +35,7 @@ export const UpcomingAssignmentCard = ({ assignment }: { assignment: UpcomingAss
         <CardTitle className="min-w-0 truncate text-[16px]">
           {assignment.name}
         </CardTitle>
-        {status === "new" || status === "changes" &&
+        {(status === "new" || status === "changes") &&
           <StudentAssignmentBadge status={status} />
         }
       </CardHeader>
