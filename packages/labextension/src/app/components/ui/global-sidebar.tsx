@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { activeInstructorLecturesQuery } from '../../../services/queries/lectures.queries';
+import { lecturesQuery } from '../../../services/queries/lectures.queries';
 import {
   Sidebar,
   SidebarContent,
@@ -41,14 +41,20 @@ import {
 import { LogoWithText } from '../../../assets/logo-with-text';
 import { Logo } from '../../../assets/logo';
 import { UserPermissions } from '../../../services/permission.service';
+import { openInFileBrowser } from '../../../services/local-file.service';
 
 export const GlobalSidebar = () => {
-  const { data: fetchedLectures } = useQuery(activeInstructorLecturesQuery());
+  const [view, setView] = React.useState<'instructor' | 'student'>(
+    'instructor'
+  );
+  const { data: fetchedLectures } = useQuery(
+    lecturesQuery(view === 'instructor')
+  );
   const location = useLocation();
   const lectures = useMemo(() => {
-    return fetchedLectures?.map(lecture => ({
+    return fetchedLectures?.lectures.map(lecture => ({
       ...lecture,
-      isActive: location.pathname.startsWith(`/lectures/${lecture.id}`)
+      isActive: location.pathname === `/lectures/${lecture.id}`
     }));
   }, [fetchedLectures, location.pathname]);
 
@@ -62,6 +68,9 @@ export const GlobalSidebar = () => {
     { label: state === 'collapsed' ? 'DE' : 'Deustch - DE', value: 'de' }
   ];
 
+  const handleLectureClick = async (lectureCode: string) => {
+    await openInFileBrowser(`/lectures/${lectureCode}`);
+  };
   return (
     <Sidebar collapsible={'icon'} className={'h-full'}>
       <SidebarHeader className={'h-13.5 pl-0'}>
@@ -107,6 +116,7 @@ export const GlobalSidebar = () => {
                     <Link
                       to={`/lectures/${lecture.id}`}
                       className="overflow-hidden"
+                      onClick={() => handleLectureClick(lecture.code)}
                     >
                       <div
                         className={`${
@@ -148,7 +158,12 @@ export const GlobalSidebar = () => {
           </SelectContent>
         </Select>
         {UserPermissions.hasElevatedPermissions() && (
-          <ToggleGroup type={'single'} className={'rounded-xs w-fit'}>
+          <ToggleGroup
+            type={'single'}
+            className={'rounded-xs w-fit'}
+            value={view}
+            onValueChange={value => setView(value as 'instructor' | 'student')}
+          >
             {state === 'collapsed' ? (
               <>
                 <ToggleGroupItem value={'instructor'}>

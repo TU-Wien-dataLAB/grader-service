@@ -5,9 +5,10 @@
 # LICENSE file in the root directory of this source tree.
 
 import json
-import os
+from pathlib import Path
 
 import tornado
+
 from grader_service.errors import APIError
 from tornado.web import HTTPError, authenticated
 
@@ -44,30 +45,12 @@ class AssignmentBaseHandler(ExtensionBaseHandler):
 
         # Create directories for every assignment
         try:
-            dirs = set(
-                filter(
-                    lambda e: e[0] != ".",
-                    os.listdir(
-                        os.path.expanduser(f"{self.root_dir}/{lecture['code']}/assignments")
-                    ),
-                )
-            )
+            assignments_dir = Path(self.root_dir) / lecture["code"] / "assignments"
+            dirs = {e.name for e in assignments_dir.iterdir() if not e.name.startswith(".")}
             for assignment in response:
-                if assignment["id"] not in dirs:
-                    self.log.info(
-                        f"Creating directory {self.root_dir}/{lecture['code']}/assignments/"
-                        f"{assignment['id']}"
-                    )
-                    os.makedirs(
-                        os.path.expanduser(
-                            f"{self.root_dir}/{lecture['code']}/assignments/{assignment['id']}"
-                        ),
-                        exist_ok=True,
-                    )
-                try:
-                    dirs.remove(assignment["id"])
-                except KeyError:
-                    pass
+                if str(assignment["id"]) not in dirs:
+                    self.log.info(f"Creating directory {assignments_dir / str(assignment['id'])}")
+                    (assignments_dir / str(assignment["id"])).mkdir(parents=True, exist_ok=True)
         except FileNotFoundError:
             pass
 
@@ -95,18 +78,11 @@ class AssignmentBaseHandler(ExtensionBaseHandler):
             raise APIError(e.code, message=e.message)
         # if we did not get an error when creating the assignment (i.e. the user is authorized
         # etc.) then we can create the directory structure if it does not exist yet
-        os.makedirs(
-            os.path.expanduser(f"{self.root_dir}/{lecture['code']}/assignments/{response['id']}"),
-            exist_ok=True,
-        )
-        os.makedirs(
-            os.path.expanduser(f"{self.root_dir}/{lecture['code']}/source/{response['id']}"),
-            exist_ok=True,
-        )
-        os.makedirs(
-            os.path.expanduser(f"{self.root_dir}/{lecture['code']}/release/{response['id']}"),
-            exist_ok=True,
-        )
+        lecture_dir = Path(self.root_dir) / lecture["code"]
+        (lecture_dir / "assignments" / str(response["id"])).mkdir(parents=True, exist_ok=True)
+        (lecture_dir / "source" / str(response["id"])).mkdir(parents=True, exist_ok=True)
+        (lecture_dir / "release" / str(response["id"])).mkdir(parents=True, exist_ok=True)
+
         self.write(json.dumps(response))
 
 
@@ -166,11 +142,10 @@ class AssignmentObjectHandler(ExtensionBaseHandler):
         except RequestServiceError as e:
             self.log.error(e)
             raise HTTPError(e.code, reason=e.message)
-
-        os.makedirs(
-            os.path.expanduser(f"{self.root_dir}/{lecture['code']}/assignments/{response['id']}"),
-            exist_ok=True,
+        (Path(self.root_dir) / lecture["code"] / "assignments" / str(response["id"])).mkdir(
+            parents=True, exist_ok=True
         )
+
         self.write(json.dumps(response))
 
     async def delete(self, lecture_id: int, assignment_id: int):
