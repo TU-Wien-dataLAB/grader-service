@@ -261,13 +261,17 @@ lecturesById:
         schema:
           type: integer
           format: int64
+      - name: hard_delete
+        in: query
+        description: Permanently delete the lecture including all assignments (requires admin privileges, otherwise 403)
+        required: false
+        example: false
+        schema:
+          type: boolean
+          default: false
     responses:
-      200:
-        description: OK
-        content:
-          application/json:
-            schema:
-              $ref: "./schemas.yml#/components/schemas/Lecture"
+      204:
+        description: No content
       400:
         description: Error
         content:
@@ -427,6 +431,14 @@ assignments:
         schema:
           type: integer
           format: int64
+      - name: include-submissions
+        in: query
+        description: Whether to include the submissions of the user in the response
+        required: false
+        example: true
+        schema:
+          type: boolean
+          default: true
     responses:
       200:
         description: >
@@ -493,6 +505,14 @@ assignmentsById:
         schema:
           type: integer
           format: int64
+      - name: recalc-scores
+        in: query
+        description: Recalculate the scores of all submissions of the assignment
+        required: false
+        example: false
+        schema:
+          type: boolean
+          default: false
     requestBody:
       description: The new assignment data.
       required: true
@@ -557,14 +577,6 @@ assignmentsById:
         schema:
           type: integer
           format: int64
-      - name: instuctor-version
-        in: query
-        description: Fetch the instructor version of the assignment
-        required: false
-        example: false
-        schema:
-          type: boolean
-          default: false
     responses:
       200:
         description: >
@@ -626,6 +638,14 @@ assignmentsById:
         schema:
           type: integer
           format: int64
+      - name: hard_delete
+        in: query
+        description: Permanently delete the assignment (requires admin privileges, otherwise 403)
+        required: false
+        example: false
+        schema:
+          type: boolean
+          default: false
     responses:
       200:
         description: OK
@@ -749,13 +769,17 @@ submissionsById:
                 format: float
                 minimum: 0.0
                 maximum: 1.0
+              user_id:
+                type: integer
+                format: int64
+                description: Transfer the submission to another user (requires instructor privileges)
             example:
               auto_status: "automatically_graded"
               manual_status: "being_edited"
               score_scaling: 0.5
               feedback_status: "not_generated"
               edited: false
-              username: "adalovelace"
+              user_id: 1
     parameters:
       - name: lect_id
         in: path
