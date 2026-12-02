@@ -32,15 +32,35 @@ submissionsForLecture:
           type: string
           enum: [ "json", "csv" ]
           default: "json"
-    responses: # TODO add text/csv
+    responses:
       200:
         description: OK
         content:
           application/json:
             schema:
-              $ref: "./schemas.yml#/components/schemas/UserSubmissions"
-      403:
+              type: object
+              additionalProperties:
+                type: object
+                additionalProperties:
+                  oneOf:
+                    - type: number
+                      format: float
+                    - type: string
+          text/csv:
+            schema:
+              type: string
+      401:
         description: Unauthorized
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      403:
+        description: Forbidden
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
       404:
         description: Lecture id or assignment id not found
         content:
@@ -104,15 +124,30 @@ submissions:
         schema:
           type: boolean
           default: false
-    responses: # TODO add text/csv
+    responses:
       200:
         description: OK
         content:
           application/json:
             schema:
-              $ref: "./schemas.yml#/components/schemas/UserSubmissions"
-      403:
+              type: array
+              items:
+                $ref: "./schemas.yml#/components/schemas/Submission"
+          text/csv:
+            schema:
+              type: string
+      401:
         description: Unauthorized
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      403:
+        description: Forbidden
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
       404:
         description: Lecture id or assignment id not found
         content:
