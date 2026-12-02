@@ -783,19 +783,10 @@ class SubmissionPropertiesHandler(GraderBaseHandler):
             submission.feedback_status = FeedbackStatus.FEEDBACK_OUTDATED
 
         if submission.manual_status == ManualStatus.MANUALLY_GRADED:
-            submission.manually_graded = ManualStatus.BEING_EDITED
+            submission.manual_status = ManualStatus.BEING_EDITED
 
         self.session.commit()
         self.write_json(submission)
-
-    # TODO: not used, remove?
-    def get_extra_credit(self, gradebook):
-        extra_credit = 0
-        for notebook in gradebook.notebooks.values():
-            for grades in notebook.grades:
-                extra_credit += grades.extra_credit if grades.extra_credit is not None else 0
-        self.log.info("Extra credit is " + str(extra_credit))
-        return extra_credit
 
 
 @register_handler(
