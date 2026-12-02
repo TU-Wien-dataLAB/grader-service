@@ -327,12 +327,20 @@ lectureUsers:
         content:
           application/json:
             schema:
-              instructors:
-                $ref: "./schemas.yml#/components/schemas/User"
-              tutors:
-                $ref: "./schemas.yml#/components/schemas/User"
-              students:
-                $ref: "./schemas.yml#/components/schemas/User"
+              type: object
+              properties:
+                instructors:
+                  type: array
+                  items:
+                    $ref: "./schemas.yml#/components/schemas/User"
+                tutors:
+                  type: array
+                  items:
+                    $ref: "./schemas.yml#/components/schemas/User"
+                students:
+                  type: array
+                  items:
+                    $ref: "./schemas.yml#/components/schemas/User"
       401:
         description: Unauthorized
         content:
@@ -946,9 +954,7 @@ auto:
         content:
           application/json:
             schema:
-              type: "array"
-              items:
-                $ref: "./schemas.yml#/components/schemas/Submission"
+              $ref: "./schemas.yml#/components/schemas/Submission"
       401:
         description: Unauthorized
         content:
@@ -1014,9 +1020,7 @@ feedback:
         content:
           application/json:
             schema:
-              type: "array"
-              items:
-                $ref: "./schemas.yml#/components/schemas/Submission"
+              $ref: "./schemas.yml#/components/schemas/Submission"
       401:
         description: Unauthorized
         content:
