@@ -98,7 +98,7 @@ lectures:
         schema:
           type: string
           enum: [ "id", "name", "created_at" ]
-          default: "id"
+          default: "created_at"
       - name: order
         in: query
         description: The sort direction
