@@ -774,7 +774,7 @@ submissionsById:
     tags:
       - "Submissions"
     requestBody:
-      description: Update the submission with specified id. Only 'auto_status', 'manual_status', 'feedback_status', 'edited', 'score_scaling', and 'username' can be set.
+      description: Update the submission with specified id. Only 'auto_status', 'manual_status', 'feedback_status', 'edited', 'score_scaling', and 'user_id' can be set. 'user_id' requires instructor privileges.
       required: true
       content:
         application/json:
