@@ -233,7 +233,7 @@ versionControlPush:
               $ref: "./schemas.yml#/components/schemas/ErrorMessage"
 
 gitLog:
-  put:
+  get:
     security:
       - hub_auth:
           - instructor
@@ -359,7 +359,7 @@ generate:
               $ref: "./schemas.yml#/components/schemas/ErrorMessage"
 
 remoteStatus:
-  put:
+  get:
     security:
       - hub_auth:
           - instructor
