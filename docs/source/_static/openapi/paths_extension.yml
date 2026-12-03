@@ -288,7 +288,7 @@ gitLog:
                 properties:
                   commit:
                     type: "string"
-                  autor:
+                  author:
                     type: "string"
                   date:
                     type: "string"
