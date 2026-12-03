@@ -18,81 +18,71 @@ class SubmissionDetailInstructorDto(Model):
     Do not edit the class manually.
     """
 
-    def __init__(self, id=None, auto_status=None, manual_status=None, feedback_status=None, user_id=None, user_display_name=None, grading_score=None, score=None, submitted_at=None, commit_hash=None, score_scaling=None, edited=None, extra_credit=None):  # noqa: E501
+    def __init__(self, id=None, feedback_status=None, commit_hash=None, grading_score=None, score=None, user_display_name=None, auto_status=None, manual_status=None, edited=None, score_scaling=None, submitted_at=None):  # noqa: E501
         """SubmissionDetailInstructorDto - a model defined in OpenAPI
 
         :param id: The id of this SubmissionDetailInstructorDto.  # noqa: E501
         :type id: int
-        :param auto_status: The auto_status of this SubmissionDetailInstructorDto.  # noqa: E501
-        :type auto_status: AutoStatus
-        :param manual_status: The manual_status of this SubmissionDetailInstructorDto.  # noqa: E501
-        :type manual_status: ManualStatus
         :param feedback_status: The feedback_status of this SubmissionDetailInstructorDto.  # noqa: E501
         :type feedback_status: FeedbackStatus
-        :param user_id: The user_id of this SubmissionDetailInstructorDto.  # noqa: E501
-        :type user_id: int
-        :param user_display_name: The user_display_name of this SubmissionDetailInstructorDto.  # noqa: E501
-        :type user_display_name: str
+        :param commit_hash: The commit_hash of this SubmissionDetailInstructorDto.  # noqa: E501
+        :type commit_hash: str
         :param grading_score: The grading_score of this SubmissionDetailInstructorDto.  # noqa: E501
         :type grading_score: float
         :param score: The score of this SubmissionDetailInstructorDto.  # noqa: E501
         :type score: float
-        :param submitted_at: The submitted_at of this SubmissionDetailInstructorDto.  # noqa: E501
-        :type submitted_at: datetime
-        :param commit_hash: The commit_hash of this SubmissionDetailInstructorDto.  # noqa: E501
-        :type commit_hash: str
-        :param score_scaling: The score_scaling of this SubmissionDetailInstructorDto.  # noqa: E501
-        :type score_scaling: float
+        :param user_display_name: The user_display_name of this SubmissionDetailInstructorDto.  # noqa: E501
+        :type user_display_name: str
+        :param auto_status: The auto_status of this SubmissionDetailInstructorDto.  # noqa: E501
+        :type auto_status: AutoStatus
+        :param manual_status: The manual_status of this SubmissionDetailInstructorDto.  # noqa: E501
+        :type manual_status: ManualStatus
         :param edited: The edited of this SubmissionDetailInstructorDto.  # noqa: E501
         :type edited: bool
-        :param extra_credit: The extra_credit of this SubmissionDetailInstructorDto.  # noqa: E501
-        :type extra_credit: float
+        :param score_scaling: The score_scaling of this SubmissionDetailInstructorDto.  # noqa: E501
+        :type score_scaling: float
+        :param submitted_at: The submitted_at of this SubmissionDetailInstructorDto.  # noqa: E501
+        :type submitted_at: datetime
         """
         self.openapi_types = {
             'id': int,
-            'auto_status': AutoStatus,
-            'manual_status': ManualStatus,
             'feedback_status': FeedbackStatus,
-            'user_id': int,
-            'user_display_name': str,
+            'commit_hash': str,
             'grading_score': float,
             'score': float,
-            'submitted_at': datetime,
-            'commit_hash': str,
-            'score_scaling': float,
+            'user_display_name': str,
+            'auto_status': AutoStatus,
+            'manual_status': ManualStatus,
             'edited': bool,
-            'extra_credit': float
+            'score_scaling': float,
+            'submitted_at': datetime
         }
 
         self.attribute_map = {
             'id': 'id',
-            'auto_status': 'auto_status',
-            'manual_status': 'manual_status',
             'feedback_status': 'feedback_status',
-            'user_id': 'user_id',
-            'user_display_name': 'user_display_name',
+            'commit_hash': 'commit_hash',
             'grading_score': 'grading_score',
             'score': 'score',
-            'submitted_at': 'submitted_at',
-            'commit_hash': 'commit_hash',
-            'score_scaling': 'score_scaling',
+            'user_display_name': 'user_display_name',
+            'auto_status': 'auto_status',
+            'manual_status': 'manual_status',
             'edited': 'edited',
-            'extra_credit': 'extra_credit'
+            'score_scaling': 'score_scaling',
+            'submitted_at': 'submitted_at'
         }
 
         self._id = id
-        self._auto_status = auto_status
-        self._manual_status = manual_status
         self._feedback_status = feedback_status
-        self._user_id = user_id
-        self._user_display_name = user_display_name
+        self._commit_hash = commit_hash
         self._grading_score = grading_score
         self._score = score
-        self._submitted_at = submitted_at
-        self._commit_hash = commit_hash
-        self._score_scaling = score_scaling
+        self._user_display_name = user_display_name
+        self._auto_status = auto_status
+        self._manual_status = manual_status
         self._edited = edited
-        self._extra_credit = extra_credit
+        self._score_scaling = score_scaling
+        self._submitted_at = submitted_at
 
     @classmethod
     def from_dict(cls, dikt) -> 'SubmissionDetailInstructorDto':
@@ -129,48 +119,6 @@ class SubmissionDetailInstructorDto(Model):
         self._id = id
 
     @property
-    def auto_status(self) -> AutoStatus:
-        """Gets the auto_status of this SubmissionDetailInstructorDto.
-
-
-        :return: The auto_status of this SubmissionDetailInstructorDto.
-        :rtype: AutoStatus
-        """
-        return self._auto_status
-
-    @auto_status.setter
-    def auto_status(self, auto_status: AutoStatus):
-        """Sets the auto_status of this SubmissionDetailInstructorDto.
-
-
-        :param auto_status: The auto_status of this SubmissionDetailInstructorDto.
-        :type auto_status: AutoStatus
-        """
-
-        self._auto_status = auto_status
-
-    @property
-    def manual_status(self) -> ManualStatus:
-        """Gets the manual_status of this SubmissionDetailInstructorDto.
-
-
-        :return: The manual_status of this SubmissionDetailInstructorDto.
-        :rtype: ManualStatus
-        """
-        return self._manual_status
-
-    @manual_status.setter
-    def manual_status(self, manual_status: ManualStatus):
-        """Sets the manual_status of this SubmissionDetailInstructorDto.
-
-
-        :param manual_status: The manual_status of this SubmissionDetailInstructorDto.
-        :type manual_status: ManualStatus
-        """
-
-        self._manual_status = manual_status
-
-    @property
     def feedback_status(self) -> FeedbackStatus:
         """Gets the feedback_status of this SubmissionDetailInstructorDto.
 
@@ -194,25 +142,77 @@ class SubmissionDetailInstructorDto(Model):
         self._feedback_status = feedback_status
 
     @property
-    def user_id(self) -> int:
-        """Gets the user_id of this SubmissionDetailInstructorDto.
+    def commit_hash(self) -> str:
+        """Gets the commit_hash of this SubmissionDetailInstructorDto.
 
 
-        :return: The user_id of this SubmissionDetailInstructorDto.
-        :rtype: int
+        :return: The commit_hash of this SubmissionDetailInstructorDto.
+        :rtype: str
         """
-        return self._user_id
+        return self._commit_hash
 
-    @user_id.setter
-    def user_id(self, user_id: int):
-        """Sets the user_id of this SubmissionDetailInstructorDto.
+    @commit_hash.setter
+    def commit_hash(self, commit_hash: str):
+        """Sets the commit_hash of this SubmissionDetailInstructorDto.
 
 
-        :param user_id: The user_id of this SubmissionDetailInstructorDto.
-        :type user_id: int
+        :param commit_hash: The commit_hash of this SubmissionDetailInstructorDto.
+        :type commit_hash: str
         """
+        if commit_hash is None:
+            raise ValueError("Invalid value for `commit_hash`, must not be `None`")  # noqa: E501
 
-        self._user_id = user_id
+        self._commit_hash = commit_hash
+
+    @property
+    def grading_score(self) -> float:
+        """Gets the grading_score of this SubmissionDetailInstructorDto.
+
+        Only present once feedback has been generated (feedback_status == \"generated\"); always present in instructor responses.  # noqa: E501
+
+        :return: The grading_score of this SubmissionDetailInstructorDto.
+        :rtype: float
+        """
+        return self._grading_score
+
+    @grading_score.setter
+    def grading_score(self, grading_score: float):
+        """Sets the grading_score of this SubmissionDetailInstructorDto.
+
+        Only present once feedback has been generated (feedback_status == \"generated\"); always present in instructor responses.  # noqa: E501
+
+        :param grading_score: The grading_score of this SubmissionDetailInstructorDto.
+        :type grading_score: float
+        """
+        if grading_score is None:
+            raise ValueError("Invalid value for `grading_score`, must not be `None`")  # noqa: E501
+
+        self._grading_score = grading_score
+
+    @property
+    def score(self) -> float:
+        """Gets the score of this SubmissionDetailInstructorDto.
+
+        Only present once feedback has been generated (feedback_status == \"generated\"); always present in instructor responses.  # noqa: E501
+
+        :return: The score of this SubmissionDetailInstructorDto.
+        :rtype: float
+        """
+        return self._score
+
+    @score.setter
+    def score(self, score: float):
+        """Sets the score of this SubmissionDetailInstructorDto.
+
+        Only present once feedback has been generated (feedback_status == \"generated\"); always present in instructor responses.  # noqa: E501
+
+        :param score: The score of this SubmissionDetailInstructorDto.
+        :type score: float
+        """
+        if score is None:
+            raise ValueError("Invalid value for `score`, must not be `None`")  # noqa: E501
+
+        self._score = score
 
     @property
     def user_display_name(self) -> str:
@@ -232,96 +232,79 @@ class SubmissionDetailInstructorDto(Model):
         :param user_display_name: The user_display_name of this SubmissionDetailInstructorDto.
         :type user_display_name: str
         """
+        if user_display_name is None:
+            raise ValueError("Invalid value for `user_display_name`, must not be `None`")  # noqa: E501
 
         self._user_display_name = user_display_name
 
     @property
-    def grading_score(self) -> float:
-        """Gets the grading_score of this SubmissionDetailInstructorDto.
+    def auto_status(self) -> AutoStatus:
+        """Gets the auto_status of this SubmissionDetailInstructorDto.
 
 
-        :return: The grading_score of this SubmissionDetailInstructorDto.
-        :rtype: float
+        :return: The auto_status of this SubmissionDetailInstructorDto.
+        :rtype: AutoStatus
         """
-        return self._grading_score
+        return self._auto_status
 
-    @grading_score.setter
-    def grading_score(self, grading_score: float):
-        """Sets the grading_score of this SubmissionDetailInstructorDto.
+    @auto_status.setter
+    def auto_status(self, auto_status: AutoStatus):
+        """Sets the auto_status of this SubmissionDetailInstructorDto.
 
 
-        :param grading_score: The grading_score of this SubmissionDetailInstructorDto.
-        :type grading_score: float
+        :param auto_status: The auto_status of this SubmissionDetailInstructorDto.
+        :type auto_status: AutoStatus
         """
-        if grading_score is None:
-            raise ValueError("Invalid value for `grading_score`, must not be `None`")  # noqa: E501
+        if auto_status is None:
+            raise ValueError("Invalid value for `auto_status`, must not be `None`")  # noqa: E501
 
-        self._grading_score = grading_score
+        self._auto_status = auto_status
 
     @property
-    def score(self) -> float:
-        """Gets the score of this SubmissionDetailInstructorDto.
+    def manual_status(self) -> ManualStatus:
+        """Gets the manual_status of this SubmissionDetailInstructorDto.
 
 
-        :return: The score of this SubmissionDetailInstructorDto.
-        :rtype: float
+        :return: The manual_status of this SubmissionDetailInstructorDto.
+        :rtype: ManualStatus
         """
-        return self._score
+        return self._manual_status
 
-    @score.setter
-    def score(self, score: float):
-        """Sets the score of this SubmissionDetailInstructorDto.
+    @manual_status.setter
+    def manual_status(self, manual_status: ManualStatus):
+        """Sets the manual_status of this SubmissionDetailInstructorDto.
 
 
-        :param score: The score of this SubmissionDetailInstructorDto.
-        :type score: float
+        :param manual_status: The manual_status of this SubmissionDetailInstructorDto.
+        :type manual_status: ManualStatus
         """
-        if score is None:
-            raise ValueError("Invalid value for `score`, must not be `None`")  # noqa: E501
+        if manual_status is None:
+            raise ValueError("Invalid value for `manual_status`, must not be `None`")  # noqa: E501
 
-        self._score = score
+        self._manual_status = manual_status
 
     @property
-    def submitted_at(self) -> datetime:
-        """Gets the submitted_at of this SubmissionDetailInstructorDto.
+    def edited(self) -> bool:
+        """Gets the edited of this SubmissionDetailInstructorDto.
 
 
-        :return: The submitted_at of this SubmissionDetailInstructorDto.
-        :rtype: datetime
+        :return: The edited of this SubmissionDetailInstructorDto.
+        :rtype: bool
         """
-        return self._submitted_at
+        return self._edited
 
-    @submitted_at.setter
-    def submitted_at(self, submitted_at: datetime):
-        """Sets the submitted_at of this SubmissionDetailInstructorDto.
+    @edited.setter
+    def edited(self, edited: bool):
+        """Sets the edited of this SubmissionDetailInstructorDto.
 
 
-        :param submitted_at: The submitted_at of this SubmissionDetailInstructorDto.
-        :type submitted_at: datetime
+        :param edited: The edited of this SubmissionDetailInstructorDto.
+        :type edited: bool
         """
+        if edited is None:
+            raise ValueError("Invalid value for `edited`, must not be `None`")  # noqa: E501
 
-        self._submitted_at = submitted_at
-
-    @property
-    def commit_hash(self) -> str:
-        """Gets the commit_hash of this SubmissionDetailInstructorDto.
-
-
-        :return: The commit_hash of this SubmissionDetailInstructorDto.
-        :rtype: str
-        """
-        return self._commit_hash
-
-    @commit_hash.setter
-    def commit_hash(self, commit_hash: str):
-        """Sets the commit_hash of this SubmissionDetailInstructorDto.
-
-
-        :param commit_hash: The commit_hash of this SubmissionDetailInstructorDto.
-        :type commit_hash: str
-        """
-
-        self._commit_hash = commit_hash
+        self._edited = edited
 
     @property
     def score_scaling(self) -> float:
@@ -351,47 +334,24 @@ class SubmissionDetailInstructorDto(Model):
         self._score_scaling = score_scaling
 
     @property
-    def edited(self) -> bool:
-        """Gets the edited of this SubmissionDetailInstructorDto.
+    def submitted_at(self) -> datetime:
+        """Gets the submitted_at of this SubmissionDetailInstructorDto.
 
 
-        :return: The edited of this SubmissionDetailInstructorDto.
-        :rtype: bool
+        :return: The submitted_at of this SubmissionDetailInstructorDto.
+        :rtype: datetime
         """
-        return self._edited
+        return self._submitted_at
 
-    @edited.setter
-    def edited(self, edited: bool):
-        """Sets the edited of this SubmissionDetailInstructorDto.
+    @submitted_at.setter
+    def submitted_at(self, submitted_at: datetime):
+        """Sets the submitted_at of this SubmissionDetailInstructorDto.
 
 
-        :param edited: The edited of this SubmissionDetailInstructorDto.
-        :type edited: bool
+        :param submitted_at: The submitted_at of this SubmissionDetailInstructorDto.
+        :type submitted_at: datetime
         """
-        if edited is None:
-            raise ValueError("Invalid value for `edited`, must not be `None`")  # noqa: E501
+        if submitted_at is None:
+            raise ValueError("Invalid value for `submitted_at`, must not be `None`")  # noqa: E501
 
-        self._edited = edited
-
-    @property
-    def extra_credit(self) -> float:
-        """Gets the extra_credit of this SubmissionDetailInstructorDto.
-
-
-        :return: The extra_credit of this SubmissionDetailInstructorDto.
-        :rtype: float
-        """
-        return self._extra_credit
-
-    @extra_credit.setter
-    def extra_credit(self, extra_credit: float):
-        """Sets the extra_credit of this SubmissionDetailInstructorDto.
-
-
-        :param extra_credit: The extra_credit of this SubmissionDetailInstructorDto.
-        :type extra_credit: float
-        """
-        if extra_credit is None:
-            raise ValueError("Invalid value for `extra_credit`, must not be `None`")  # noqa: E501
-
-        self._extra_credit = extra_credit
+        self._submitted_at = submitted_at
