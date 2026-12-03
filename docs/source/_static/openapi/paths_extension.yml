@@ -46,7 +46,9 @@ submissions:
         content:
           application/json:
             schema:
-              $ref: "./schemas.yml#/components/schemas/UserSubmissions"
+              type: array
+              items:
+                $ref: "./schemas.yml#/components/schemas/Submission"
       401:
         description: Unauthorized
         content:
@@ -411,9 +413,12 @@ remoteStatus:
       200:
         description: OK
         content:
-          text/plain:
+          application/json:
             schema:
-              $ref: "./schemas.yml#/components/schemas/RemoteStatus"
+              type: object
+              properties:
+                status:
+                  $ref: "./schemas.yml#/components/schemas/RemoteFileStatus"
       403:
         description: Forbidden
       404:
