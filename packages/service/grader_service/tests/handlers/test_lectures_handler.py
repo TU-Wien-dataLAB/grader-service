@@ -400,6 +400,15 @@ async def test_get_lectures_sort_by_name(
     sql_alchemy_session.add(
         orm.Lecture(
             id=10,
+            name="B_lecture",
+            code="b_lecture",
+            state=LectureState.active,
+            deleted=DeleteState.active,
+        )
+    )
+    sql_alchemy_session.add(
+        orm.Lecture(
+            id=11,
             name="a_lecture",
             code="a_lecture",
             state=LectureState.active,
@@ -408,6 +417,7 @@ async def test_get_lectures_sort_by_name(
     )
     sql_alchemy_session.commit()
     add_role(sql_alchemy_engine, default_user.id, 10, Scope.student)
+    add_role(sql_alchemy_engine, default_user.id, 11, Scope.student)
 
     response = await http_server_client.fetch(
         service_base_url + "lectures?sort_by=name&order=asc",
@@ -418,6 +428,7 @@ async def test_get_lectures_sort_by_name(
     data = json.loads(response.body.decode())
     assert [lec["name"] for lec in data["lectures"]] == [
         "a_lecture",
+        "B_lecture",
         "lecture1",
         "lecture2",
         "lecture3",
@@ -434,6 +445,7 @@ async def test_get_lectures_sort_by_name(
         "lecture3",
         "lecture2",
         "lecture1",
+        "B_lecture",
         "a_lecture",
     ]
 

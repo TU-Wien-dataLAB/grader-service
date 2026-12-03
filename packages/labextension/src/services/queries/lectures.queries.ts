@@ -24,8 +24,8 @@ export const lecturesQuery = (instructor: boolean = false) => {
       getLectures(
         {
           complete: filterBy === 'all' ? null : filterBy === 'completed',
-          sort_by: sortBy.key,
-          order: sortBy.dir,
+          sort_by: key,
+          order: dir,
           search: searchQuery
         },
         instructor,

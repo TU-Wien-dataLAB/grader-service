@@ -82,8 +82,9 @@ class LecturesService(BaseService):
         ).scalar_one()
 
         sort_column = LECTURE_SORTABLE_COLUMNS[sort_by]
+        sort_expr = func.lower(sort_column) if sort_by == "name" else sort_column
         is_ascending = order == "asc"
-        ordering = [sort_column.asc() if is_ascending else sort_column.desc()]
+        ordering = [sort_expr.asc() if is_ascending else sort_expr.desc()]
         if sort_by != "id":
             # deterministic tiebreaker so pages are stable when sort values repeat
             ordering.append(Lecture.id.asc() if is_ascending else Lecture.id.desc())
