@@ -7,7 +7,7 @@ import {
 } from '../../../shadcn-components/ui/card';
 import { Button } from '../../../shadcn-components/ui/button';
 import { FileText, UserIcon } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import React from 'react';
 import { Lecture } from '../../../../model/lecture';
 import { useQuery } from '@tanstack/react-query';
@@ -22,7 +22,7 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '../../../shadcn-components/ui/tooltip';
-import { UserPermissions } from '../../../../services/permission.service';
+import { getActiveView } from '../../utils/view';
 
 export interface ILectureCard {
   lecture: Lecture;
@@ -30,14 +30,14 @@ export interface ILectureCard {
 }
 
 export const LectureCard = (props: ILectureCard) => {
-  const instructorView = UserPermissions.getScope(props.lecture) >= 1;
-
   const lecture = props.lecture;
+  const { pathname } = useLocation();
+  const view = getActiveView(pathname);
 
   const { data: users, isPending: isPendingUsers } = useQuery({
     queryKey: ['users', lecture.id],
     queryFn: async () => getLectureUsers(lecture.id, false),
-    enabled: instructorView
+    enabled: view === 'instructor'
   });
 
   const { data: assignments, isPending: isPendingAssignments } = useQuery({
@@ -46,7 +46,7 @@ export const LectureCard = (props: ILectureCard) => {
   });
 
   let students: User[] = [];
-  if (instructorView && !isPendingUsers) {
+  if (view === 'instructor' && !isPendingUsers) {
     students = users.students;
   }
   return (
@@ -75,7 +75,7 @@ export const LectureCard = (props: ILectureCard) => {
               </TooltipContent>
             </Tooltip>
           </div>
-          {instructorView && 
+          {view === 'instructor' && 
           <CardAction className={'p-2'}>
             <EditLectureDialog lecture={lecture}></EditLectureDialog>
           </CardAction>
@@ -96,7 +96,7 @@ export const LectureCard = (props: ILectureCard) => {
             })}`}
           />
         )}
-        {instructorView && (
+        {view === 'instructor' && (
           <IconTextInfo
             icon={
               <UserIcon
@@ -110,7 +110,7 @@ export const LectureCard = (props: ILectureCard) => {
           />
         )}
       </CardContent>
-      <Link to={instructorView ? `/instructor/lectures/${lecture.id}` : `/student/lectures/${lecture.id}`}>
+      <Link to={view === 'instructor' ? `/instructor/lectures/${lecture.id}` : `/student/lectures/${lecture.id}`}>
         <Button className={'w-full'}>Details</Button>
       </Link>
     </Card>

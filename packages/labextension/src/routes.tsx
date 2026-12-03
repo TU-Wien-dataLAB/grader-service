@@ -10,26 +10,18 @@ import {
 } from './services/queries/lectures.queries';
 import { queryClient } from './widget';
 import { getCurrentUserQuery } from './services/queries/users.queries';
-import { assignmentsQuery, assignmentQuery, } from './services/queries/assignments.queries';
-import { UserPermissions } from './services/permission.service';
+import { assignmentsQuery } from './services/queries/assignments.queries';
 import { Assignment } from './app/pages/instructor-view/assignment';
 import { Assignment as StudentAssignment } from './app/pages/student-view/assignment';
 import { selectedDirQuery } from './services/queries/files.queries';
+import { defaultRole, isInstructor, Role, roleHome } from './app/components/utils/view';
 
-type Role = 'instructor' | 'student';
-
-const getRole = (): Role =>
-  UserPermissions.hasElevatedPermissions() ? 'instructor' : 'student';
-
-const roleHome = (role: Role) => `/${role}`;
-
-// Redirects if the user is in the wrong view.
 const requireRole = (role: Role) => {
-  const actual = getRole();
-  if (actual !== role) throw redirect(roleHome(actual));
+  if (role === 'instructor' && !isInstructor()) throw redirect('/student');
 };
 
 export const getRoutes = () => {
+
   return createRoutesFromElements(
     <Route
       element={<Root />}
@@ -39,7 +31,7 @@ export const getRoutes = () => {
         return null;
       }}
     >
-      <Route index loader={() => redirect(roleHome(getRole()))} />
+      <Route index loader={() => redirect(roleHome(defaultRole()))} />
       <Route
         index
         element={<Dashboard />}
@@ -55,7 +47,6 @@ export const getRoutes = () => {
         element={<Lecture />}
         loader={async ({ params }) => {
           requireRole('instructor');
-          await queryClient.query(lectureQuery(Number(params.id)));
           await queryClient.query(
             assignmentsQuery(Number(params.id))
           );
@@ -71,9 +62,6 @@ export const getRoutes = () => {
             queryClient.query(
               selectedDirQuery(Number(params.lid), Number(params.aid))
             ),
-            queryClient.query(
-              assignmentQuery(Number(params.lid), Number(params.aid))
-            )
           ]);
           return null;
         }}
