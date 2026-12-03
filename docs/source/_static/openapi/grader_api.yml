@@ -19,6 +19,8 @@ tags:
     description: View submissions of an assignment
   - name: "Grading"
     description: Manage the grading and feedback of assignments (Instructor)
+  - name: "Permissions"
+    description: Endpoint for security scopes of user
 
 
 paths:
