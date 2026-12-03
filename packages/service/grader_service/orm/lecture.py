@@ -5,13 +5,13 @@
 # LICENSE file in the root directory of this source tree.
 
 import enum
-from datetime import UTC, datetime
 
 from sqlalchemy import Column, DateTime, Enum, Integer, String
 from sqlalchemy.orm import relationship
 
 from grader_service.api.models import lecture
 from grader_service.orm.base import Base, DeleteState, Serializable
+from grader_service.utils import utcnow
 
 
 class LectureState(enum.IntEnum):
@@ -27,10 +27,8 @@ class Lecture(Base, Serializable):
     state = Column(Enum(LectureState), nullable=False, unique=False)
     deleted = Column(Enum(DeleteState), nullable=False, unique=False)
 
-    created_at = Column(DateTime, default=datetime.now(UTC), nullable=False)
-    updated_at = Column(
-        DateTime, default=datetime.now(UTC), onupdate=datetime.now(UTC), nullable=False
-    )
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
     assignments = relationship(
         "Assignment", back_populates="lecture", cascade="all, delete-orphan", passive_deletes=True

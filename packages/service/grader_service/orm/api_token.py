@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, Unicode, inspect, or_
 from sqlalchemy.orm import relationship
@@ -110,7 +110,7 @@ class Hashed(Expiring):
         # since we can't filter on hashed values, filter on prefix
         # so we aren't comparing with all tokens
         prefix_match = db.query(cls).filter_by(prefix=prefix)
-        prefix_match = prefix_match.filter(or_(cls.expires_at is None, cls.expires_at >= cls.now))
+        prefix_match = prefix_match.filter(or_(cls.expires_at is None, cls.expires_at >= cls.now()))
         return prefix_match
 
     @classmethod
@@ -166,8 +166,7 @@ class APIToken(Hashed, Base):
     # the browser session id associated with a given token,
     # if issued during oauth to be stored in a cookie
     session_id = Column(Unicode(255), nullable=True)
-    now = datetime.now(timezone.utc)
-    created = Column(DateTime, default=datetime.now(timezone.utc))
+    created = Column(DateTime, default=utcnow)
     expires_at = Column(DateTime, default=None, nullable=True)
     last_activity = Column(DateTime)
     note = Column(Unicode(1023))
@@ -240,7 +239,7 @@ class APIToken(Hashed, Base):
         orm_token.user = user
 
         if expires_in is not None:
-            orm_token.expires_at = cls.now + timedelta(seconds=expires_in)
+            orm_token.expires_at = cls.now() + timedelta(seconds=expires_in)
 
         db.commit()
         return orm_token if return_orm else token
