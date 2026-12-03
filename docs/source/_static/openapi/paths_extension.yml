@@ -362,6 +362,236 @@ remoteStatus:
             schema:
               $ref: "./schemas.yml#/components/schemas/ErrorMessage"
       500:
+submissionsById:
+  get:
+    security:
+      - hub_auth:
+          - instructor
+          - tutor
+          - student
+    summary: Get the submission with specified id
+    tags:
+      - "Submissions"
+    parameters:
+      - name: lect_id
+        in: path
+        description: ID of the lecture
+        required: true
+        example: 1
+        schema:
+          type: integer
+          format: int64
+      - name: a_id
+        in: path
+        description: ID of the assignment in the lecture
+        required: true
+        example: 2
+        schema:
+          type: integer
+          format: int64
+      - name: s_id
+        in: path
+        description: ID of the submission
+        required: true
+        example: 4
+        schema:
+          type: integer
+          format: int64
+    responses:
+      200:
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/Submission"
+      401:
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      403:
+        description: Forbidden
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      404:
+        description: Lecture id or assignment id or submission id not found
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      500:
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+  put:
+    security:
+      - hub_auth:
+          - instructor
+          - tutor
+    summary: Update the submission with specified id
+    tags:
+      - "Submissions"
+    requestBody:
+      description: Update the submission with specified id. Only 'auto_status', 'manual_status', 'feedback_status', 'edited', 'score_scaling', and 'user_id' can be set. 'user_id' requires instructor privileges.
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              auto_status:
+                $ref: "./schemas.yml#/components/schemas/AutoStatus"
+              manual_status:
+                $ref: "./schemas.yml#/components/schemas/ManualStatus"
+              feedback_status:
+                $ref: "./schemas.yml#/components/schemas/FeedbackStatus"
+              edited:
+                type: boolean
+              score_scaling:
+                type: number
+                format: float
+                minimum: 0.0
+                maximum: 1.0
+              user_id:
+                type: integer
+                format: int64
+                description: Transfer the submission to another user (requires instructor privileges)
+            example:
+              auto_status: "automatically_graded"
+              manual_status: "being_edited"
+              score_scaling: 0.5
+              feedback_status: "not_generated"
+              edited: false
+              user_id: 1
+    parameters:
+      - name: lect_id
+        in: path
+        description: ID of the lecture
+        required: true
+        example: 1
+        schema:
+          type: integer
+          format: int64
+      - name: a_id
+        in: path
+        description: ID of the assignment in the lecture
+        required: true
+        example: 2
+        schema:
+          type: integer
+          format: int64
+      - name: s_id
+        in: path
+        description: ID of the submission
+        required: true
+        example: 4
+        schema:
+          type: integer
+          format: int64
+    responses:
+      200:
+        description: OK
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: "OK"
+      401:
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      403:
+        description: Forbidden
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      404:
+        description: Lecture id or assignment id or submission id not found
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      500:
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+  delete:
+    security:
+      - hub_auth:
+          - instructor
+          - tutor
+          - student
+    summary: Delete the submission with specified id
+    tags:
+      - "Submissions"
+    parameters:
+      - name: lect_id
+        in: path
+        description: ID of the lecture
+        required: true
+        example: 1
+        schema:
+          type: integer
+          format: int64
+      - name: a_id
+        in: path
+        description: ID of the assignment in the lecture
+        required: true
+        example: 2
+        schema:
+          type: integer
+          format: int64
+      - name: s_id
+        in: path
+        description: ID of the submission
+        required: true
+        example: 4
+        schema:
+          type: integer
+          format: int64
+    responses:
+      200:
+        description: OK
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: "OK"
+      401:
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      403:
+        description: Forbidden (e.g. feedback already generated or deadline passed)
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      404:
+        description: Lecture id or assignment id or submission id not found
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      500:
         description: Internal server error
         content:
           application/json:
