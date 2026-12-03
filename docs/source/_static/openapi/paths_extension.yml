@@ -307,6 +307,12 @@ gitLog:
           application/json:
             schema:
               $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      502:
+        description: Git error
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
       500:
         description: Internal server error
         content:
@@ -347,6 +353,12 @@ generate:
         description: Forbidden
       404:
         description: Lecture id, assignment id or repo not found.
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      409:
+        description: Conversion of the assignment failed
         content:
           application/json:
             schema:
