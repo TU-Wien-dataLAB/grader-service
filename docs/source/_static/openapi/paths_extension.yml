@@ -362,6 +362,154 @@ remoteStatus:
             schema:
               $ref: "./schemas.yml#/components/schemas/ErrorMessage"
       500:
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+
+propertiesSubmission:
+  get:
+    security:
+      - hub_auth:
+          - instructor
+          - tutor
+          - student
+    summary: "Get properties of a submission"
+    tags:
+      - "Submissions"
+    parameters:
+      - name: lect_id
+        in: path
+        description: ID of the lecture
+        required: true
+        example: 1
+        schema:
+          type: integer
+          format: int64
+      - name: a_id
+        in: path
+        description: ID of the assignment in the lecture
+        required: true
+        example: 2
+        schema:
+          type: integer
+          format: int64
+      - name: s_id
+        in: path
+        description: ID of the submission in the assignment
+        required: true
+        example: 3
+        schema:
+          type: integer
+          format: int64
+    responses:
+      200:
+        description: OK
+        content:
+          application/json:
+            schema:
+              type: string
+      401:
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      403:
+        description: Forbidden
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      404:
+        description: Lecture id or assignment id or submission id not found
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      500:
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+  put:
+    security:
+      - hub_auth:
+          - instructor
+          - tutor
+    summary: Set properties of a submission
+    tags:
+      - "Submissions"
+    parameters:
+      - name: lect_id
+        in: path
+        description: ID of the lecture
+        required: true
+        example: 1
+        schema:
+          type: integer
+          format: int64
+      - name: a_id
+        in: path
+        description: ID of the assignment in the lecture
+        required: true
+        example: 2
+        schema:
+          type: integer
+          format: int64
+      - name: s_id
+        in: path
+        description: ID of the submission in the assignment
+        required: true
+        example: 3
+        schema:
+          type: integer
+          format: int64
+    requestBody:
+      description: The properties of the submission that should be set.
+      required: true
+      content:
+        application/json:
+          schema:
+            type: string
+    responses:
+      200:
+        description: OK
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: "OK"
+      401:
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      403:
+        description: Forbidden
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      404:
+        description: Lecture id or assignment id or submission id not found
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      500:
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+
 submissionsById:
   get:
     security:

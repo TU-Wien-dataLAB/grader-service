@@ -47,7 +47,7 @@ paths:
     $ref: './paths_extension.yml#/submissionsById'
 
   /lectures/{lect_id}/assignments/{a_id}/submissions/{s_id}/properties:
-    $ref: './paths_grader.yml#/propertiesSubmission'
+    $ref: './paths_extension.yml#/propertiesSubmission'
 
   /lectures/{lect_id}/assignments/{a_id}/grading/{s_id}/auto:
     $ref: './paths_shared.yml#/auto'
