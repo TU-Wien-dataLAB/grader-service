@@ -55,6 +55,7 @@ async def test_get_lectures(
     assert data["page"] == 1
     assert data["per_page"] == 20
     assert data["total_items"] == 3
+    assert data["total_items_unfiltered"] == 3
     assert data["total_pages"] == 1
 
 
@@ -100,6 +101,11 @@ async def test_get_lectures_complete(
     assert lectures
     [Lecture.from_dict(lec) for lec in lectures]  # assert no errors
     assert len(lectures) == 1
+    # the complete filter narrows the results, but the unfiltered total
+    # still counts all lectures visible to the user (1, 2, 3 and 10;
+    # 11 is deleted and therefore not visible)
+    assert data["total_items"] == 1
+    assert data["total_items_unfiltered"] == 4
 
 
 async def test_get_lectures_instructor(
@@ -394,6 +400,15 @@ async def test_get_lectures_sort_by_name(
     sql_alchemy_session.add(
         orm.Lecture(
             id=10,
+            name="B_lecture",
+            code="b_lecture",
+            state=LectureState.active,
+            deleted=DeleteState.active,
+        )
+    )
+    sql_alchemy_session.add(
+        orm.Lecture(
+            id=11,
             name="a_lecture",
             code="a_lecture",
             state=LectureState.active,
@@ -402,6 +417,7 @@ async def test_get_lectures_sort_by_name(
     )
     sql_alchemy_session.commit()
     add_role(sql_alchemy_engine, default_user.id, 10, Scope.student)
+    add_role(sql_alchemy_engine, default_user.id, 11, Scope.student)
 
     response = await http_server_client.fetch(
         service_base_url + "lectures?sort_by=name&order=asc",
@@ -412,6 +428,7 @@ async def test_get_lectures_sort_by_name(
     data = json.loads(response.body.decode())
     assert [lec["name"] for lec in data["lectures"]] == [
         "a_lecture",
+        "B_lecture",
         "lecture1",
         "lecture2",
         "lecture3",
@@ -428,6 +445,7 @@ async def test_get_lectures_sort_by_name(
         "lecture3",
         "lecture2",
         "lecture1",
+        "B_lecture",
         "a_lecture",
     ]
 
@@ -1541,6 +1559,7 @@ async def test_get_lectures_search_case_insensitive(
     data = json.loads(response.body.decode())
     assert [lec["id"] for lec in data["lectures"]] == [1, 3]
     assert data["total_items"] == 2
+    assert data["total_items_unfiltered"] == 3
 
 
 async def test_get_lectures_search_no_matches(
@@ -1563,6 +1582,8 @@ async def test_get_lectures_search_no_matches(
     assert data["per_page"] == 20
     assert data["total_items"] == 0
     assert data["total_pages"] == 0
+    # no lecture matches the search, but the user still has lectures at all
+    assert data["total_items_unfiltered"] == 3
 
 
 async def test_get_lectures_search_escapes_like_wildcards(
