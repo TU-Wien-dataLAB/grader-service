@@ -74,6 +74,93 @@ async def test_get_submissions_lecture_unauthorized(
     assert e.code == HTTPStatus.FORBIDDEN
 
 
+async def test_get_submissions_lecture_latest(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor of lecture 3
+    a_id = 3  # assignment_1 of lecture 3
+    a2_id = 4  # assignment_2 of lecture 3
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+    other_user = insert_student(engine, "student1", l_id)
+
+    url = service_base_url + f"lectures/{l_id}/submissions/?filter=latest"
+
+    # the first (older) submission has a higher score than the second (newer) one,
+    # so "latest" must return 1 for ubuntu, while "best" would return 5
+    insert_submission(engine, a_id, default_user.name, user_id=default_user.id, score=5)
+    insert_submission(
+        engine, a_id, default_user.name, user_id=default_user.id, with_properties=False, score=1
+    )
+    insert_submission(engine, a2_id, default_user.name, user_id=default_user.id, score=5)
+    insert_submission(engine, a_id, other_user.name, user_id=other_user.id, score=2)
+    insert_submission(engine, a2_id, other_user.name, user_id=other_user.id, score=4)
+
+    response = await http_server_client.fetch(
+        url, method="GET", headers={"Authorization": f"Token {default_token}"}
+    )
+    assert response.code == HTTPStatus.OK
+    pivot = json.loads(response.body.decode())
+    assert pivot == {
+        "assignment_1": {"student1": 2, "ubuntu": 1},
+        "assignment_2": {"student1": 4, "ubuntu": 5},
+    }
+
+
+async def test_get_submissions_lecture_best(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor of lecture 3
+    a_id = 3  # assignment_1 of lecture 3
+    a2_id = 4  # assignment_2 of lecture 3
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+    other_user = insert_student(engine, "student1", l_id)
+
+    url = service_base_url + f"lectures/{l_id}/submissions/?filter=best"
+
+    # the older submission has a higher score than the newer one,
+    # so "best" must return 3 for ubuntu, while "latest" would return 1
+    insert_submission(
+        engine,
+        a_id,
+        default_user.name,
+        user_id=default_user.id,
+        feedback=FeedbackStatus.GENERATED,
+        score=3,
+    )
+    insert_submission(
+        engine, a_id, default_user.name, user_id=default_user.id, with_properties=False, score=1
+    )
+    insert_submission(engine, a2_id, default_user.name, user_id=default_user.id, score=5)
+    insert_submission(engine, a_id, other_user.name, user_id=other_user.id, score=2)
+    insert_submission(engine, a2_id, other_user.name, user_id=other_user.id, score=4)
+
+    response = await http_server_client.fetch(
+        url, method="GET", headers={"Authorization": f"Token {default_token}"}
+    )
+    assert response.code == HTTPStatus.OK
+    pivot = json.loads(response.body.decode())
+    assert pivot == {
+        "assignment_1": {"student1": 2, "ubuntu": 3},
+        "assignment_2": {"student1": 4, "ubuntu": 5},
+    }
+
+
 @pytest.mark.parametrize(
     "period,expected", [("P0D", 1.0), ("P1D", 0.5), ("P2D", 0.2), ("P3D", 0.1)]
 )
