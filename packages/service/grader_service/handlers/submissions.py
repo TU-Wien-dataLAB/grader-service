@@ -135,38 +135,30 @@ class SubmissionUserHandler(GraderBaseHandler):
         :param username: name of the user
         :type username: str
         :raises HTTPError: throws err if user is not authorized
+        :raises APIError: throws err if query parameter is not valid
         """
         self.validate_parameters("format")
         response_format = self.get_argument("format", "json")
         if response_format not in ["json", "csv"]:
-            raise HTTPError(
-                HTTPStatus.BAD_REQUEST, reason="Response format can either be 'json' or 'csv'"
+            raise APIError(
+                HTTPStatus.BAD_REQUEST, message="Response format can either be 'json' or 'csv'"
             )
 
         if not self.user.is_admin:
             if username != self.user.name:
                 raise HTTPError(HTTPStatus.FORBIDDEN, reason="Forbidden")
 
-        db_user = self.session.query(User).filter_by(name=username).first()
-        if db_user is None:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="User not found")
-
-        submissions_query = (
-            self.session.query(Submission)
-            .filter(Submission.user_id == db_user.id)
-            .order_by(Submission.id)
-        )
-
-        if not self.user.is_admin:
-            submissions_query = submissions_query.filter(Submission.deleted == DeleteState.active)
-
-        submissions = submissions_query.all()
+        try:
+            submissions = self.services.submissions.get_submissions_of_user(
+                self.session, username, can_view_deleted_submissions=self.user.is_admin
+            )
+        except ServiceError as e:
+            raise self.to_api_error(e)
 
         if response_format == "csv":
             self._write_csv(submissions)
         else:
             self.write_json([s.serialize_with_lectid() for s in submissions])
-        self.session.close()
 
     def _write_csv(self, submissions):
         self.set_header("Content-Type", "text/csv")

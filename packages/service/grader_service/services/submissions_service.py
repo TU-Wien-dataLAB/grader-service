@@ -1,7 +1,7 @@
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
-from grader_service.errors import InvalidInputError
+from grader_service.errors import InvalidInputError, NotFoundError
 from grader_service.orm import Submission, Assignment, User
 from grader_service.orm.base import DeleteState
 from grader_service.services.base_service import BaseService
@@ -68,6 +68,28 @@ class SubmissionsService(BaseService):
             stmt = stmt.where(Submission.deleted == DeleteState.active)
 
         return [tuple(row) for row in session.execute(stmt)]
+
+    def get_submissions_of_user(
+        self, session: Session, username: str, can_view_deleted_submissions: bool
+    ) -> list[Submission]:
+        """Returns the submissions of a user.
+
+        :param session: the database session
+        :param username: name of the user
+        :param can_view_deleted_submissions: if False, soft-deleted submissions are excluded
+        :return: the submissions ordered by id
+        :raises NotFoundError: if the user does not exist
+        """
+        user = session.scalars(select(User).where(User.name == username)).first()
+        if user is None:
+            raise NotFoundError("User not found")
+
+        stmt = select(Submission).where(Submission.user_id == user.id).order_by(Submission.id)
+
+        if not can_view_deleted_submissions:
+            stmt = stmt.where(Submission.deleted == DeleteState.active)
+
+        return list(session.scalars(stmt))
 
     def get_latest_submissions(
         self,
