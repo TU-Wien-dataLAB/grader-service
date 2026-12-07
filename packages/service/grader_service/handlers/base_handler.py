@@ -15,7 +15,6 @@ from http import HTTPStatus
 from typing import Any, Awaitable, List, Optional, Union
 from urllib.parse import parse_qsl, urljoin, urlparse
 
-from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.exc import MultipleResultsFound
@@ -39,7 +38,6 @@ from grader_service.services.file_services import GitFileService
 from grader_service.orm import APIToken, Assignment, Submission
 from grader_service.orm.base import DeleteState, Serializable
 from grader_service.orm.lecture import Lecture
-from grader_service.orm.submission import FeedbackStatus
 from grader_service.orm.takepart import Role, Scope
 from grader_service.orm.user import User
 from grader_service.registry import VersionSpecifier, register_handler
@@ -965,44 +963,6 @@ class GraderBaseHandler(GraderErrorMixin, BaseHandler):
             raise HTTPError(HTTPStatus.NOT_FOUND, reason=msg)
         return submission
 
-    def get_latest_submissions(
-        self, assignment_id, must_have_feedback=False, user_id=None
-    ) -> List[Submission]:
-        query = (
-            self.session.query(Submission.user_id, func.max(Submission.date).label("max_date"))
-            .filter(Submission.assignid == assignment_id)
-            .group_by(Submission.user_id)
-        )
-
-        if not self.user.is_admin:
-            query = query.filter(Submission.deleted == DeleteState.active)
-
-        if must_have_feedback:
-            query = query.filter(Submission.feedback_status != FeedbackStatus.NOT_GENERATED)
-
-        if user_id:
-            query = query.filter(Submission.user_id == user_id)
-
-        subquery = query.subquery()
-
-        # Build the main query
-        submissions_query = (
-            self.session.query(Submission)
-            .options(joinedload(Submission.user))
-            .join(
-                subquery,
-                (Submission.user_id == subquery.c.user_id)
-                & (Submission.date == subquery.c.max_date)
-                & (Submission.assignid == assignment_id),
-            )
-            .order_by(Submission.id)
-        )
-
-        if not self.user.is_admin:
-            submissions_query = submissions_query.filter(Submission.deleted == DeleteState.active)
-
-        return submissions_query.all()
-
     def get_all_submissions(self, assignment_id) -> List[Submission]:
         query = (
             self.session.query(Submission)
@@ -1014,44 +974,6 @@ class GraderBaseHandler(GraderErrorMixin, BaseHandler):
             query = query.filter(Submission.deleted == DeleteState.active)
 
         return query.all()
-
-    def get_best_submissions(
-        self, assignment_id, must_have_feedback=False, user_id=None
-    ) -> List[Submission]:
-        query = (
-            self.session.query(Submission.user_id, func.max(Submission.score).label("max_score"))
-            .filter(Submission.assignid == assignment_id)
-            .group_by(Submission.user_id)
-        )
-
-        if not self.user.is_admin:
-            query = query.filter(Submission.deleted == DeleteState.active)
-
-        if must_have_feedback:
-            query = query.filter(Submission.feedback_status != FeedbackStatus.NOT_GENERATED)
-
-        if user_id:
-            query = query.filter(Submission.user_id == user_id)
-
-        subquery = query.subquery()
-
-        # Build the main query
-        submissions_query = (
-            self.session.query(Submission)
-            .options(joinedload(Submission.user))
-            .join(
-                subquery,
-                (Submission.user_id == subquery.c.user_id)
-                & (Submission.score == subquery.c.max_score)
-                & (Submission.assignid == assignment_id),
-            )
-            .order_by(Submission.id)
-        )
-
-        if not self.user.is_admin:
-            submissions_query = submissions_query.filter(Submission.deleted == DeleteState.active)
-
-        return submissions_query.all()
 
     def validate_assignment_for_soft_delete(self, assignment: Assignment):
         """Validates that an assignment can be soft-deleted.

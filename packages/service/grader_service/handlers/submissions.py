@@ -74,8 +74,8 @@ class SubmissionLectureHandler(GraderBaseHandler):
 
         :param lecture_id: id of the lecture
         :type lecture_id: int
-        :raises HTTPError: throws err if user is not authorized or
-        the assignment was not found
+        :raises APIError: throws err if user is not authorized or
+        the query parameter is not valid
         """
         lecture_id = parse_ids(lecture_id)
         self.validate_parameters("filter", "format")
@@ -258,20 +258,26 @@ class SubmissionHandler(GraderBaseHandler):
         user_id = None if instr_version else self.user.id
 
         if submission_filter == "latest":
-            submissions = self.get_latest_submissions(assignment_id, user_id=user_id)
+            submissions = self.services.submissions.get_latest_submissions(
+                self.session,
+                assignment_id,
+                can_view_deleted_submissions=self.user.is_admin,
+                user_id=user_id,
+            )
         elif submission_filter == "best":
-            submissions = self.get_best_submissions(assignment_id, user_id=user_id)
+            submissions = self.services.submissions.get_best_submissions(
+                self.session,
+                assignment_id,
+                can_view_deleted_submissions=self.user.is_admin,
+                user_id=user_id,
+            )
         else:
-            if self.user.is_admin:
-                query = self.session.query(Submission).filter(Submission.assignid == assignment_id)
-            else:
-                query = self.session.query(Submission).filter(
-                    Submission.assignid == assignment_id, Submission.deleted == DeleteState.active
-                )
-
-            if user_id:
-                query = query.filter(Submission.user_id == user_id)
-            submissions = query.order_by(Submission.id).all()
+            submissions = self.services.submissions.get_all_submissions(
+                self.session,
+                assignment_id,
+                can_view_deleted_submissions=self.user.is_admin,
+                user_id=user_id,
+            )
 
         if response_format == "csv":
             self._write_csv(submissions)
@@ -821,10 +827,20 @@ class LtiSyncHandler(GraderBaseHandler):
 
         # get all latest submissions with feedback
         if lti_option == "latest":
-            submissions = self.get_latest_submissions(assignment_id, must_have_feedback=True)
+            submissions = self.services.submissions.get_latest_submissions(
+                self.session,
+                assignment_id,
+                can_view_deleted_submissions=self.user.is_admin,
+                must_have_feedback=True,
+            )
         # get all best submissions with feedback
         elif lti_option == "best":
-            submissions = self.get_best_submissions(assignment_id, must_have_feedback=True)
+            submissions = self.services.submissions.get_best_submissions(
+                self.session,
+                assignment_id,
+                can_view_deleted_submissions=self.user.is_admin,
+                must_have_feedback=True,
+            )
         else:
             # get submissions with given submission ids
             try:
