@@ -13,9 +13,7 @@ import isodate
 import pandas as pd
 import tornado
 from celery import chain
-from sqlalchemy import label
 from sqlalchemy.orm.exc import NoResultFound, ObjectDeletedError
-from sqlalchemy.sql.expression import func
 from tornado.web import HTTPError
 
 from grader_service.api.models.submission import Submission as SubmissionModel
@@ -26,7 +24,7 @@ from grader_service.autograding.celery.tasks import (
 )
 from grader_service.convert.gradebook.gradebook import Gradebook
 from grader_service.convert.gradebook.models import GradeBookModel
-from grader_service.errors import APIError
+from grader_service.errors import APIError, ServiceError
 from grader_service.services.file_services import FileServiceError
 from grader_service.handlers.base_handler import GraderBaseHandler, authorize
 from grader_service.handlers.handler_utils import parse_ids
@@ -64,7 +62,7 @@ class SubmissionLectureHandler(GraderBaseHandler):
 
     @authorize([Scope.tutor, Scope.instructor, Scope.admin])
     async def get(self, lecture_id: int):
-        """Return the submissions of a specific lecture.
+        """Returns the latest or best submission of every user for every assignment of a lecture.
 
         Two query parameter:
         1 - filter
@@ -83,72 +81,25 @@ class SubmissionLectureHandler(GraderBaseHandler):
         self.validate_parameters("filter", "format")
         submission_filter = self.get_argument("filter", "best")
         if submission_filter not in ["latest", "best"]:
-            raise HTTPError(
+            raise APIError(
                 HTTPStatus.BAD_REQUEST,
-                reason="Filter parameter has to be either 'latest' or 'best'",
+                message="Filter parameter has to be either 'latest' or 'best'",
             )
         response_format = self.get_argument("format", "json")
         if response_format not in ["json", "csv"]:
-            raise HTTPError(
-                HTTPStatus.BAD_REQUEST, reason="Response format can either be 'json' or 'csv'"
+            raise APIError(
+                HTTPStatus.BAD_REQUEST, message="Response format can either be 'json' or 'csv'"
             )
 
-        if submission_filter == "latest":
-            query = (
-                self.session.query(Submission.user_id, func.max(Submission.date).label("max_date"))
-                .join(Assignment, Submission.assignid == Assignment.id)
-                .filter(Assignment.lectid == lecture_id)
-                .group_by(Submission.user_id, Assignment.id)
+        try:
+            submissions = self.services.submissions.get_submissions_of_lecture(
+                self.session,
+                lecture_id,
+                submission_filter,
+                can_view_deleted_submissions=self.user.is_admin,
             )
-        else:
-            query = (
-                self.session.query(
-                    Submission.user_id, func.max(Submission.score).label("max_score")
-                )
-                .join(Assignment, Submission.assignid == Assignment.id)
-                .filter(Assignment.lectid == lecture_id)
-                .group_by(Submission.user_id, Assignment.id)
-            )
-
-        if not self.user.is_admin:
-            query = query.filter(Submission.deleted == DeleteState.active)
-
-        subquery = query.subquery()
-
-        submissions_query = (
-            self.session.query(
-                label("username", User.name),
-                label("score", Submission.score),
-                label("assignment", Assignment.name),
-            )
-            .join(Assignment, Submission.assignid == Assignment.id)
-            .join(User, Submission.user_id == User.id)
-            .filter(Assignment.lectid == lecture_id)
-        )
-
-        if not self.user.is_admin:
-            submissions_query = submissions_query.filter(Submission.deleted == DeleteState.active)
-
-        if submission_filter == "latest":
-            submissions = (
-                submissions_query.join(
-                    subquery,
-                    (Submission.user_id == subquery.c.user_id)
-                    & (Submission.date == subquery.c.max_date),
-                )
-                .order_by(Assignment.id)
-                .all()
-            )
-        else:
-            submissions = (
-                submissions_query.join(
-                    subquery,
-                    (Submission.user_id == subquery.c.user_id)
-                    & (Submission.score == subquery.c.max_score),
-                )
-                .order_by(Submission.id)
-                .all()
-            )
+        except ServiceError as e:
+            raise self.to_api_error(e)
 
         df = pd.DataFrame(submissions, columns=["Username", "Score", "Assignment"])
         pivoted_df = df.pivot_table(
