@@ -13,6 +13,7 @@ import uuid
 from _decimal import Decimal
 from http import HTTPStatus
 from typing import Any, Awaitable, List, Optional, Union
+from collections.abc import Collection, Iterable
 from urllib.parse import parse_qsl, urljoin, urlparse
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -1028,6 +1029,21 @@ class GraderBaseHandler(GraderErrorMixin, BaseHandler):
         self.set_header("Content-Type", "application/json")
         chunk = GraderBaseHandler._serialize(obj)
         self.write(json_encode(chunk))
+
+    def write_csv(self, rows: Iterable[dict], exclude: Collection[str] = ("logs",)) -> None:
+        """Writes the given rows as comma separated values.
+
+        The header is generated from the keys of the first row.
+        Columns whose key is in exclude are not written.
+
+        :param rows: the rows to write as dictionaries
+        :param exclude: keys of columns to exclude from the output
+        """
+        self.set_header("Content-Type", "text/csv")
+        for i, d in enumerate(rows):
+            if i == 0:
+                self.write(",".join(k for k in d.keys() if k not in exclude) + "\n")
+            self.write(",".join(str(v) for k, v in d.items() if k not in exclude) + "\n")
 
     @classmethod
     def _serialize(cls, obj: object):

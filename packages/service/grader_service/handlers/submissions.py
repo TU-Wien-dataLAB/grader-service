@@ -156,17 +156,9 @@ class SubmissionUserHandler(GraderBaseHandler):
             raise self.to_api_error(e)
 
         if response_format == "csv":
-            self._write_csv(submissions)
+            self.write_csv(s.serialize_with_lectid() for s in submissions)
         else:
             self.write_json([s.serialize_with_lectid() for s in submissions])
-
-    def _write_csv(self, submissions):
-        self.set_header("Content-Type", "text/csv")
-        for i, s in enumerate(submissions):
-            d = s.serialize_with_lectid()
-            if i == 0:
-                self.write(",".join((k for k in d.keys() if k != "logs")) + "\n")
-            self.write(",".join((str(v) for k, v in d.items() if k != "logs")) + "\n")
 
 
 @register_handler(
@@ -272,21 +264,13 @@ class SubmissionHandler(GraderBaseHandler):
             )
 
         if response_format == "csv":
-            self._write_csv(submissions)
+            self.write_csv(s.model.to_dict() for s in submissions)
         else:
             if not instr_version:
                 submissions = remove_points_from_submission(submissions)
 
             self.write_json(submissions)
         self.session.close()
-
-    def _write_csv(self, submissions):
-        self.set_header("Content-Type", "text/csv")
-        for i, s in enumerate(submissions):
-            d = s.model.to_dict()
-            if i == 0:
-                self.write(",".join((k for k in d.keys() if k != "logs")) + "\n")
-            self.write(",".join((str(v) for k, v in d.items() if k != "logs")) + "\n")
 
     @authorize([Scope.student, Scope.tutor, Scope.instructor])
     async def post(self, lecture_id: int, assignment_id: int):
