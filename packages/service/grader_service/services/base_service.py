@@ -146,58 +146,6 @@ class BaseService:
         stmt = stmt.order_by(Submission.id)
         return list(session.scalars(stmt))
 
-    def get_latest_submissions(
-        self,
-        session: Session,
-        assignment_id: int,
-        can_view_deleted_submissions: bool,
-        must_have_feedback: bool = False,
-        user_id: Optional[int] = None,
-    ) -> list[Submission]:
-        """Returns the latest submission of every user for an assignment.
-
-        :param session: the database session
-        :param assignment_id: id of the assignment
-        :param can_view_deleted_submissions: if False, soft-deleted submissions are excluded
-        :param must_have_feedback: if True, only submissions with feedback are considered
-        :param user_id: if set, only the latest submission of this user is returned
-        :return: the submissions ordered by id
-        """
-        return self._get_greatest_n_submissions(
-            session,
-            assignment_id,
-            Submission.date,
-            can_view_deleted_submissions=can_view_deleted_submissions,
-            must_have_feedback=must_have_feedback,
-            user_id=user_id,
-        )
-
-    def get_best_submissions(
-        self,
-        session: Session,
-        assignment_id: int,
-        can_view_deleted_submissions: bool,
-        must_have_feedback: bool = False,
-        user_id: Optional[int] = None,
-    ) -> list[Submission]:
-        """Returns the best submission (by score) of every user for an assignment.
-
-        :param session: the database session
-        :param assignment_id: id of the assignment
-        :param can_view_deleted_submissions: if False, soft-deleted submissions are excluded
-        :param must_have_feedback: if True, only submissions with feedback are considered
-        :param user_id: if set, only the best submission of this user is returned
-        :return: the submissions ordered by id
-        """
-        return self._get_greatest_n_submissions(
-            session,
-            assignment_id,
-            Submission.score,
-            can_view_deleted_submissions=can_view_deleted_submissions,
-            must_have_feedback=must_have_feedback,
-            user_id=user_id,
-        )
-
     def _get_greatest_n_submissions(
         self,
         session: Session,
