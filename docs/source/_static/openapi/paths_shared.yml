@@ -13,14 +13,14 @@ lectures:
       content:
         application/json:
           schema:
-            $ref: './schemas.yml#/components/schemas/Lecture'
+            $ref: './schemas.yml#/components/schemas/LectureCreateDto'
     responses:
       201:
         description: OK
         content:
           application/json:
             schema:
-              $ref: "./schemas.yml#/components/schemas/Lecture"
+              $ref: "./schemas.yml#/components/schemas/LectureDetailDto"
       400:
         description: Error
         content:
@@ -98,7 +98,7 @@ lectures:
         schema:
           type: string
           enum: [ "id", "name", "created_at" ]
-          default: "id"
+          default: "created_at"
       - name: order
         in: query
         description: The sort direction
@@ -164,14 +164,14 @@ lecturesById:
       content:
         application/json:
           schema:
-            $ref: './schemas.yml#/components/schemas/Lecture'
+            $ref: './schemas.yml#/components/schemas/LectureUpdateDto'
     responses:
       200:
         description: OK
         content:
           application/json:
             schema:
-              $ref: "./schemas.yml#/components/schemas/Lecture"
+              $ref: "./schemas.yml#/components/schemas/LectureDetailDto"
       401:
         description: Unauthorized
         content:
@@ -220,7 +220,7 @@ lecturesById:
         content:
           application/json:
             schema:
-              $ref: "./schemas.yml#/components/schemas/Lecture"
+              $ref: "./schemas.yml#/components/schemas/LectureDetailDto"
       401:
         description: Unauthorized
         content:
@@ -261,13 +261,17 @@ lecturesById:
         schema:
           type: integer
           format: int64
+      - name: hard_delete
+        in: query
+        description: Permanently delete the lecture including all assignments (requires admin privileges, otherwise 403)
+        required: false
+        example: false
+        schema:
+          type: boolean
+          default: false
     responses:
-      200:
-        description: OK
-        content:
-          application/json:
-            schema:
-              $ref: "./schemas.yml#/components/schemas/Lecture"
+      204:
+        description: No content
       400:
         description: Error
         content:
@@ -323,12 +327,20 @@ lectureUsers:
         content:
           application/json:
             schema:
-              instructors:
-                $ref: "./schemas.yml#/components/schemas/User"
-              tutors:
-                $ref: "./schemas.yml#/components/schemas/User"
-              students:
-                $ref: "./schemas.yml#/components/schemas/User"
+              type: object
+              properties:
+                instructors:
+                  type: array
+                  items:
+                    $ref: "./schemas.yml#/components/schemas/User"
+                tutors:
+                  type: array
+                  items:
+                    $ref: "./schemas.yml#/components/schemas/User"
+                students:
+                  type: array
+                  items:
+                    $ref: "./schemas.yml#/components/schemas/User"
       401:
         description: Unauthorized
         content:
@@ -371,14 +383,14 @@ assignments:
       content:
         application/json:
           schema:
-            $ref: './schemas.yml#/components/schemas/Assignment'
+            $ref: './schemas.yml#/components/schemas/AssignmentCreateDto'
     responses:
       201:
         description: OK
         content:
           application/json:
             schema:
-              $ref: "./schemas.yml#/components/schemas/Assignment"
+              $ref: "./schemas.yml#/components/schemas/AssignmentDetailInstructorDto"
       400:
         description: Error
         content:
@@ -399,6 +411,18 @@ assignments:
               $ref: "./schemas.yml#/components/schemas/ErrorMessage"
       404:
         description: Lecture id not found.
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      409:
+        description: Assignment name is already being used
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      422:
+        description: Cannot add object to database
         content:
           application/json:
             schema:
@@ -427,15 +451,28 @@ assignments:
         schema:
           type: integer
           format: int64
+      - name: include-submissions
+        in: query
+        description: Whether to include the submissions of the user in the response
+        required: false
+        example: true
+        schema:
+          type: boolean
+          default: true
     responses:
       200:
-        description: OK
+        description: >
+          OK. Instructors and tutors receive AssignmentListItemInstructorDto
+          items (including status, points and grading_method), students
+          receive AssignmentListItemBaseDto items.
         content:
           application/json:
             schema:
               type: "array"
               items:
-                $ref: "./schemas.yml#/components/schemas/Assignment"
+                oneOf:
+                  - $ref: "./schemas.yml#/components/schemas/AssignmentListItemInstructorDto"
+                  - $ref: "./schemas.yml#/components/schemas/AssignmentListItemBaseDto"
       401:
         description: Unauthorized
         content:
@@ -488,20 +525,28 @@ assignmentsById:
         schema:
           type: integer
           format: int64
+      - name: recalc-scores
+        in: query
+        description: Recalculate the scores of all submissions of the assignment
+        required: false
+        example: false
+        schema:
+          type: boolean
+          default: false
     requestBody:
       description: The new assignment data.
       required: true
       content:
         application/json:
           schema:
-            $ref: './schemas.yml#/components/schemas/Assignment'
+            $ref: './schemas.yml#/components/schemas/AssignmentUpdateDto'
     responses:
       200:
         description: OK
         content:
           application/json:
             schema:
-              $ref: "./schemas.yml#/components/schemas/Assignment"
+              $ref: "./schemas.yml#/components/schemas/AssignmentDetailInstructorDto"
       401:
         description: Unauthorized
         content:
@@ -516,6 +561,12 @@ assignmentsById:
               $ref: "./schemas.yml#/components/schemas/ErrorMessage"
       404:
         description: Lecture id or assignment id not found.
+        content:
+          application/json:
+            schema:
+              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
+      409:
+        description: Assignment name is already being used
         content:
           application/json:
             schema:
@@ -552,21 +603,18 @@ assignmentsById:
         schema:
           type: integer
           format: int64
-      - name: instuctor-version
-        in: query
-        description: Fetch the instructor version of the assignment
-        required: false
-        example: false
-        schema:
-          type: boolean
-          default: false
     responses:
       200:
-        description: OK
+        description: >
+          OK. Instructors and tutors receive AssignmentDetailInstructorDto
+          (including status and grading_method), students receive
+          AssignmentDetailStudentDto (including deadline).
         content:
           application/json:
             schema:
-              $ref: "./schemas.yml#/components/schemas/Assignment"
+              oneOf:
+                - $ref: "./schemas.yml#/components/schemas/AssignmentDetailInstructorDto"
+                - $ref: "./schemas.yml#/components/schemas/AssignmentDetailStudentDto"
       401:
         description: Unauthorized
         content:
@@ -595,7 +643,6 @@ assignmentsById:
     security:
       - hub_auth:
           - instructor
-          - tutor
     summary: Delete an existing assignment
     tags:
       - Assignments
@@ -616,6 +663,14 @@ assignmentsById:
         schema:
           type: integer
           format: int64
+      - name: hard_delete
+        in: query
+        description: Permanently delete the assignment (requires admin privileges, otherwise 403)
+        required: false
+        example: false
+        schema:
+          type: boolean
+          default: false
     responses:
       200:
         description: OK
@@ -633,165 +688,6 @@ assignmentsById:
               $ref: "./schemas.yml#/components/schemas/ErrorMessage"
       404:
         description: Lecture id or assignment id not found.
-        content:
-          application/json:
-            schema:
-              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
-      500:
-        description: Internal server error
-        content:
-          application/json:
-            schema:
-              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
-
-submissionsById:
-  get:
-    security:
-      - hub_auth:
-          - instructor
-          - tutor
-          - student
-    summary: Get the submission with specified id
-    tags:
-      - "Submissions"
-    parameters:
-      - name: lect_id
-        in: path
-        description: ID of the lecture
-        required: true
-        example: 1
-        schema:
-          type: integer
-          format: int64
-      - name: a_id
-        in: path
-        description: ID of the assignment in the lecture
-        required: true
-        example: 2
-        schema:
-          type: integer
-          format: int64
-      - name: s_id
-        in: path
-        description: ID of the submission
-        required: true
-        example: 4
-        schema:
-          type: integer
-          format: int64
-    responses:
-      200:
-        description: OK
-        content:
-          application/json:
-            schema:
-              $ref: "./schemas.yml#/components/schemas/Submission"
-      401:
-        description: Unauthorized
-        content:
-          application/json:
-            schema:
-              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
-      403:
-        description: Forbidden
-        content:
-          application/json:
-            schema:
-              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
-      404:
-        description: Lecture id or assignment id or submission id not found
-        content:
-          application/json:
-            schema:
-              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
-      500:
-        description: Internal server error
-        content:
-          application/json:
-            schema:
-              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
-  put:
-    security:
-      - hub_auth:
-          - instructor
-          - tutor
-    summary: Update the submission with specified id
-    tags:
-      - "Submissions"
-    requestBody:
-      description: Update the submission with specified id. Only 'auto_status', 'manual_status', 'feedback_status', 'edited', 'score_scaling', and 'username' can be set.
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              auto_status:
-                $ref: "./schemas.yml#/components/schemas/AutoStatus"
-              manual_status:
-                $ref: "./schemas.yml#/components/schemas/ManualStatus"
-              feedback_status:
-                $ref: "./schemas.yml#/components/schemas/FeedbackStatus"
-              edited:
-                type: boolean
-              score_scaling:
-                type: number
-                format: float
-                minimum: 0.0
-                maximum: 1.0
-            example:
-              auto_status: "automatically_graded"
-              manual_status: "being_edited"
-              score_scaling: 0.5
-              feedback_status: "not_generated"
-              edited: false
-              username: "adalovelace"
-    parameters:
-      - name: lect_id
-        in: path
-        description: ID of the lecture
-        required: true
-        example: 1
-        schema:
-          type: integer
-          format: int64
-      - name: a_id
-        in: path
-        description: ID of the assignment in the lecture
-        required: true
-        example: 2
-        schema:
-          type: integer
-          format: int64
-      - name: s_id
-        in: path
-        description: ID of the submission
-        required: true
-        example: 4
-        schema:
-          type: integer
-          format: int64
-    responses:
-      200:
-        description: OK
-        content:
-          application/json:
-            schema:
-              $ref: "./schemas.yml#/components/schemas/Submission"
-      401:
-        description: Unauthorized
-        content:
-          application/json:
-            schema:
-              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
-      403:
-        description: Forbidden
-        content:
-          application/json:
-            schema:
-              $ref: "./schemas.yml#/components/schemas/ErrorMessage"
-      404:
-        description: Lecture id or assignment id or submission id not found
         content:
           application/json:
             schema:
@@ -843,9 +739,7 @@ auto:
         content:
           application/json:
             schema:
-              type: "array"
-              items:
-                $ref: "./schemas.yml#/components/schemas/Submission"
+              $ref: "./schemas.yml#/components/schemas/Submission"
       401:
         description: Unauthorized
         content:
@@ -911,9 +805,7 @@ feedback:
         content:
           application/json:
             schema:
-              type: "array"
-              items:
-                $ref: "./schemas.yml#/components/schemas/Submission"
+              $ref: "./schemas.yml#/components/schemas/Submission"
       401:
         description: Unauthorized
         content:
