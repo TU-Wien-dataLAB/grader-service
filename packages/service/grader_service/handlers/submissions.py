@@ -912,8 +912,8 @@ class LtiSyncHandler(GraderBaseHandler):
                 err_msg = f"Could not sync grades: {e.reason}"
                 self.log.error(err_msg)
                 raise APIError(HTTPStatus.INTERNAL_SERVER_ERROR, message=err_msg)
-            except Exception as e:  # noqa: BLE001
-                self.log.error("Could not sync grades: %s", e)
+            except Exception:
+                self.log.exception("Could not sync grades")
                 raise HTTPError(500, reason="An unexpected error occurred.")
         else:
             raise HTTPError(403, reason="LTI plugin is not enabled by administrator.")

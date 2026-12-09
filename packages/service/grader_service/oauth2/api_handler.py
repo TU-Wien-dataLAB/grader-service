@@ -135,13 +135,8 @@ class APIHandler(BaseHandler):
                 status_message = reason
 
         if exception and isinstance(exception, SQLAlchemyError):
-            try:
-                exception_str = str(exception)
-                self.log.warning("Rolling back session due to database error %s", exception_str)
-            except Exception:  # noqa: BLE001
-                self.log.warning("Rolling back session due to database error %s", type(exception))
-            finally:
-                self.db.rollback()
+            self.log.warning("Rolling back session due to database error %s", exception)
+            self.db.rollback()
 
         self.set_header("Content-Type", "application/json")
         if isinstance(exception, web.HTTPError):
