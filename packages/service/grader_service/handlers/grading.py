@@ -61,7 +61,7 @@ class GradingAutoHandler(GraderBaseHandler):
         submission = self.session.get(Submission, sub_id)
 
         autograde_task.delay(lecture_id, assignment_id, sub_id)
-        self.set_status(HTTPStatus.ACCEPTED, reason="Autograding submission process started")
+        self.set_status(HTTPStatus.ACCEPTED)
 
         self.write_json(submission)
 
@@ -116,5 +116,5 @@ class GenerateFeedbackHandler(GraderBaseHandler):
         )
         generate_feedback_chain()
 
-        self.set_status(HTTPStatus.ACCEPTED, reason="Generating feedback process started")
+        self.set_status(HTTPStatus.ACCEPTED)
         self.write_json(submission)

@@ -7,9 +7,10 @@ import functools
 import os
 from collections.abc import Awaitable
 
+from grader_service.errors import APIError
 from grader_service.handlers.base_handler import GraderErrorMixin
 from jupyter_server.base.handlers import APIHandler
-from tornado.httpclient import HTTPError, HTTPResponse
+from tornado.httpclient import HTTPResponse
 from traitlets.config.configurable import SingletonConfigurable
 from traitlets.traitlets import Unicode
 
@@ -111,7 +112,7 @@ class ExtensionBaseHandler(GraderErrorMixin, APIHandler):
             return lecture
         except RequestServiceError as e:
             self.log.error(e)
-            raise HTTPError(e.code, message=e.message)
+            raise APIError(e.code, message=e.message)
 
     async def get_assignment(self, lecture_id: int, assignment_id: int) -> dict:
         try:
@@ -123,4 +124,4 @@ class ExtensionBaseHandler(GraderErrorMixin, APIHandler):
             return assignment
         except RequestServiceError as e:
             self.log.error(e)
-            raise HTTPError(e.code, message=e.message)
+            raise APIError(e.code, message=e.message)

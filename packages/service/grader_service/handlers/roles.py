@@ -2,8 +2,8 @@ from http import HTTPStatus
 
 from sqlalchemy.orm.exc import ObjectDeletedError
 from tornado.escape import json_decode
-from tornado.web import HTTPError
 
+from grader_service.errors import APIError
 from grader_service.handlers.base_handler import GraderBaseHandler, authorize
 from grader_service.handlers.handler_utils import parse_ids
 from grader_service.orm import User
@@ -29,7 +29,7 @@ class RoleUserHandler(GraderBaseHandler):
 
         db_user = self.session.query(User).filter_by(name=username).first()
         if db_user is None:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="User not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "User not found")
 
         roles = self.session.query(Role).filter(Role.user_id == db_user.id).all()
 
@@ -56,7 +56,7 @@ class RoleBaseHandler(GraderBaseHandler):
 
         lecture = self.get_lecture(lecture_id)
         if lecture is None:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Lecture not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "Lecture not found")
 
         roles = self.session.query(Role).filter(Role.lectid == lecture_id).all()
 
@@ -78,7 +78,7 @@ class RoleBaseHandler(GraderBaseHandler):
 
         :param lecture_id: id of the lecture
         :type lecture_id: int
-        :raises HTTPError: throws err if one user was not found
+        :raises APIError: throws err if one user was not found
         """
         lecture_id = parse_ids(lecture_id)
         self.validate_parameters()
@@ -86,16 +86,14 @@ class RoleBaseHandler(GraderBaseHandler):
 
         lecture = self.get_lecture(lecture_id)
         if lecture is None:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Lecture not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "Lecture not found")
 
         roles = []
         for user_req in body["users"]:
             user = self.session.query(User).filter(User.name == user_req["username"]).one_or_none()
             if user is None:
                 self.session.rollback()
-                raise HTTPError(
-                    HTTPStatus.NOT_FOUND, reason=f"User {user_req['username']} not found"
-                )
+                raise APIError(HTTPStatus.NOT_FOUND, f"User {user_req['username']} not found")
 
             role = (
                 self.session.query(Role)
@@ -128,7 +126,7 @@ class RoleBaseHandler(GraderBaseHandler):
 
         :param lecture_id: id of the lecture
         :type lecture_id: int
-        :raises HTTPError:
+        :raises APIError:
             - 400 BAD_REQUEST:
                 If the "usernames" parameter is missing or empty.
             - 403 FORBIDDEN:
@@ -150,17 +148,17 @@ class RoleBaseHandler(GraderBaseHandler):
         try:
             lecture = self.get_lecture(lecture_id)
             if lecture is None:
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason="Lecture not found")
+                raise APIError(HTTPStatus.NOT_FOUND, "Lecture not found")
 
             if len(raw_usernames.strip()) == 0:
-                raise HTTPError(HTTPStatus.BAD_REQUEST, reason="usernames cannot be empty")
+                raise APIError(HTTPStatus.BAD_REQUEST, "usernames cannot be empty")
             usernames = raw_usernames.split(",")
 
             roles_to_delete = []
             for username in usernames:
                 user = self.session.query(User).filter(User.name == username).one_or_none()
                 if user is None:
-                    raise HTTPError(HTTPStatus.NOT_FOUND, reason=f"User {username} was not found")
+                    raise APIError(HTTPStatus.NOT_FOUND, f"User {username} was not found")
 
                 role = (
                     self.session.query(Role)
@@ -169,9 +167,7 @@ class RoleBaseHandler(GraderBaseHandler):
                     .one_or_none()
                 )
                 if role is None:
-                    raise HTTPError(
-                        HTTPStatus.NOT_FOUND, reason=f"Role for user {username} was not found"
-                    )
+                    raise APIError(HTTPStatus.NOT_FOUND, f"Role for user {username} was not found")
                 roles_to_delete.append(role)
 
             for role in roles_to_delete:
@@ -180,7 +176,7 @@ class RoleBaseHandler(GraderBaseHandler):
             self.write("OK")
         except ObjectDeletedError:
             self.session.rollback()
-            raise HTTPError(HTTPStatus.CONFLICT, reason="Role was modified or deleted concurrently")
+            raise APIError(HTTPStatus.CONFLICT, "Role was modified or deleted concurrently")
         except Exception:
             self.session.rollback()
             raise

@@ -5,6 +5,7 @@ from tornado.web import HTTPError
 
 from grader_service.autograding.celery.app import CeleryApp
 from grader_service.autograding.local_feedback import LocalFeedbackExecutor
+from grader_service.errors import APIError
 from grader_service.orm.submission import FeedbackStatus, Submission
 
 # Note: The celery instance is lazy so we can still add configuration later
@@ -94,7 +95,7 @@ def lti_sync_task(
     lti_plugin = self.celery.plugin_manager.get("lti")
     if lti_plugin is None:
         if not feedback_sync:
-            raise HTTPError(403, reason="LTI plugin is not available.")
+            raise APIError(403, message="LTI plugin is not available.")
         return None
     # check if the lti plugin is enabled
     if lti_plugin.check_if_lti_enabled(
@@ -108,12 +109,12 @@ def lti_sync_task(
             raise
         except Exception:
             self.log.exception("Could not sync grades")
-            raise HTTPError(500, reason="An unexpected error occurred when syncing grades.")
+            raise APIError(500, message="An unexpected error occurred when syncing grades.")
     else:
         # if the synchronisation task is automatic only log event
         if feedback_sync:
             self.log.info("Skipping LTI grade synchronisation, because it is not enabled")
         else:
             # else tell the user that the plugin is disabled
-            raise HTTPError(403, reason="LTI plugin is not enabled by administrator.")
+            raise APIError(403, message="LTI plugin is not enabled by administrator.")
     return None

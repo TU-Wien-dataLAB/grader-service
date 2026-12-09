@@ -9,7 +9,7 @@ from urllib.parse import unquote
 from oauthlib.common import generate_token
 from tornado.httputil import url_concat
 from tornado.log import app_log
-from tornado.web import HTTPError, MissingArgumentError, RequestHandler
+from tornado.web import MissingArgumentError, RequestHandler
 
 from grader_service.errors import APIError
 from grader_service.handlers.base_handler import BaseHandler
@@ -353,8 +353,8 @@ class LTI13CallbackHandler(BaseHandler):
         return
 
     async def get(self):
-        """Overrides the upstream get handler and always raise HTTPError 405."""
-        raise HTTPError(405, "GET method is not allowed for launch requests")
+        """Overrides the upstream get handler and always raise APIError 405."""
+        raise APIError(405, "GET method is not allowed for launch requests")
 
     async def post(self):
         """
@@ -373,7 +373,7 @@ class LTI13CallbackHandler(BaseHandler):
             raise APIError(400, message=str(e))
         self.log.debug(f"user logged in: {user}")
         if user is None:
-            raise HTTPError(403, reason="User missing or null")
+            raise APIError(403, message="User missing or null")
         await self.redirect_to_next_url(user)
 
     async def redirect_to_next_url(self, user):
@@ -430,11 +430,11 @@ class LTI13CallbackHandler(BaseHandler):
         """
         cookie_state = self._get_state_cookie()
         if not cookie_state:
-            raise HTTPError(400, reason="OAuth state missing from cookies")
+            raise APIError(400, message="OAuth state missing from cookies")
         url_state = self._get_state_from_url()
         if cookie_state != url_state:
             self.log.warning(f"OAuth state mismatch: {cookie_state} != {url_state}")
-            raise HTTPError(400, reason="OAuth state mismatch")
+            raise APIError(400, message="OAuth state mismatch")
 
     def check_nonce(self, id_token: dict[str, Any]) -> None:
         """Check if received nonce corresponds to hash of nonce state cookie"""
@@ -442,13 +442,13 @@ class LTI13CallbackHandler(BaseHandler):
 
         nonce_state = self._get_nonce_state_cookie()
         if not nonce_state:
-            raise HTTPError(400, reason="Missing nonce state cookie")
+            raise APIError(400, message="Missing nonce state cookie")
 
         nonce = get_nonce(nonce_state)
 
         if nonce != received_nonce:
             self.log.warning("OAuth nonce mismatch: %s != %s", nonce, received_nonce)
-            raise HTTPError(400, reason="OAuth nonce mismatch")
+            raise APIError(400, message="OAuth nonce mismatch")
 
     def get_next_url(self, user=None):
         """Get the redirect target from the state field"""
@@ -462,12 +462,12 @@ class LTI13CallbackHandler(BaseHandler):
     def _get_state_from_url(self):
         """Get OAuth state from URL parameters
 
-        Raises HTTPError(400) if `state` argument is missing from request.
+        Raises APIError(400) if `state` argument is missing from request.
         """
         try:
             return self.get_argument("state")
         except MissingArgumentError:
-            raise HTTPError(400, reason="OAuth state missing from URL")
+            raise APIError(400, message="OAuth state missing from URL")
 
     def _get_nonce_state_cookie(self):
         """Get OAuth nonce state from cookies

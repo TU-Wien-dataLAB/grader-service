@@ -18,7 +18,6 @@ from cryptography.hazmat.primitives import serialization
 from jwt.algorithms import RSAAlgorithm
 from tornado.escape import json_decode, url_escape
 from tornado.httpclient import AsyncHTTPClient, HTTPClientError, HTTPRequest
-from tornado.web import HTTPError
 from traitlets import Bool, Callable, Union
 from traitlets import Dict as TDict
 from traitlets import List as TList
@@ -334,10 +333,10 @@ class LTISyncGrades(GraderPlugin):
         """
         self.log.info("LTI: start grade sync")
         if len(submissions) == 0:
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason="No submissions to sync")
+            raise APIError(HTTPStatus.BAD_REQUEST, "No submissions to sync")
 
         if not self.platforms:
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason="No LTI systems configured")
+            raise APIError(HTTPStatus.BAD_REQUEST, "No LTI systems configured")
 
         # Determine which platforms to sync to
         selected_names = self.select_systems_for_sync(
@@ -410,9 +409,8 @@ class LTISyncGrades(GraderPlugin):
             )
         except HTTPClientError as exc:
             self.log.error(exc.response)
-            raise HTTPError(
-                exc.code,
-                reason=f"Unable to get users from '{platform.name}': {exc.response.reason}",
+            raise APIError(
+                exc.code, f"Unable to get users from '{platform.name}': {exc.response.reason}"
             )
         members = json_decode(response.body)["members"]
 
@@ -446,9 +444,8 @@ class LTISyncGrades(GraderPlugin):
             )
         except HTTPClientError as exc:
             self.log.error(exc.response)
-            raise HTTPError(
-                exc.code,
-                reason=f"Unable to get lineitems from '{platform.name}': {exc.response.reason}",
+            raise APIError(
+                exc.code, f"Unable to get lineitems from '{platform.name}': {exc.response.reason}"
             )
         lineitems = json_decode(response.body)
         self.log.debug(f"LTI [{platform.name}] lineitems: {lineitems}")
@@ -515,9 +512,8 @@ class LTISyncGrades(GraderPlugin):
             )
         except HTTPClientError as exc:
             self.log.error(exc.response)
-            raise HTTPError(
-                exc.code,
-                reason=f"Unable to create lineitem in '{platform.name}': {exc.response.reason}",
+            raise APIError(
+                exc.code, f"Unable to create lineitem in '{platform.name}': {exc.response.reason}"
             )
         # LMS implementations vary: response may be a list or a dict
         try:
@@ -530,7 +526,7 @@ class LTISyncGrades(GraderPlugin):
         if isinstance(lineitem_response, dict):
             return lineitem_response
         self.log.error(f"LTI [{platform.name}]: lineitem response is neither dict nor list")
-        raise HTTPError(
+        raise APIError(
             HTTPStatus.UNPROCESSABLE_ENTITY, "lineitem response does not match dict or list"
         )
 
@@ -560,12 +556,12 @@ class LTISyncGrades(GraderPlugin):
         (``sha256(name)[:16]``).
         """
         if not platform.client_id:
-            raise HTTPError(
-                HTTPStatus.NOT_FOUND, reason=f"client_id not set for platform '{platform.name}'"
+            raise APIError(
+                HTTPStatus.NOT_FOUND, f"client_id not set for platform '{platform.name}'"
             )
         if not platform.token_url:
-            raise HTTPError(
-                HTTPStatus.NOT_FOUND, reason=f"token_url not set for platform '{platform.name}'"
+            raise APIError(
+                HTTPStatus.NOT_FOUND, f"token_url not set for platform '{platform.name}'"
             )
 
         try:
@@ -612,15 +608,14 @@ class LTISyncGrades(GraderPlugin):
                     body=data,
                     headers={
                         "Content-Type": "application/x-www-form-urlencoded",
-                        "Content-Length": len(data),
+                        "Content-Length": str(len(data)),
                     },
                 )
             )
         except HTTPClientError as exc:
             self.log.error(exc.response)
-            raise HTTPError(
-                exc.code,
-                reason=f"Unable to request token from '{platform.name}': {exc.response.reason}",
+            raise APIError(
+                exc.code, f"Unable to request token from '{platform.name}': {exc.response.reason}"
             )
         return json_decode(response.body)["access_token"]
 

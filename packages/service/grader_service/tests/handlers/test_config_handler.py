@@ -9,7 +9,7 @@ import pathlib
 from http import HTTPStatus
 
 import pytest
-from tornado.httpclient import HTTPError
+from tornado.httpclient import HTTPClientError
 from traitlets.config import Config
 from traitlets.config.loader import PyFileConfigLoader
 
@@ -122,7 +122,7 @@ class TestConfigHandler:
         url = service_base_url + "config"
 
         # Try without token - should fail
-        with pytest.raises(HTTPError):
+        with pytest.raises(HTTPClientError):
             await http_server_client.fetch(url, method="GET")
 
     async def test_get_config_response_structure(

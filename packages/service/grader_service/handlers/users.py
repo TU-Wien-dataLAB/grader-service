@@ -2,9 +2,9 @@ from http import HTTPStatus
 
 from sqlalchemy.orm.exc import ObjectDeletedError
 from tornado.escape import json_decode
-from tornado.web import HTTPError
 
 from grader_service.api.models.user import User as UserModel
+from grader_service.errors import APIError
 from grader_service.handlers.base_handler import GraderBaseHandler, authorize
 from grader_service.orm import User
 from grader_service.orm.takepart import Scope
@@ -42,13 +42,13 @@ class UserObjectBaseHandler(GraderBaseHandler):
 
         :param user_id: the ID of the user.
         :type user_id: int
-        :raises HTTPError: throws err if user was not found
+        :raises APIError: throws err if user was not found
         """
         self.validate_parameters("lecture_id")
 
         user = self.session.query(User).filter_by(id=user_id).first()
         if user is None:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="User not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "User not found")
 
         self.set_status(HTTPStatus.OK)
         self.write_json(user)
@@ -60,7 +60,7 @@ class UserObjectBaseHandler(GraderBaseHandler):
 
         :param user_id: the ID of the user.
         :type user_id: int
-        :raises HTTPError: throws err if user was not found
+        :raises APIError: throws err if user was not found
         """
         self.validate_parameters()
         body = json_decode(self.request.body)
@@ -68,7 +68,7 @@ class UserObjectBaseHandler(GraderBaseHandler):
 
         user = self.session.query(User).filter_by(id=user_id).first()
         if user is None:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="User not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "User not found")
 
         user.display_name = user_model.display_name
         self.session.add(user)
@@ -85,14 +85,14 @@ class UserObjectBaseHandler(GraderBaseHandler):
 
         :param user_id: the ID of the user.
         :type user_id: int
-        :raises HTTPError: throws err if user was not found
+        :raises APIError: throws err if user was not found
         """
         self.validate_parameters()
 
         try:
             user = self.session.query(User).filter_by(id=user_id).first()
             if user is None:
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason="User was not found")
+                raise APIError(HTTPStatus.NOT_FOUND, "User was not found")
 
             submissions = user.submissions
 
@@ -102,5 +102,5 @@ class UserObjectBaseHandler(GraderBaseHandler):
             self.session.delete(user)
             self.session.commit()
         except ObjectDeletedError:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="User was not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "User was not found")
         self.write("OK")
