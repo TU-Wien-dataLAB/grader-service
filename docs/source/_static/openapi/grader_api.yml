@@ -4,7 +4,7 @@ info:
   description: The REST API for the grader service
   license:
     name: BSD-3-Clause
-  version: '0.12.0'
+  version: '0.13.0'
 servers:
   - url: /api
     description: relative path to mock
@@ -47,6 +47,9 @@ paths:
 
   /lectures/{lect_id}/assignments/{a_id}/submissions:
     $ref: './paths_grader.yml#/submissions'
+
+  /lectures/{lect_id}/assignments/{a_id}/submissions/export:
+    $ref: './paths_grader.yml#/submissionsExport'
 
   /lectures/{lect_id}/assignments/{a_id}/submissions/{s_id}:
     $ref: './paths_grader.yml#/submissionsById'
