@@ -1,10 +1,53 @@
-from sqlalchemy import ColumnElement, func, select
-from sqlalchemy.orm import Session
+import math
 
+from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy.orm import Session, joinedload
+
+from grader_service.api.models import UserSubmissionsListDto
 from grader_service.errors import InvalidInputError, NotFoundError
 from grader_service.orm import Submission, Assignment, User
 from grader_service.orm.base import DeleteState
+from grader_service.orm.submission import AutoStatus, FeedbackStatus, ManualStatus
 from grader_service.services.base_service import BaseService
+from grader_service.services.mappers.submissions_mapper import to_user_submissions_dto
+
+# Feedback statuses accepted by the feedback-status filter; "generating" is
+# excluded on purpose since it is a transient state
+FEEDBACK_STATUS_FILTER_VALUES = {
+    "not_generated": FeedbackStatus.NOT_GENERATED,
+    "generated": FeedbackStatus.GENERATED,
+    "generation_failed": FeedbackStatus.GENERATION_FAILED,
+    "feedback_outdated": FeedbackStatus.FEEDBACK_OUTDATED,
+}
+
+# Combined grading statuses accepted by the grading-status filter
+GRADING_STATUS_FILTER_VALUES = {"failed", "graded", "not_graded"}
+
+DEFAULT_PER_PAGE = 25
+MAX_PER_PAGE = 100
+
+
+def _grading_status_condition(grading_status: str) -> ColumnElement[bool]:
+    """Returns the submission condition for a combined grading status value.
+
+    failed: the automatic grading failed;
+    graded: the submission was graded automatically or manually;
+    not_graded: the submission was graded neither automatically nor manually.
+
+    :param grading_status: one of GRADING_STATUS_FILTER_VALUES
+    :return: the condition a submission must satisfy
+    """
+    if grading_status == "failed":
+        return Submission.auto_status == AutoStatus.GRADING_FAILED
+    if grading_status == "graded":
+        return or_(
+            Submission.auto_status == AutoStatus.AUTOMATICALLY_GRADED,
+            Submission.manual_status == ManualStatus.MANUALLY_GRADED,
+        )
+    return and_(
+        Submission.auto_status == AutoStatus.NOT_GRADED,
+        Submission.manual_status == ManualStatus.NOT_GRADED,
+    )
 
 
 class SubmissionsService(BaseService):
@@ -90,6 +133,169 @@ class SubmissionsService(BaseService):
             stmt = stmt.where(Submission.deleted == DeleteState.active)
 
         return list(session.scalars(stmt))
+
+    def get_submissions_of_assignment(
+        self,
+        session: Session,
+        assignment_id: int,
+        *,
+        lecture_id: int,
+        can_view_deleted_submissions: bool,
+        feedback_statuses: list[str] | None = None,
+        grading_statuses: list[str] | None = None,
+        page: int = 1,
+        per_page: int = DEFAULT_PER_PAGE,
+    ) -> UserSubmissionsListDto:
+        """Returns the submissions of an assignment, grouped by user and paginated by users.
+
+        Every user group contains all submissions of the user for the assignment.
+        Users whose submissions are all filtered out are not part of the result
+        and are not counted in the pagination metadata.
+
+        :param session: the database session
+        :param assignment_id: id of the assignment
+        :param lecture_id: id of the lecture the assignment has to belong to
+        :param can_view_deleted_submissions: if False, soft-deleted submissions are excluded
+        :param feedback_statuses: feedback statuses to filter by (e.g. ["generated",
+            "feedback_outdated"]); None or empty for no filter
+        :param grading_statuses: combined grading statuses to filter by (e.g.
+            ["failed", "graded"]); None or empty for no filter
+        :param page: the page number (1-based)
+        :param per_page: the number of users per page
+        :return: the user submissions list dto, users ordered by display name
+            (case-insensitive, ascending), submissions ordered by date (newest first)
+        :raises InvalidInputError: if a filter value is not allowed
+        :raises NotFoundError: if the assignment does not exist or does not belong to the lecture
+        """
+
+        # visibility conditions shared by every request for this assignment
+        visibility_conditions: list[ColumnElement] = [Submission.assignid == assignment_id]
+        if not can_view_deleted_submissions:
+            visibility_conditions.append(Submission.deleted == DeleteState.active)
+
+        conditions = list(visibility_conditions)
+        if feedback_statuses:
+            invalid = set(feedback_statuses) - FEEDBACK_STATUS_FILTER_VALUES.keys()
+            if invalid:
+                raise InvalidInputError(
+                    f"Invalid feedback status filter value(s): {', '.join(sorted(invalid))}. "
+                    f"Allowed values are: {', '.join(sorted(FEEDBACK_STATUS_FILTER_VALUES))}"
+                )
+            conditions.append(
+                Submission.feedback_status.in_(
+                    [FEEDBACK_STATUS_FILTER_VALUES[s] for s in feedback_statuses]
+                )
+            )
+        if grading_statuses:
+            invalid = set(grading_statuses) - GRADING_STATUS_FILTER_VALUES
+            if invalid:
+                raise InvalidInputError(
+                    f"Invalid grading status filter value(s): {', '.join(sorted(invalid))}. "
+                    f"Allowed values are: {', '.join(sorted(GRADING_STATUS_FILTER_VALUES))}"
+                )
+            conditions.append(or_(*[_grading_status_condition(g) for g in grading_statuses]))
+
+        self.get_assignment(session, lecture_id, assignment_id)
+
+        # total_items_unfiltered counts users under visibility conditions only,
+        # so the pagination metadata is consistent with the page contents
+        total_items_unfiltered = self._count_users(session, visibility_conditions)
+        total_items = self._count_users(session, conditions)
+
+        users = session.scalars(
+            select(User)
+            .join(Submission, Submission.user_id == User.id)
+            .where(*conditions)
+            .group_by(User.id)
+            .order_by(func.lower(User.display_name).asc(), User.id.asc())
+            .offset((page - 1) * per_page)
+            .limit(per_page)
+        ).all()
+
+        user_submissions = [
+            to_user_submissions_dto(user, self._get_user_submissions(session, user.id, conditions))
+            for user in users
+        ]
+
+        total_pages = math.ceil(total_items / per_page) if total_items > 0 else 0
+        return UserSubmissionsListDto(
+            users=user_submissions,
+            page=page,
+            per_page=per_page,
+            total_items=total_items,
+            total_pages=total_pages,
+            total_items_unfiltered=total_items_unfiltered,
+        )
+
+    def get_submissions_for_export(
+        self,
+        session: Session,
+        assignment_id: int,
+        *,
+        lecture_id: int,
+        submissions_filter: str,
+        can_view_deleted_submissions: bool,
+    ) -> list[Submission]:
+        """Returns the submissions of an assignment for export.
+
+        :param session: the database session
+        :param assignment_id: id of the assignment
+        :param lecture_id: id of the lecture the assignment has to belong to
+        :param submissions_filter: "none", "latest" or "best"
+        :param can_view_deleted_submissions: if False, soft-deleted submissions are excluded
+        :return: the submissions ordered by id
+        :raises InvalidInputError: if submissions_filter is not "none", "latest" or "best"
+        :raises NotFoundError: if the assignment does not exist or does not belong to the lecture
+        """
+
+        self.get_assignment(session, lecture_id, assignment_id)
+
+        if submissions_filter == "latest":
+            return self.get_latest_submissions(
+                session, assignment_id, can_view_deleted_submissions=can_view_deleted_submissions
+            )
+        if submissions_filter == "best":
+            return self.get_best_submissions(
+                session, assignment_id, can_view_deleted_submissions=can_view_deleted_submissions
+            )
+        return self.get_all_submissions(
+            session, assignment_id, can_view_deleted_submissions=can_view_deleted_submissions
+        )
+
+    @staticmethod
+    def _get_user_submissions(
+        session: Session, user_id: int, conditions: list[ColumnElement]
+    ) -> list[Submission]:
+        """Returns the submissions of a user that match the conditions.
+
+        :param session: the database session
+        :param user_id: id of the user
+        :param conditions: the submission conditions to match
+        :return: the submissions of the user ordered by date (newest first)
+        """
+        stmt = (
+            select(Submission)
+            .options(joinedload(Submission.user))
+            .where(Submission.user_id == user_id, *conditions)
+            .order_by(Submission.date.desc(), Submission.id.desc())
+        )
+        return list(session.scalars(stmt))
+
+    @staticmethod
+    def _count_users(session: Session, conditions: list[ColumnElement]) -> int:
+        """Counts the users that have at least one submission matching the conditions.
+
+        :param session: the database session
+        :param conditions: the submission conditions to match
+        :return: the number of distinct users
+        """
+        stmt = (
+            select(func.count(func.distinct(User.id)))
+            .select_from(User)
+            .join(Submission, Submission.user_id == User.id)
+            .where(*conditions)
+        )
+        return session.execute(stmt).scalar_one()
 
     def get_latest_submissions(
         self,

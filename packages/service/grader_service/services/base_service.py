@@ -61,6 +61,23 @@ class BaseService:
             raise NotFoundError("Lecture not found")
         return lecture
 
+    @staticmethod
+    def get_assignment(session: Session, lecture_id: int, assignment_id: int) -> Assignment:
+        """Returns the assignment if it belongs to the lecture.
+
+        :param session: the database session
+        :param lecture_id: id of the lecture
+        :param assignment_id: id of the assignment
+        :return: the assignment
+        :raises NotFoundError: if the assignment does not exist or does not belong to the lecture
+        """
+        assignment = session.get(Assignment, assignment_id)
+        if assignment is None or assignment.lectid != lecture_id:
+            raise NotFoundError(
+                f"Assignment {assignment_id} does not exist for lecture {lecture_id}"
+            )
+        return assignment
+
     def validate_assignments_for_soft_delete(
         self, session: Session, assignments: list[Assignment]
     ) -> None:

@@ -465,7 +465,7 @@ components:
           type: integer
           format: int64
           description: Number of users per page
-          example: 20
+          example: 25
         total_items:
           type: integer
           format: int64
