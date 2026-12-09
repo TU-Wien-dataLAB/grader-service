@@ -435,17 +435,52 @@ components:
         period: "P1W1D"
         scaling: 0.5
     UserSubmissions:
-      type: array
-      items:
-        type: object
-        required: ["user", "submissions"]
-        properties:
-          user:
-            $ref: "#/components/schemas/User"
-          submissions:
-            type: array
-            items:
-              $ref: "#/components/schemas/SubmissionListItemInstructorDto"
+      type: object
+      description: A user and all their submissions for the assignment.
+      required: ["user", "submissions"]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        submissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubmissionListItemInstructorDto"
+    UserSubmissionsListDto:
+      type: object
+      required: [ "users", "page", "per_page", "total_items", "total_pages" ]
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserSubmissions"
+          description: Users with all their submissions for the assignment,
+            ordered by display name. Users whose submissions are all filtered
+            out are not included.
+        page:
+          type: integer
+          format: int64
+          description: Current page number (1-based)
+          example: 1
+        per_page:
+          type: integer
+          format: int64
+          description: Number of users per page
+          example: 20
+        total_items:
+          type: integer
+          format: int64
+          description: Total number of users matching the filters
+          example: 42
+        total_pages:
+          type: integer
+          format: int64
+          description: Total number of pages
+          example: 3
+        total_items_unfiltered:
+          type: integer
+          format: int64
+          description: Total number of users (unfiltered results)
+          example: 50
     RemoteFileStatus:
       type: string
       enum: ["up_to_date", "divergent", "update_needed", "unsaved_changes", "no_backup"]
@@ -458,6 +493,13 @@ components:
     FeedbackStatus:
       type: string
       enum: [ "not_generated", "generating", "generated", "generation_failed", "feedback_outdated" ]
+    GradingStatusFilter:
+      type: string
+      description: >-
+        Combined grading status of a submission. failed = automatic grading failed;
+        graded = automatically or manually graded; not_graded = not graded
+        automatically nor manually.
+      enum: [ "failed", "graded", "not_graded" ]
     AssignmentStatus:
       type: string
       enum: [ "created", "saved", "released", "complete" ]

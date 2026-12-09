@@ -14,6 +14,7 @@ from grader_service.api.models.auto_status import AutoStatus
 from grader_service.api.models.error_message import ErrorMessage
 from grader_service.api.models.feedback_status import FeedbackStatus
 from grader_service.api.models.grading_method import GradingMethod
+from grader_service.api.models.grading_status_filter import GradingStatusFilter
 from grader_service.api.models.lecture_create_dto import LectureCreateDto
 from grader_service.api.models.lecture_detail_dto import LectureDetailDto
 from grader_service.api.models.lecture_list_dto import LectureListDto
@@ -28,4 +29,5 @@ from grader_service.api.models.submission_list_item_instructor_dto import Submis
 from grader_service.api.models.submission_list_item_student_dto import SubmissionListItemStudentDto
 from grader_service.api.models.submission_period import SubmissionPeriod
 from grader_service.api.models.user import User
-from grader_service.api.models.user_submissions_inner import UserSubmissionsInner
+from grader_service.api.models.user_submissions import UserSubmissions
+from grader_service.api.models.user_submissions_list_dto import UserSubmissionsListDto
