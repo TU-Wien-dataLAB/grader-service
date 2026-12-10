@@ -49,6 +49,10 @@ import {
   TooltipTrigger
 } from '../../shadcn-components/ui/tooltip';
 import { ReleaseDialog } from '../../components/grader-service/assignments/release-dialog/release-dialog';
+import {
+  lectureBasePath,
+  openInFileBrowser
+} from '../../../services/local-file.service';
 
 export interface IAssignmentChecked {
   assignment: AssignmentDetail;
@@ -363,6 +367,10 @@ export const Lecture = () => {
       checkGroupSymbol(groupKey)
     );
 
+  useEffect(() => {
+    openInFileBrowser(`${lectureBasePath}${lecture.code}`);
+  }, []);
+
   const { status } = useMutationStatus();
 
   useEffect(() => {
@@ -424,7 +432,11 @@ export const Lecture = () => {
         )}
         {status.status === 'error' && <ErrorBanner message={status.message} />}
         {assignments.length > 0 && (
-          <div className={'flex justify-between items-center self-stretch'}>
+          <div
+            className={
+              'flex flex-col justify-between gap-2 items-center self-stretch @lg:flex-row @xl:gap-0'
+            }
+          >
             <SearchField
               placeholder={'Search for assignment'}
               recentSearchesKey={'assignment-search-history'}

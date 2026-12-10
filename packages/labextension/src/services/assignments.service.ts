@@ -31,6 +31,7 @@ export function getAllAssignments(
 export function getAssignment(
   lectureId: number,
   assignmentId: number,
+  instructor: boolean = false,
   reload = false
 ): Promise<Assignment> {
   return request<Assignment>(
@@ -81,11 +82,11 @@ export function getAssignmentProperties(
 
 export function generateAssignment(
   lectureId: number,
-  assignment: Assignment
+  assignmentId: number
 ): Promise<any> {
   return request<any>(
     HTTPMethod.PUT,
-    `${baseUrl(lectureId)}/${assignment.id}/generate`,
+    `${baseUrl(lectureId)}/${assignmentId}/generate`,
     null
   );
 }
