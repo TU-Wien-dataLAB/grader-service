@@ -29,7 +29,7 @@ function AccordionTrigger({
   ...props
 }: AccordionPrimitive.Trigger.Props) {
   return (
-    <AccordionPrimitive.Header className="flex items-center justify-between bg-[#F5F5F5] text-primary gap-2 px-4">
+    <AccordionPrimitive.Header className="flex items-center justify-between bg-[#F5F5F5] dark:bg-[#212121] text-primary gap-2 px-4">
       <ChevronDownIcon
         data-slot="accordion-trigger-icon"
         className="pointer-events-none size-4 text-primary shrink-0 group-aria-expanded/accordion-trigger:hidden"

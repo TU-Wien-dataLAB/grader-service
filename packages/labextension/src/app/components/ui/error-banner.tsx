@@ -8,10 +8,10 @@ interface IErrorBannerProps {
 export const ErrorBanner = (props: IErrorBannerProps) => {
   return (
     <div
-      className="bg-[#FCE8EA] w-full flex flex-row border rounded-xs border-[#DC182C] p-4 gap-2"
+      className="bg-[#FCE8EA] dark:bg-[#340000] w-full flex flex-row border rounded-xs border-[#DC182C] dark:border-[#E72639] p-4 gap-2"
       role="alert"
     >
-      <OctagonAlert className={'text-[#DC182C] size-6'} />
+      <OctagonAlert className={'text-[#DC182C] dark:text-[#E72639] size-6'} />
       <div>
         <p className="font-medium">Error</p>
         <p className={'text-secondary-background'}>

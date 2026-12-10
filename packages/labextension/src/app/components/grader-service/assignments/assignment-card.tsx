@@ -57,7 +57,7 @@ export const AssignmentCard = (props: IAssignment) => {
       ref={node => {
         dragPreview(node);
       }}
-      className={`bg-[#EBEBEB] h-80 border-2 cursor-grabbing border-muted-foreground border-dashed`}
+      className={`bg-[#EBEBEB] dark:bg-[#2B2B2B] h-80 border-2 cursor-grabbing border-muted-foreground border-dashed`}
     ></div>
   ) : (
     <div
@@ -73,7 +73,7 @@ export const AssignmentCard = (props: IAssignment) => {
       >
         <CardHeader
           className={`p-4 flex gap-4 items-center ${
-            props.checked && 'bg-[#E0E7EB]'
+            props.checked && 'bg-[#E0E7EB] dark:bg-[#2A3338]'
           } ${props.assignment.status === 'complete' ? 'text-border' : ''}`}
         >
           <Checkbox
@@ -90,7 +90,7 @@ export const AssignmentCard = (props: IAssignment) => {
         </CardHeader>
         <CardContent
           className={`flex flex-col gap-4 p-4 pt-0 ${
-            props.checked && 'bg-[#E0E7EB]'
+            props.checked && 'bg-[#E0E7EB] dark:bg-[#2A3338]'
           }`}
         >
           <div className={'flex items-start gap-4'}>

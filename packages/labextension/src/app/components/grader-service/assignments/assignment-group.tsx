@@ -128,13 +128,13 @@ export const AssignmentGroup = (props: IAssignmentGroup) => {
             <div
               className={`flex p-10 self-stretch ${
                 determineIfAssignmentBelongsToGroup(item.group)
-                  ? 'bg-[#E0E7EB]'
+                  ? 'bg-[#E0E7EB] dark:bg-[#171717]'
                   : 'bg-card'
               } py-10 px-14 gap-1.5 border border-dashed border-primary justify-center items-center`}
             >
               <div className={'self-center justify-items-center'}>
                 <ArrowRightFromLine className={'text-primary'} />
-                <p className={'text-black'}>Drag assignment here</p>
+                <p className={'text-foreground'}>Drag assignment here</p>
               </div>
             </div>
           )}

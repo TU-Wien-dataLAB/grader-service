@@ -216,7 +216,7 @@ export const SaveFilesDialog = (props: ISaveFilesDialogProps) => {
                           <AccordionTrigger>
                             Unselected notebooks & files
                           </AccordionTrigger>
-                          <AccordionContent className="flex max-h-100 overflow-y-scroll p-4 flex-col items-start self-stretch border-primary border-l-2 bg-[#F5F5F5] gap-1">
+                          <AccordionContent className="flex max-h-100 overflow-y-scroll p-4 flex-col items-start self-stretch border-primary border-l-2 bg-[#F5F5F5] dark:bg-[#212121] gap-1">
                             {unselectedFileTrees.map(file =>
                               renderRow(file, 0)
                             )}
@@ -246,6 +246,7 @@ export const SaveFilesDialog = (props: ISaveFilesDialogProps) => {
                     value={field.state?.value}
                     required
                     onChange={e => field.handleChange(e.target.value)}
+                    className="dark:bg-[#171717]"
                   />
                   {!field.state.meta.isValid && (
                     <em role={'alertdialog'} className={'text-red-700'}>

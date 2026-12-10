@@ -20,8 +20,7 @@ export const EmptyDirIcon = () => {
         height="91.2176"
         rx="6"
         transform="rotate(98.7786 118.078 24.0622)"
-        fill="white"
-        stroke="#CDCDCD"
+        className="fill-white stroke-[#CDCDCD] dark:fill-black dark:stroke-[#4A4A4A]"
         stroke-width="2"
         stroke-dasharray="4 4"
       />
@@ -32,15 +31,13 @@ export const EmptyDirIcon = () => {
         height="91.2176"
         rx="6"
         transform="rotate(78.8986 108.248 10.3145)"
-        fill="white"
-        stroke="#CDCDCD"
+        className="fill-white stroke-[#CDCDCD] dark:fill-black dark:stroke-[#4A4A4A]"
         stroke-width="2"
         stroke-dasharray="4 4"
       />
       <path
         d="M17.7734 34.5703H39.3115C40.3821 34.5703 41.4763 35.111 42.1973 36.042V36.043L50.5361 46.8281L51.0293 46.4453L50.874 47.1074L50.8809 47.1104L51.3213 46.5742V47.2129H104.763C106.503 47.213 108.101 48.6043 108.372 50.3359L108.395 50.5049L114.116 105.122C114.296 106.849 113.074 108.205 111.36 108.205H25.6943C23.8975 108.205 22.2521 106.722 22.0615 104.913L15.9355 46.4258L15.9043 46.1133L15.9033 46.1084L15.0176 37.6533C14.8379 35.9265 16.0602 34.5703 17.7734 34.5703Z"
-        fill="#E46E2E"
-        stroke="#8F4923"
+        className="fill-[#E46E2E] stroke-[#8F4923] dark:stroke-[#A45328] dark:fill-[#E77D45]"
         stroke-width="2"
       />
     </svg>

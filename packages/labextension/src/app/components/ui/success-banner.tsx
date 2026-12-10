@@ -8,10 +8,10 @@ interface ISuccessBannerProps {
 export const SuccessBanner = (props: ISuccessBannerProps) => {
   return (
     <div
-      className="bg-[#E9F5D2] flex flex-row w-full border rounded-xs border-[#6A9816] p-4 gap-2"
+      className="bg-[#E9F5D2] dark:bg-[#30420F] flex flex-row w-full border rounded-xs border-[#6A9816] dark:border-[#7AAE19] p-4 gap-2"
       role="alert"
     >
-      <CircleCheck className={'fill-[#6A9816] size-6'} />
+      <CircleCheck className={'fill-[#6A9816] dark:fill-[#7AAE19] dark:[&>circle]:stroke-transparent dark:[&>path]:stroke-[#30420F] size-6'} />
       <div>
         <p className="font-medium">Success</p>
         <p className={'text-secondary-background'}>{props.message}</p>
