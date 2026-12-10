@@ -4,7 +4,9 @@
 # This source code is licensed under the BSD-style license found in the
 # LICENSE file in the root directory of this source tree.
 import base64
+import json
 from datetime import UTC, datetime
+from http import HTTPStatus
 from unittest.mock import MagicMock
 
 import pytest
@@ -98,18 +100,27 @@ def test_get_auth_token(token_str):
 
 
 @pytest.mark.parametrize(
-    "url, msg",
+    "url, body",
     (
-        ("/api/lectures", "HTTP 401: API Token is invalid or expired"),
-        ("/git/22wle1/3/source/git-upload-pack", "HTTP 401: Unauthorized"),
+        (
+            "/api/lectures",
+            json.dumps({"status": 401, "message": "API Token is invalid or expired."}),
+        ),
+        (
+            "/git/22wle1/3/source/git-upload-pack",
+            "Unauthenticated Git request, Authentication required",
+        ),
     ),
 )
 async def test_prepare_endpoints_not_available_for_unauthenticated_user(
-    app, http_server_client, default_token, url, msg
+    app, http_server_client, default_token, url, body
 ):
     """API/git endpoints return 401 when user not logged in and not actively trying to authenticate."""
 
-    with pytest.raises(HTTPClientError, match=msg):
+    with pytest.raises(HTTPClientError) as exc_info:
         await http_server_client.fetch(
             url, method="GET", headers={"Authorization": f"Token {default_token}"}
         )
+    e = exc_info.value
+    assert e.code == HTTPStatus.UNAUTHORIZED
+    assert e.response.body.decode() == body

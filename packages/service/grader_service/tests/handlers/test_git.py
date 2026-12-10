@@ -13,9 +13,9 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from tornado.httpclient import HTTPClientError
-from tornado.web import HTTPError
 
 from grader_service.artifact_types import ArtifactType
+from grader_service.errors import APIError
 from grader_service.file_services.git_file_service import construct_git_dir
 from grader_service.handlers.git import InfoRefsHandler, RPCHandler
 from grader_service.handlers.git.server import GitBaseHandler, GitRpcCmd
@@ -192,7 +192,7 @@ async def mock_git_lookup(rpc: str):
 async def test_get_gitdir_not_found():
     handler_mock = Mock()
     handler_mock.gitlookup = mock_git_lookup
-    with pytest.raises(HTTPError) as e:
+    with pytest.raises(APIError) as e:
         await GitBaseHandler.get_gitdir(handler_mock, "bad")
     assert e.value.status_code == HTTPStatus.NOT_FOUND
 
@@ -311,10 +311,10 @@ async def test_git_lookup_forbidden_artifact_types_student_error(
     req_path = _REQUEST_PATH_TEMPLATE.format(artifact_type=artifact_type, tail=req_path_tail)
     git_handler = git_handler_factory(req_path=req_path)
 
-    with pytest.raises(HTTPError) as e:
+    with pytest.raises(APIError) as e:
         await GitBaseHandler.gitlookup(git_handler, rpc_cmd)
     assert e.value.status_code == HTTPStatus.FORBIDDEN
-    assert e.value.log_message == "forbidden action"
+    assert e.value.message == "forbidden action"
 
 
 async def test_git_lookup_pull_autograde_student_error(git_handler_factory):
@@ -322,10 +322,10 @@ async def test_git_lookup_pull_autograde_student_error(git_handler_factory):
     req_path = _REQUEST_PATH_TEMPLATE.format(artifact_type=artifact_type, tail="1")
     git_handler = git_handler_factory(req_path=req_path)
 
-    with pytest.raises(HTTPError) as e:
+    with pytest.raises(APIError) as e:
         await GitBaseHandler.gitlookup(git_handler, GitRpcCmd.UPLOAD_PACK)
     assert e.value.status_code == HTTPStatus.FORBIDDEN
-    assert e.value.log_message == "forbidden action"
+    assert e.value.message == "forbidden action"
 
 
 @pytest.mark.parametrize("scope", [Scope.instructor, Scope.student])
@@ -337,10 +337,10 @@ async def test_git_lookup_forbidden_actions_for_artifact_types_error(
     req_path = _REQUEST_PATH_TEMPLATE.format(artifact_type=artifact_type, tail="1")
     git_handler = git_handler_factory(req_path=req_path, query_kw={"scope": scope})
 
-    with pytest.raises(HTTPError) as e:
+    with pytest.raises(APIError) as e:
         await GitBaseHandler.gitlookup(git_handler, rpc_cmd)
     assert e.value.status_code == HTTPStatus.FORBIDDEN
-    assert e.value.log_message == "forbidden action for the artifact type"
+    assert e.value.message == "forbidden action for the artifact type"
 
 
 async def test_git_lookup_pull_feedback_student_other_user_submission_error(git_handler_factory):
@@ -352,10 +352,10 @@ async def test_git_lookup_pull_feedback_student_other_user_submission_error(git_
     git_handler = git_handler_factory(
         req_path, query_kw={"s_username": "other_user", "s_user_id": 999}
     )
-    with pytest.raises(HTTPError) as e:
+    with pytest.raises(APIError) as e:
         await GitBaseHandler.gitlookup(git_handler, GitRpcCmd.UPLOAD_PACK)
     assert e.value.status_code == HTTPStatus.NOT_FOUND
-    assert e.value.log_message == "Submission not found"
+    assert e.value.message == "Submission not found"
 
 
 async def test_git_lookup_pull_user_artifact_student_username_error(git_handler_factory):
@@ -363,10 +363,10 @@ async def test_git_lookup_pull_user_artifact_student_username_error(git_handler_
     req_path = _REQUEST_PATH_TEMPLATE.format(artifact_type=artifact_type, tail="other_user")
     git_handler = git_handler_factory(req_path)
 
-    with pytest.raises(HTTPError) as e:
+    with pytest.raises(APIError) as e:
         await GitBaseHandler.gitlookup(git_handler, GitRpcCmd.UPLOAD_PACK)
     assert e.value.status_code == HTTPStatus.FORBIDDEN
-    assert e.value.log_message == "Students cannot access other users' artifacts"
+    assert e.value.message == "Students cannot access other users' artifacts"
 
 
 @pytest.mark.parametrize("req_path_tail", ["", "info/refs&service=git-upload-pack", "invalid-id"])
@@ -376,10 +376,10 @@ async def test_git_lookup_pull_feedback_student_invalid_sub_id_error(
     artifact_type = ArtifactType.FEEDBACK
     path = _REQUEST_PATH_TEMPLATE.format(artifact_type=artifact_type, tail=req_path_tail)
 
-    with pytest.raises(HTTPError) as e:
+    with pytest.raises(APIError) as e:
         await GitBaseHandler.gitlookup(git_handler_factory(req_path=path), GitRpcCmd.UPLOAD_PACK)
     assert e.value.status_code == HTTPStatus.BAD_REQUEST
-    assert e.value.log_message == "Invalid or missing submission id"
+    assert e.value.message == "Invalid or missing submission id"
 
 
 # ===============  Smoke tests for git endpoints  ===============
