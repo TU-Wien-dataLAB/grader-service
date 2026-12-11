@@ -239,21 +239,21 @@ class APIHandler(BaseHandler):
         self._check_model(model, self._user_model_types, "user")
         for username in model.get("users", []):
             if not isinstance(username, str):
-                raise APIError(400, "usernames must be str, not %r", type(username))
+                raise APIError(400, f"usernames must be str, not {type(username)}")
 
     def _check_group_model(self, model):
         """Check a request-provided group model from a REST API"""
         self._check_model(model, self._group_model_types, "group")
         for groupname in model.get("groups", []):
             if not isinstance(groupname, str):
-                raise APIError(400, "group names must be str, not %r", type(groupname))
+                raise APIError(400, f"group names must be str, not {type(groupname)}")
 
     def _check_service_model(self, model):
         """Check a request-provided service model from a REST API"""
         self._check_model(model, self._service_model_types, "service")
         service_name = model.get("name")
         if not isinstance(service_name, str):
-            raise APIError(400, "Service name must be str, not %r", type(service_name))
+            raise APIError(400, f"Service name must be str, not {type(service_name)}")
 
     def get_api_pagination(self):
         default_limit = self.settings["api_page_default_limit"]
@@ -317,4 +317,4 @@ class API404(APIHandler):
 
     async def prepare(self):
         await super().prepare()
-        raise APIError(404)
+        raise APIError(404, "Not found")

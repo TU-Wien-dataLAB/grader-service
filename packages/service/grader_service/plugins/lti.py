@@ -9,8 +9,10 @@ import hashlib
 import json
 import os
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from http import HTTPStatus
+from typing import Any
 from urllib.parse import urlparse
 
 import jwt
@@ -326,13 +328,18 @@ class LTISyncGrades(GraderPlugin):
 
     # ---- main entry point -------------------------------------------------
 
-    async def start(self, lecture, assignment, submissions):
+    async def start(
+        self,
+        lecture: dict[str, Any],
+        assignment: dict[str, Any],
+        submissions: Sequence[dict[str, Any]],
+    ):
         """Run grade sync across all applicable LTI platforms.
 
         Returns a dict ``{"synced_platforms": [...]}``.
         """
         self.log.info("LTI: start grade sync")
-        if len(submissions) == 0:
+        if not submissions:
             raise APIError(HTTPStatus.BAD_REQUEST, "No submissions to sync")
 
         if not self.platforms:
