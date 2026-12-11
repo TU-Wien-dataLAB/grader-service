@@ -5,9 +5,10 @@ services:
     build:
       context: ../..
       dockerfile: dev/docker-compose/Dockerfile-service
+    image: grader-service:dev
     command: bash -c "
-        grader-service-migrate -f /app/grader_service_config.py
-        && uv run watchmedo auto-restart --directory=/app/packages/service/grader_service --pattern='*.py;**/*.py' --recursive -- grader-service -f /app/grader_service_config.py
+      grader-service-migrate -f /app/grader_service_config.py
+      && watchmedo auto-restart --directory=/app/packages/service/grader_service --pattern='*.py;**/*.py' --recursive -- grader-service -f /app/grader_service_config.py
       "
     volumes:
       - ./grader_service_config.py:/app/grader_service_config.py
@@ -26,7 +27,7 @@ services:
     networks:
       - grader-network
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:4010/services/grader/api/health')\""]
+      test: [ "CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:4010/services/grader/api/health')\"" ]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -57,7 +58,7 @@ services:
     networks:
       - grader-network
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/hub/health')\""]
+      test: [ "CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/hub/health')\"" ]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -76,18 +77,16 @@ services:
     networks:
       - grader-network
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 30s
 
   celery-worker:
-    build:
-      context: ../..
-      dockerfile: dev/docker-compose/Dockerfile-service
+    image: grader-service:dev
     command: bash -c "
-        uv run watchmedo auto-restart --directory=/app/packages/service/grader_service --pattern='*.py;**/*.py' --recursive -- grader-worker -f /app/grader_service_config.py
+      watchmedo auto-restart --directory=/app/packages/service/grader_service --pattern='*.py;**/*.py' --recursive -- grader-worker -f /app/grader_service_config.py
       "
     volumes:
       - ./grader_service_config.py:/app/grader_service_config.py
@@ -124,7 +123,7 @@ services:
         condition: service_healthy
     networks:
       - grader-network
-    command: ["pytest", "tests/integration", "-v"]
+    command: [ "pytest", "tests/integration", "-v" ]
     profiles:
       - test
 

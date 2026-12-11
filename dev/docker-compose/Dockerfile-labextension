@@ -25,26 +25,41 @@ COPY --from=ghcr.io/astral-sh/uv:0.9.3 /uv /uvx /bin/
 ENV UV_SYSTEM_PYTHON=true
 ENV PIP_CACHE_DIR=/root/.cache/pip
 
-# grader-service (editable): the labextension server extension imports it
+# grader-service *dependencies* only: changes only when its pyproject changes
 COPY ./packages/service/pyproject.toml ./packages/service/
-COPY ./packages/service/grader_service ./packages/service/grader_service
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv pip install --link-mode=copy -e ./packages/service
+    uv pip install -r ./packages/service/pyproject.toml
 
-# grader-labextension (editable) installed at /opt/grader-labextension. The
-# editable build hook (install:extension -> jlpm build) populates lib/ and
-# grader_labextension/labextension/. JupyterLab reads assets straight from the
-# source tree via _jupyter_labextension_paths(), so the in-container watcher's
-# rebuilds are picked up on browser refresh.
-#
-# Installed with plain pip (not uv): the labextension's tool.uv.sources maps
-# grader-service to a workspace member, which uv cannot resolve outside the
-# workspace. pip ignores tool.uv.sources and grader-service is already
-# installed above, so --no-deps skips re-resolving it.
+# JS dependencies: changes only when package.json / yarn.lock change
+RUN mkdir -p /opt/grader-labextension && \
+    chown "${NB_USER:-jovyan}:${NB_GID:-users}" /opt/grader-labextension
+WORKDIR /opt/grader-labextension
+COPY --chown="${NB_USER:-jovyan}:${NB_GID:-users}" packages/labextension/package.json \
+     packages/labextension/yarn.lock packages/labextension/.yarnrc.yml ./
+USER "${NB_USER:-jovyan}"
+# Cache dir must be writable by jovyan (NB_UID=1000 / NB_GID=100)
+RUN --mount=type=cache,target=/home/${NB_USER:-jovyan}/.cache/yarn,uid=1000,gid=100 \
+    YARN_CACHE_FOLDER=/home/${NB_USER:-jovyan}/.cache/yarn jlpm install --immutable
+
+# Labextension source + build: only this re-runs on a TS change.
 # Make the source tree writable by jovyan so the in-container watcher can rebuild
 # lib/ and grader_labextension/labextension/.
-COPY --chown="${NB_USER:-jovyan}:${NB_GID:-users}" ./packages/labextension /opt/grader-labextension
+COPY --chown="${NB_USER:-jovyan}:${NB_GID:-users}" ./packages/labextension ./
+RUN jlpm build
+
+USER root
+# Service source last, so service edits don't trigger the JS build
+COPY ./packages/service/grader_service /home/${NB_USER:-jovyan}/packages/service/grader_service
+RUN uv pip install --no-deps -e /home/${NB_USER:-jovyan}/packages/service
+
+# grader-labextension (editable) installed at /opt/grader-labextension.
+# Note: Installed with plain pip (not uv): the labextension's tool.uv.sources maps
+# grader-service to a workspace member, which uv cannot resolve outside the workspace.
+# pip ignores tool.uv.sources and grader-service is already installed above, so
+# --no-deps skips re-resolving it.
+# JS was also built in the step above; tell the hatch build hook not to build it again.
 RUN --mount=type=cache,target=/root/.cache/pip \
+    HATCH_JUPYTER_BUILDER_SKIP_NPM=1 \
     pip install --root-user-action=ignore --no-deps -e /opt/grader-labextension
 
 # Ensure JupyterLab resolves the labextension to the source tree (single source
