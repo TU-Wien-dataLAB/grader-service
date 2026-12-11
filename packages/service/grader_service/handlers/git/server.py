@@ -14,7 +14,7 @@ from sqlalchemy.orm.exc import NoResultFound
 from tornado.ioloop import IOLoop
 from tornado.iostream import StreamClosedError
 from tornado.process import Subprocess
-from tornado.web import HTTPError, stream_request_body
+from tornado.web import stream_request_body
 
 from grader_service.artifact_types import ArtifactType
 from grader_service.errors import APIError
@@ -117,7 +117,7 @@ class GitBaseHandler(GraderBaseHandler):
             if (
                 artifact_type in {ArtifactType.SOURCE, ArtifactType.RELEASE, ArtifactType.EDIT}
             ) or (artifact_type == ArtifactType.AUTOGRADE and rpc == GitRpcCmd.UPLOAD_PACK):
-                raise HTTPError(HTTPStatus.FORBIDDEN, "forbidden action")
+                raise APIError(HTTPStatus.FORBIDDEN, "forbidden action")
 
             # 3. students should not be able to pull other submissions
             if (
@@ -125,11 +125,11 @@ class GitBaseHandler(GraderBaseHandler):
                 and (rpc == GitRpcCmd.UPLOAD_PACK)
                 and (submission is None or submission.user_id != self.user.id)
             ):
-                raise HTTPError(HTTPStatus.NOT_FOUND, "Submission not found")
+                raise APIError(HTTPStatus.NOT_FOUND, "Submission not found")
 
             # 4. students should not be able to access other user's artifacts
             if artifact_type == ArtifactType.USER and username != self.user.name:
-                raise HTTPError(
+                raise APIError(
                     HTTPStatus.FORBIDDEN, "Students cannot access other users' artifacts"
                 )
 
@@ -139,7 +139,7 @@ class GitBaseHandler(GraderBaseHandler):
             GitRpcCmd.SEND_PACK,
             GitRpcCmd.RECEIVE_PACK,
         ]:
-            raise HTTPError(HTTPStatus.FORBIDDEN, "forbidden action for the artifact type")
+            raise APIError(HTTPStatus.FORBIDDEN, "forbidden action for the artifact type")
 
     async def gitlookup(self, rpc: GitRpcCmd) -> Path | None:
         """Resolve and initialize a git repository path based on the request URL.
@@ -157,7 +157,7 @@ class GitBaseHandler(GraderBaseHandler):
             path is invalid or repository initialization fails.
 
         Raises:
-            HTTPError: If the lecture, assignment, or user's role is not found;
+            APIError: If the lecture, assignment, or user's role is not found;
                 if the submission ID is invalid/missing; or if user's permissions
                 for the artifact/action are insufficient.
         """
@@ -171,20 +171,20 @@ class GitBaseHandler(GraderBaseHandler):
         try:
             artifact_type = ArtifactType(artifact_type)
         except ValueError:
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason="Invalid artifact type")
+            raise APIError(HTTPStatus.BAD_REQUEST, "Invalid artifact type")
 
         # get lecture, user's role in it, and assignment - if they exist
         try:
             lecture = self.session.query(Lecture).filter(Lecture.code == lect_code).one()
         except NoResultFound:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Lecture was not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "Lecture was not found")
 
         role = self.get_role(lecture.id)
 
         try:
             assignment = self.get_assignment(lecture.id, int(assign_id))
         except ValueError:
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason="Invalid assignment id")
+            raise APIError(HTTPStatus.BAD_REQUEST, "Invalid assignment id")
 
         #  For the following artifact types, sub_id is required and has to be a number
         submission = None
@@ -193,7 +193,7 @@ class GitBaseHandler(GraderBaseHandler):
             try:
                 sub_id = int(pathlets_tail[0])
             except (IndexError, TypeError, ValueError):
-                raise HTTPError(HTTPStatus.BAD_REQUEST, "Invalid or missing submission id")
+                raise APIError(HTTPStatus.BAD_REQUEST, "Invalid or missing submission id")
             submission = self.get_submission(lecture.id, assignment.id, int(sub_id))
 
         # if artifact_type is user, get username from path, if given;
@@ -293,7 +293,7 @@ class GitBaseHandler(GraderBaseHandler):
         """Determine the git repository for this request and create it if it does not exist yet."""
         gitdir = await self.gitlookup(rpc)
         if gitdir is None:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="unable to find artifact")
+            raise APIError(HTTPStatus.NOT_FOUND, "unable to find artifact")
         self.log.info("Accessing git at: %s", gitdir)
 
         return gitdir
@@ -322,7 +322,7 @@ class RPCHandler(GitBaseHandler):
         try:
             self.rpc = GitRpcCmd(rpc)
         except ValueError:
-            raise HTTPError(HTTPStatus.BAD_REQUEST, "Invalid Git RPC command")
+            raise APIError(HTTPStatus.BAD_REQUEST, "Invalid Git RPC command")
         gitdir = await self.get_gitdir(rpc=self.rpc)
         cmd = [self.file_service.git_executable, self.rpc, "--stateless-rpc", str(gitdir)]
         self.log.info(f"Running command: {' '.join(cmd)}")
@@ -335,7 +335,7 @@ class RPCHandler(GitBaseHandler):
             try:
                 chunk = self._gunzip.decompress(chunk)
             except zlib.error:
-                raise HTTPError(HTTPStatus.BAD_REQUEST, "Invalid gzip stream")
+                raise APIError(HTTPStatus.BAD_REQUEST, "Invalid gzip stream")
         return self.process.stdin.write(chunk)
 
     def on_finish(self):
@@ -369,7 +369,7 @@ class InfoRefsHandler(GitBaseHandler):
         try:
             self.rpc = GitRpcCmd(rpc)
         except ValueError:
-            raise HTTPError(HTTPStatus.BAD_REQUEST, "Invalid Git RPC command")
+            raise APIError(HTTPStatus.BAD_REQUEST, "Invalid Git RPC command")
 
         gitdir = await self.get_gitdir(self.rpc)
         cmd = [

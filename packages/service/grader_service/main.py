@@ -242,7 +242,7 @@ class GraderService(config.Application):
             sys.exit(1)
         return proposal.value
 
-    flags = {  # noqa: RUF012  # TODO: unused, remove
+    flags = {  # noqa: RUF012
         "debug": (
             {"Application": {"log_level": logging.DEBUG}},
             "Set log-level to debug, for the most verbose logging.",
@@ -261,7 +261,7 @@ class GraderService(config.Application):
         ),
     }
 
-    aliases = {  # noqa: RUF012  # TODO: unused, remove
+    aliases = {  # noqa: RUF012
         "log-level": "Application.log_level",
         "f": "GraderService.config_file",
         "config": "GraderService.config_file",

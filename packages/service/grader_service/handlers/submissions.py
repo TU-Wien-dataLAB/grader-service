@@ -75,22 +75,19 @@ class SubmissionLectureHandler(GraderBaseHandler):
 
         :param lecture_id: id of the lecture
         :type lecture_id: int
-        :raises HTTPError: throws err if user is not authorized or
+        :raises APIError: throws err if user is not authorized or
         the assignment was not found
         """
         lecture_id = parse_ids(lecture_id)
         self.validate_parameters("filter", "format")
         submission_filter = self.get_argument("filter", "best")
         if submission_filter not in ["latest", "best"]:
-            raise HTTPError(
-                HTTPStatus.BAD_REQUEST,
-                reason="Filter parameter has to be either 'latest' or 'best'",
+            raise APIError(
+                HTTPStatus.BAD_REQUEST, "Filter parameter has to be either 'latest' or 'best'"
             )
         response_format = self.get_argument("format", "json")
         if response_format not in ["json", "csv"]:
-            raise HTTPError(
-                HTTPStatus.BAD_REQUEST, reason="Response format can either be 'json' or 'csv'"
-            )
+            raise APIError(HTTPStatus.BAD_REQUEST, "Response format can either be 'json' or 'csv'")
 
         if submission_filter == "latest":
             query = (
@@ -182,21 +179,19 @@ class SubmissionUserHandler(GraderBaseHandler):
 
         :param username: name of the user
         :type username: str
-        :raises HTTPError: throws err if user is not authorized
+        :raises APIError: throws err if user is not authorized
         """
         self.validate_parameters("format")
         response_format = self.get_argument("format", "json")
         if response_format not in ["json", "csv"]:
-            raise HTTPError(
-                HTTPStatus.BAD_REQUEST, reason="Response format can either be 'json' or 'csv'"
-            )
+            raise APIError(HTTPStatus.BAD_REQUEST, "Response format can either be 'json' or 'csv'")
 
         if not self.user.is_admin and username != self.user.name:
-            raise HTTPError(HTTPStatus.FORBIDDEN, reason="Forbidden")
+            raise APIError(HTTPStatus.FORBIDDEN, "Forbidden")
 
         db_user = self.session.query(User).filter_by(name=username).first()
         if db_user is None:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="User not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "User not found")
 
         submissions_query = (
             self.session.query(Submission)
@@ -248,16 +243,16 @@ class SubmissionHandler(GraderBaseHandler):
             assignment_id (int): assignment id
 
         Raises:
-            HTTPError: raises 404 error if no assignment in lecture is found
+            APIError: raises 404 error if no assignment in lecture is found
         """
         try:
             # Query the Assignment table to check if the assignment exists and is linked to the correct lecture
             self.session.query(Assignment).filter_by(id=assignment_id, lectid=lecture_id).one()
         except NoResultFound:
             # Raise an error if no such assignment exists for the provided lecture
-            raise HTTPError(
+            raise APIError(
                 HTTPStatus.NOT_FOUND,
-                reason=f"Assignment {assignment_id} does not exist for lecture {lecture_id}",
+                f"Assignment {assignment_id} does not exist for lecture {lecture_id}",
             )
         return True
 
@@ -275,29 +270,27 @@ class SubmissionHandler(GraderBaseHandler):
         :type lecture_id: int
         :param assignment_id: id of the assignment
         :type assignment_id: int
-        :raises HTTPError: throws err if user is not authorized or
+        :raises APIError: throws err if user is not authorized or
         the assignment was not found
         """
         lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
         self.validate_parameters("filter", "instructor-version", "format")
         submission_filter = self.get_argument("filter", "none")
         if submission_filter not in ["none", "latest", "best"]:
-            raise HTTPError(
+            raise APIError(
                 HTTPStatus.BAD_REQUEST,
-                reason="Filter parameter has to be either 'none', 'latest' or 'best'",
+                "Filter parameter has to be either 'none', 'latest' or 'best'",
             )
         instr_version = self.get_argument("instructor-version", None) == "true"
         response_format = self.get_argument("format", "json")
         if response_format not in ["json", "csv"]:
-            raise HTTPError(
-                HTTPStatus.BAD_REQUEST, reason="Response format can either be 'json' or 'csv'"
-            )
+            raise APIError(HTTPStatus.BAD_REQUEST, "Response format can either be 'json' or 'csv'")
 
         if not self.user.is_admin:
             # check required scopes for instructor version
             role: Role = self.get_role(lecture_id)
             if instr_version and role.role < Scope.tutor:
-                raise HTTPError(HTTPStatus.FORBIDDEN, reason="Forbidden")
+                raise APIError(HTTPStatus.FORBIDDEN, "Forbidden")
         # validate that assignment is part of lecture
         self.validate_assignment(lecture_id, assignment_id)
 
@@ -345,7 +338,7 @@ class SubmissionHandler(GraderBaseHandler):
         :type lecture_id: int
         :param assignment_id: id of the assignment
         :type assignment_id: int
-        :raises HTTPError: throws err if user is not authorized or
+        :raises APIError: throws err if user is not authorized or
         the assignment was not found
         """
         lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
@@ -354,15 +347,15 @@ class SubmissionHandler(GraderBaseHandler):
         try:
             submission_hash = body["commit_hash"]
         except KeyError:
-            raise HTTPError(400, reason="Commit hash not found in body")
+            raise APIError(400, "Commit hash not found in body")
 
         role = self.get_role(lecture_id)
         lecture = self.get_lecture(lecture_id)
         assignment = self.get_assignment(lecture_id, assignment_id)
         if assignment.status == "complete":
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason="Cannot submit completed assignment!")
+            raise APIError(HTTPStatus.BAD_REQUEST, "Cannot submit completed assignment!")
         if role.role == Scope.student and assignment.status != "released":
-            raise HTTPError(HTTPStatus.NOT_FOUND, "Assignment not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "Assignment not found")
         # set utc time
         submission_ts = datetime.datetime.now(datetime.UTC)
         # use implicit utc time to compare with database objects
@@ -372,9 +365,7 @@ class SubmissionHandler(GraderBaseHandler):
             submissions = assignment.submissions
             user_submissions = [s for s in submissions if s.user_id == role.user_id]
             if len(user_submissions) >= assignment.settings.max_submissions:
-                raise HTTPError(
-                    HTTPStatus.CONFLICT, reason="Maximum number of submissions reached!"
-                )
+                raise APIError(HTTPStatus.CONFLICT, "Maximum number of submissions reached!")
 
         submission = Submission()
 
@@ -383,12 +374,11 @@ class SubmissionHandler(GraderBaseHandler):
             # Instructor/tutor creates a submission for a student:
             s_user = self.session.query(User).filter(User.name == username).one_or_none()
             if s_user is None:
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason=f"User {username} not found")
+                raise APIError(HTTPStatus.NOT_FOUND, f"User {username} not found")
             s_user_role = self.session.get(Role, (s_user.id, lecture_id))
             if s_user_role is None:
-                raise HTTPError(
-                    HTTPStatus.NOT_FOUND,
-                    reason=f"User {username} does not take part in this lecture",
+                raise APIError(
+                    HTTPStatus.NOT_FOUND, f"User {username} does not take part in this lecture"
                 )
             submission.user_id = s_user.id
         else:
@@ -402,7 +392,7 @@ class SubmissionHandler(GraderBaseHandler):
                 )
             except FileServiceError as e:
                 self.log.error("Submission %s does not exist: %s", submission_hash, e)
-                raise HTTPError(HTTPStatus.UNPROCESSABLE_ENTITY, reason=str(e)) from None
+                raise APIError(HTTPStatus.UNPROCESSABLE_ENTITY, str(e)) from None
 
         submission.assignid = assignment.id
         submission.date = submission_ts
@@ -490,18 +480,16 @@ class SubmissionHandler(GraderBaseHandler):
                         scaling = period.scaling
                         break
                 if scaling == 0.0 and role.role < Scope.tutor:
-                    raise HTTPError(
+                    raise APIError(
                         HTTPStatus.CONFLICT,
-                        reason="Submission after last late submission period of assignment!",
+                        "Submission after last late submission period of assignment!",
                     )
         else:
             if submission_ts < deadline:
                 scaling = 1.0
             else:
                 if role.role < Scope.tutor:
-                    raise HTTPError(
-                        HTTPStatus.CONFLICT, reason="Submission after due date of assignment!"
-                    )
+                    raise APIError(HTTPStatus.CONFLICT, "Submission after due date of assignment!")
                 else:
                     scaling = 0.0
         return scaling
@@ -619,7 +607,7 @@ class SubmissionObjectHandler(GraderBaseHandler):
         :type assignment_id: int
         :param submission_id: id of the submission
         :type submission_id: int
-        :raises HTTPError: for soft-delete if submission has feedback, or the deadline has passed,
+        :raises APIError: for soft-delete if submission has feedback, or the deadline has passed,
             or it has already been (soft-)deleted, or it belongs to another student,
             or it was not found in the given lecture and assignment.
             for hard-delete if user is not an admin,
@@ -634,13 +622,11 @@ class SubmissionObjectHandler(GraderBaseHandler):
         try:
             submission = self.get_submission(lecture_id, assignment_id, submission_id)
             if submission is None:
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason="Submission was not found")
+                raise APIError(HTTPStatus.NOT_FOUND, "Submission was not found")
 
             if hard_delete:
                 if not self.user.is_admin:
-                    raise HTTPError(
-                        HTTPStatus.FORBIDDEN, reason="Only Admins can hard-delete submission."
-                    )
+                    raise APIError(HTTPStatus.FORBIDDEN, "Only Admins can hard-delete submission.")
 
                 self.session.delete(submission)
                 self.session.commit()
@@ -652,12 +638,11 @@ class SubmissionObjectHandler(GraderBaseHandler):
                     and self.get_role(lecture_id).role < Scope.instructor
                     and submission.user_id != self.user.id
                 ):
-                    raise HTTPError(HTTPStatus.NOT_FOUND, reason="Submission to delete not found.")
+                    raise APIError(HTTPStatus.NOT_FOUND, "Submission to delete not found.")
 
                 if submission.feedback_status != FeedbackStatus.NOT_GENERATED:
-                    raise HTTPError(
-                        HTTPStatus.FORBIDDEN,
-                        reason="Only submissions without feedback can be deleted.",
+                    raise APIError(
+                        HTTPStatus.FORBIDDEN, "Only submissions without feedback can be deleted."
                     )
 
                 # if assignment has deadline and it has already passed
@@ -666,15 +651,15 @@ class SubmissionObjectHandler(GraderBaseHandler):
                     and submission.assignment.settings.deadline
                     < datetime.datetime.now(datetime.UTC)
                 ):
-                    raise HTTPError(
+                    raise APIError(
                         HTTPStatus.FORBIDDEN,
-                        reason="Submission can't be deleted, due date of assigment has passed.",
+                        "Submission can't be deleted, due date of assigment has passed.",
                     )
 
                 submission.deleted = DeleteState.deleted
                 self.session.commit()
         except ObjectDeletedError:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Submission was not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "Submission was not found")
         self.write("OK")
 
 
@@ -694,7 +679,7 @@ class SubmissionLogsHandler(GraderBaseHandler):
         :type assignment_id: int
         :param submission_id: id of the submission
         :type submission_id: int
-        :raises HTTPError: throws err if the submission logs are not found
+        :raises APIError: throws err if the submission logs are not found
         """
         lecture_id, assignment_id, submission_id = parse_ids(
             lecture_id, assignment_id, submission_id
@@ -703,7 +688,7 @@ class SubmissionLogsHandler(GraderBaseHandler):
         if logs is not None:
             self.write_json(logs.logs)
         else:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Logs of submission were not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "Logs of submission were not found")
 
 
 @register_handler(
@@ -728,7 +713,7 @@ class SubmissionPropertiesHandler(GraderBaseHandler):
         :type assignment_id: int
         :param submission_id: id of the submission
         :type submission_id: int
-        :raises HTTPError: throws err if the submission or
+        :raises APIError: throws err if the submission or
         their properties are not found
         """
         lecture_id, assignment_id, submission_id = parse_ids(
@@ -745,7 +730,7 @@ class SubmissionPropertiesHandler(GraderBaseHandler):
             else:
                 self.write(properties.properties)
         else:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Properties of submission were not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "Properties of submission were not found")
 
     @authorize([Scope.tutor, Scope.instructor])
     async def put(self, lecture_id: int, assignment_id: int, submission_id: int):
@@ -757,19 +742,20 @@ class SubmissionPropertiesHandler(GraderBaseHandler):
         :type assignment_id: int
         :param submission_id: id of the submission
         :type submission_id: int
-        :raises HTTPError: throws err if the submission are not found
+        :raises APIError: throws err if the submission is not found
+        or properties sent in the body cannot be parsed.
         """
         lecture_id, assignment_id, submission_id = parse_ids(
             lecture_id, assignment_id, submission_id
         )
         submission = self.get_submission(lecture_id, assignment_id, submission_id)
-        properties_string: str = self.request.body.decode("utf-8")
 
         try:
+            properties_string: str = self.request.body.decode("utf-8")
             gradebook = GradeBookModel.from_dict(json.loads(properties_string))
         except Exception as e:  # noqa: BLE001
             self.log.info(e)
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason="Cannot parse properties file!")
+            raise APIError(HTTPStatus.BAD_REQUEST, "Cannot parse properties!")
 
         score = gradebook.score
         submission.grading_score = score
@@ -783,19 +769,10 @@ class SubmissionPropertiesHandler(GraderBaseHandler):
             submission.feedback_status = FeedbackStatus.FEEDBACK_OUTDATED
 
         if submission.manual_status == ManualStatus.MANUALLY_GRADED:
-            submission.manually_graded = ManualStatus.BEING_EDITED
+            submission.manual_status = ManualStatus.BEING_EDITED
 
         self.session.commit()
         self.write_json(submission)
-
-    # TODO: not used, remove?
-    def get_extra_credit(self, gradebook):
-        extra_credit = 0
-        for notebook in gradebook.notebooks.values():
-            for grades in notebook.grades:
-                extra_credit += grades.extra_credit if grades.extra_credit is not None else 0
-        self.log.info("Extra credit is " + str(extra_credit))
-        return extra_credit
 
 
 @register_handler(
@@ -819,15 +796,15 @@ class SubmissionEditHandler(GraderBaseHandler):
 
         submission = self.get_submission(lecture_id, assignment_id, submission_id)
         if submission.commit_hash == INSTRUCTOR_SUBMISSION_HASH:
-            raise HTTPError(
+            raise APIError(
                 HTTPStatus.BAD_REQUEST,
-                reason="This artifact cannot be edited or reset, because it was created by instructor",
+                "This artifact cannot be edited or reset, because it was created by instructor",
             )
 
         try:
             await self.file_service.edit_submission(submission)
         except FileServiceError:
-            raise HTTPError(500, reason="Submission files error")
+            raise APIError(500, "Submission files error")
 
         submission.edited = True
         self.session.commit()
@@ -905,7 +882,7 @@ class LtiSyncHandler(GraderBaseHandler):
         lti_plugin: LTISyncGrades | None = self.application.plugin_manager.get("lti")
         if lti_plugin is None:
             self.log.error("LTI plugin not loaded")
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="LTI plugin not loaded")
+            raise APIError(HTTPStatus.NOT_FOUND, "LTI plugin not loaded")
         lecture_model = lecture.serialize()
         assignment_model = assignment.serialize()
         submissions_model = [sub.serialize_with_user() for sub in submissions]
@@ -921,11 +898,11 @@ class LtiSyncHandler(GraderBaseHandler):
                 err_msg = f"Could not sync grades: {e.reason}"
                 self.log.error(err_msg)
                 raise APIError(HTTPStatus.INTERNAL_SERVER_ERROR, message=err_msg)
-            except Exception as e:  # noqa: BLE001
-                self.log.error("Could not sync grades: %s", e)
-                raise HTTPError(500, reason="An unexpected error occurred.")
+            except Exception:
+                self.log.exception("Could not sync grades")
+                raise APIError(500, "An unexpected error occurred.")
         else:
-            raise HTTPError(403, reason="LTI plugin is not enabled by administrator.")
+            raise APIError(403, "LTI plugin is not enabled by administrator.")
 
 
 @register_handler(

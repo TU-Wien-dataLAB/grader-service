@@ -1,8 +1,8 @@
 from http import HTTPStatus
 
 from sqlalchemy.exc import SQLAlchemyError
-from tornado.web import HTTPError
 
+from grader_service.errors import APIError
 from grader_service.handlers.base_handler import GraderBaseHandler
 from grader_service.orm.lecture import Lecture, LectureState
 from grader_service.registry import VersionSpecifier, register_handler
@@ -22,7 +22,7 @@ class HealthHandler(GraderBaseHandler):
             self.session.query(Lecture).filter(Lecture.state == LectureState.active).all()
         except SQLAlchemyError as e:
             self.log.error(e)
-            raise HTTPError(HTTPStatus.INTERNAL_SERVER_ERROR, reason="Database Error")
+            raise APIError(HTTPStatus.INTERNAL_SERVER_ERROR, "Database Error")
 
         response = {"health": "OK"}
         self.write_json(response)

@@ -205,18 +205,20 @@ class BaseHandler(web.RequestHandler):
                 return
 
             if self.request.headers.get("Authorization") is None:
-                raise HTTPError(401, reason="No API token in auth header")
+                raise APIError(401, message="No API token in auth header")
 
             # do not redirect to login page if we hit api endpoints
-            raise HTTPError(401, reason="API Token is invalid or expired.")
+            raise APIError(401, message="API Token is invalid or expired.")
 
         await maybe_future(super().prepare())
         return
 
     def _verify_git_file_service(self):
         if not isinstance(self.application.file_service, GitFileService):
-            msg = "File service is not GitFileService; git endpoints unavailable"
-            raise HTTPError(HTTPStatus.NOT_FOUND, log_message=msg)
+            raise APIError(
+                HTTPStatus.NOT_FOUND,
+                message="File service is not GitFileService; git endpoints unavailable",
+            )
 
     @property
     def oauth_provider(self):
@@ -826,13 +828,13 @@ class GraderBaseHandler(GraderErrorMixin, BaseHandler):
         if len(self.request.arguments) == 0:
             return
         unknown_args = set(self.request.query_arguments.keys()) - set(args)
-        if len(unknown_args) != 0:
-            raise HTTPError(400, reason=f"Unknown arguments: {unknown_args}")
+        if unknown_args:
+            raise APIError(400, message=f"Unknown arguments: {unknown_args}")
 
     def get_role(self, lecture_id: int) -> Role:
         role: Role | None = self.session.get(Role, (self.user.id, lecture_id))
         if role is None:
-            raise HTTPError(403, reason="No role found")
+            raise APIError(403, message="No role found")
         return role
 
     def get_lecture(self, lecture_id: int) -> Lecture:
@@ -846,8 +848,9 @@ class GraderBaseHandler(GraderErrorMixin, BaseHandler):
             or ((assignment.deleted == DeleteState.deleted) and (not self.user.is_admin))
             or (int(assignment.lectid) != int(lecture_id))
         ):
-            msg = "Assignment with id " + str(assignment_id) + " was not found"
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason=msg)
+            raise APIError(
+                HTTPStatus.NOT_FOUND, message=f"Assignment with id {assignment_id} was not found"
+            )
         return assignment
 
     def get_submission(self, lecture_id: int, assignment_id: int, submission_id: int) -> Submission:
@@ -858,8 +861,9 @@ class GraderBaseHandler(GraderErrorMixin, BaseHandler):
             or (int(submission.assignment.lectid) != lecture_id)
             or ((submission.deleted == DeleteState.deleted) and (not self.user.is_admin))
         ):
-            msg = f"Submission with id {submission_id} was not found"
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason=msg)
+            raise APIError(
+                HTTPStatus.NOT_FOUND, message=f"Submission with id {submission_id} was not found"
+            )
         return submission
 
     def get_latest_submissions(
@@ -953,20 +957,20 @@ class GraderBaseHandler(GraderErrorMixin, BaseHandler):
     def validate_assignment_for_soft_delete(self, assignment: Assignment):
         """Validates that an assignment can be soft-deleted.
 
-        Raises an HTTPError if the assignment has submissions or is released/completed,
+        Raises an APIError if the assignment has submissions or is released/completed,
         preventing a soft-delete.
 
         :param assignment: the Assignment object to validate
         :type assignment: Assignment
-        :raises HTTPError: if the assignment has submissions or is released/completed
+        :raises APIError: if the assignment has submissions or is released/completed
         """
         if assignment.submissions:
-            raise HTTPError(
-                HTTPStatus.CONFLICT, reason="Cannot delete assignments with submissions!"
+            raise APIError(
+                HTTPStatus.CONFLICT, message="Cannot delete assignments with submissions!"
             )
         if assignment.status in {"released", "complete"}:
-            raise HTTPError(
-                HTTPStatus.CONFLICT, reason="Cannot delete released or completed assignments!"
+            raise APIError(
+                HTTPStatus.CONFLICT, message="Cannot delete released or completed assignments!"
             )
 
     def delete_previous_assignment(

@@ -9,10 +9,11 @@ from http.client import responses
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
 from sqlalchemy.exc import SQLAlchemyError
-from tornado import web
+from tornado.web import HTTPError
 
-from ..handlers.base_handler import BaseHandler
-from ..utils import isoformat
+from grader_service.errors import APIError
+from grader_service.handlers.base_handler import BaseHandler
+from grader_service.utils import isoformat
 
 PAGINATION_MEDIA_TYPE = "application/jupyterhub-pagination+json"
 
@@ -112,7 +113,7 @@ class APIHandler(BaseHandler):
         except Exception:
             self.log.debug("Bad JSON: %r", body)
             self.log.exception("Couldn't parse JSON")
-            raise web.HTTPError(400, reason="Invalid JSON in body of request")
+            raise APIError(400, "Invalid JSON in body of request")
         return model
 
     def write_error(self, status_code, **kwargs):
@@ -135,16 +136,11 @@ class APIHandler(BaseHandler):
                 status_message = reason
 
         if exception and isinstance(exception, SQLAlchemyError):
-            try:
-                exception_str = str(exception)
-                self.log.warning("Rolling back session due to database error %s", exception_str)
-            except Exception:  # noqa: BLE001
-                self.log.warning("Rolling back session due to database error %s", type(exception))
-            finally:
-                self.db.rollback()
+            self.log.warning("Rolling back session due to database error %s", exception)
+            self.db.rollback()
 
         self.set_header("Content-Type", "application/json")
-        if isinstance(exception, web.HTTPError):
+        if isinstance(exception, HTTPError):
             # allow setting headers from exceptions
             # since exception handler clears headers
             headers = getattr(exception, "headers", {})
@@ -229,12 +225,12 @@ class APIHandler(BaseHandler):
             name (str): name of the model, used in error messages
         """
         if not isinstance(model, dict):
-            raise web.HTTPError(400, reason=f"Invalid JSON data: {model!r}")
+            raise APIError(400, f"Invalid JSON data: {model!r}")
         if not set(model).issubset(set(model_types)):
-            raise web.HTTPError(400, reason=f"Invalid JSON keys: {model!r}")
+            raise APIError(400, f"Invalid JSON keys: {model!r}")
         for key, value in model.items():
             if not isinstance(value, model_types[key]):
-                raise web.HTTPError(
+                raise APIError(
                     400, f"{name}.{key} must be {model_types[key]}, not: {type(value)!r}"
                 )
 
@@ -243,21 +239,21 @@ class APIHandler(BaseHandler):
         self._check_model(model, self._user_model_types, "user")
         for username in model.get("users", []):
             if not isinstance(username, str):
-                raise web.HTTPError(400, "usernames must be str, not %r", type(username))
+                raise APIError(400, f"usernames must be str, not {type(username)}")
 
     def _check_group_model(self, model):
         """Check a request-provided group model from a REST API"""
         self._check_model(model, self._group_model_types, "group")
         for groupname in model.get("groups", []):
             if not isinstance(groupname, str):
-                raise web.HTTPError(400, "group names must be str, not %r", type(groupname))
+                raise APIError(400, f"group names must be str, not {type(groupname)}")
 
     def _check_service_model(self, model):
         """Check a request-provided service model from a REST API"""
         self._check_model(model, self._service_model_types, "service")
         service_name = model.get("name")
         if not isinstance(service_name, str):
-            raise web.HTTPError(400, "Service name must be str, not %r", type(service_name))
+            raise APIError(400, f"Service name must be str, not {type(service_name)}")
 
     def get_api_pagination(self):
         default_limit = self.settings["api_page_default_limit"]
@@ -273,7 +269,7 @@ class APIHandler(BaseHandler):
             offset = abs(int(offset)) if offset is not None else 0
             limit = abs(int(limit))
         except (TypeError, ValueError):
-            raise web.HTTPError(400, "Invalid argument type, offset and limit must be integers")
+            raise APIError(400, "Invalid argument type, offset and limit must be integers")
 
         limit = min(limit, max_limit)
         limit = max(limit, 1)
@@ -321,4 +317,4 @@ class API404(APIHandler):
 
     async def prepare(self):
         await super().prepare()
-        raise web.HTTPError(404)
+        raise APIError(404, "Not found")

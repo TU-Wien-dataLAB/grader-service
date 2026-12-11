@@ -10,7 +10,6 @@ import os
 import uuid
 from urllib.parse import quote, urlencode, urlparse, urlunparse
 
-from tornado import web
 from tornado.auth import OAuth2Mixin
 from tornado.httpclient import AsyncHTTPClient, HTTPClientError, HTTPRequest
 from tornado.httputil import url_concat
@@ -18,6 +17,7 @@ from tornado.log import app_log
 from traitlets import Any, Bool, Dict, List, Unicode, default
 
 from grader_service.auth.login import LogoutHandler
+from grader_service.errors import APIError
 from grader_service.handlers.base_handler import BaseHandler
 from grader_service.utils import url_path_join
 
@@ -144,24 +144,24 @@ class OAuthCallbackHandler(BaseHandler):
         cookie_state = self.get_state_cookie()
         url_state = self.get_state_url()
         if not cookie_state:
-            raise web.HTTPError(400, reason="OAuth state missing from cookies")
+            raise APIError(400, "OAuth state missing from cookies")
         if not url_state:
-            raise web.HTTPError(400, reason="OAuth state missing from URL")
+            raise APIError(400, "OAuth state missing from URL")
         if cookie_state != url_state:
             self.log.warning(f"OAuth state mismatch: {cookie_state} != {url_state}")
-            raise web.HTTPError(400, reason="OAuth state mismatch")
+            raise APIError(400, "OAuth state mismatch")
 
     def check_error(self):
         """Check the OAuth code"""
         error = self.get_argument("error", False)
         if error:
             message = self.get_argument("error_description", error)
-            raise web.HTTPError(400, reason=f"OAuth error: {message}")
+            raise APIError(400, f"OAuth error: {message}")
 
     def check_code(self):
         """Check the OAuth code"""
         if not self.get_argument("code", False):
-            raise web.HTTPError(400, reason="OAuth callback made without a code")
+            raise APIError(400, "OAuth callback made without a code")
 
     def check_arguments(self):
         """Validate the arguments of the redirect
@@ -201,7 +201,7 @@ class OAuthCallbackHandler(BaseHandler):
         self.check_arguments()
         user = await self.login_user()
         if user is None:
-            raise web.HTTPError(403, reason=self.authenticator.custom_403_message)
+            raise APIError(403, self.authenticator.custom_403_message)
 
         self.redirect(self.get_next_url(user))
 
@@ -789,7 +789,7 @@ class OAuthenticator(Authenticator):
         """
         code = handler.get_argument("code")
         if not code:
-            raise web.HTTPError(400, reason="Authentication Cancelled.")
+            raise APIError(400, "Authentication Cancelled.")
 
         params = {
             "code": code,
@@ -827,11 +827,11 @@ class OAuthenticator(Authenticator):
         )
 
         if "error_description" in token_info:
-            raise web.HTTPError(
+            raise APIError(
                 403, f"An access token was not returned: {token_info['error_description']}"
             )
         elif "access_token" not in token_info:
-            raise web.HTTPError(500, reason=f"Bad response: {token_info}")
+            raise APIError(500, f"Bad response: {token_info}")
 
         return token_info
 

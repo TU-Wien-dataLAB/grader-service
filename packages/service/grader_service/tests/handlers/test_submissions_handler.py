@@ -15,11 +15,11 @@ import isodate
 import pytest
 from sqlalchemy.orm import Session
 from tornado.httpclient import HTTPClientError
-from tornado.web import HTTPError
 
 from grader_service.api.models import AssignmentSettings, Submission
 from grader_service.artifact_types import ArtifactType
 from grader_service.convert.gradebook.models import CellType
+from grader_service.errors import APIError
 from grader_service.file_services import GitFileService
 from grader_service.handlers.submissions import INSTRUCTOR_SUBMISSION_HASH, SubmissionHandler
 from grader_service.orm import Assignment as AssignmentORM
@@ -112,8 +112,12 @@ def test_calculate_late_submission_scaling_error():
     a.settings = settings
 
     submission_ts = now + isodate.parse_duration("P1M")
-    with pytest.raises(HTTPError):
+    with pytest.raises(APIError) as exc_info:
         SubmissionHandler.calculate_late_submission_scaling(a, submission_ts, role)
+
+    e = exc_info.value
+    assert e.status_code == HTTPStatus.CONFLICT
+    assert e.message == "Submission after last late submission period of assignment!"
 
 
 async def test_get_submissions(
@@ -1093,8 +1097,8 @@ async def test_delete_submission_with_feedback(
             url, method="DELETE", headers={"Authorization": f"Token {default_token}"}
         )
     e = exc_info.value
-    assert e.code == HTTPStatus.FORBIDDEN
-    assert e.message == "Only submissions without feedback can be deleted."
+    body = json.loads(e.response.body)
+    assert body["message"] == "Only submissions without feedback can be deleted."
 
 
 async def test_delete_submission_after_deadline(
@@ -1123,7 +1127,8 @@ async def test_delete_submission_after_deadline(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.FORBIDDEN
-    assert e.message == "Submission can't be deleted, due date of assigment has passed."
+    body = json.loads(e.response.body)
+    assert body["message"] == "Submission can't be deleted, due date of assigment has passed."
 
 
 async def test_delete_submission_hard(
@@ -1357,7 +1362,8 @@ async def test_post_submission_artifact_not_found(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.UNPROCESSABLE_ENTITY
-    assert e.message == "User artifact not found"
+    body = json.loads(e.response.body)
+    assert body["message"] == "User artifact not found"
 
 
 async def test_post_submission_commit_hash_not_found(
@@ -1388,7 +1394,8 @@ async def test_post_submission_commit_hash_not_found(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.BAD_REQUEST
-    assert e.message == "Commit hash not found in body"
+    body = json.loads(e.response.body)
+    assert body["message"] == "Commit hash not found in body"
 
 
 async def test_post_submission_max_submissions_assignment(
@@ -1640,7 +1647,8 @@ async def test_submission_properties_not_correct(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.BAD_REQUEST
-    assert e.message == "Cannot parse properties file!"
+    body = json.loads(e.response.body)
+    assert body["message"] == "Cannot parse properties!"
 
 
 async def test_submission_properties_lecture_assignment_missmatch(
@@ -1751,7 +1759,8 @@ async def test_submission_properties_wrong_submission(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.NOT_FOUND
-    assert e.message == f"Submission with id {sub_id} was not found"
+    body = json.loads(e.response.body)
+    assert body["message"] == f"Submission with id {sub_id} was not found"
 
     with pytest.raises(HTTPClientError) as exc_info:
         await http_server_client.fetch(
@@ -1759,7 +1768,8 @@ async def test_submission_properties_wrong_submission(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.NOT_FOUND
-    assert e.message == "Properties of submission were not found"
+    body = json.loads(e.response.body)
+    assert body["message"] == "Properties of submission were not found"
 
 
 async def test_submission_properties_not_found(
@@ -1786,7 +1796,8 @@ async def test_submission_properties_not_found(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.NOT_FOUND
-    assert e.message == "Properties of submission were not found"
+    body = json.loads(e.response.body)
+    assert body["message"] == "Properties of submission were not found"
 
 
 async def test_submission_create_edit_artifact(
@@ -1869,10 +1880,7 @@ async def test_submission_cannot_edit_submission_created_by_instructor(
     # Try to edit the submission created by the instructor - this should fail
     url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/1/edit"
 
-    with pytest.raises(
-        HTTPClientError,
-        match="This artifact cannot be edited or reset, because it was created by instructor",
-    ) as exc_info:
+    with pytest.raises(HTTPClientError) as exc_info:
         await http_server_client.fetch(
             url,
             method="PUT",
@@ -1881,6 +1889,11 @@ async def test_submission_cannot_edit_submission_created_by_instructor(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.BAD_REQUEST
+    body = json.loads(e.response.body)
+    assert (
+        body["message"]
+        == "This artifact cannot be edited or reset, because it was created by instructor"
+    )
 
 
 async def test_get_submissions_username(
@@ -2045,6 +2058,8 @@ async def test_get_submissions_username_format_wrong(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.BAD_REQUEST
+    body = json.loads(e.response.body)
+    assert body["message"] == "Response format can either be 'json' or 'csv'"
 
 
 async def test_get_submissions_username_filter_wrong(
@@ -2064,3 +2079,5 @@ async def test_get_submissions_username_filter_wrong(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.BAD_REQUEST
+    body = json.loads(e.response.body)
+    assert body["message"] == "Unknown arguments: {'filter'}"

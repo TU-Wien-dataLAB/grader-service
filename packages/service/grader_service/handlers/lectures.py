@@ -9,7 +9,6 @@ from http import HTTPStatus
 import tornado
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.exc import ObjectDeletedError
-from tornado.web import HTTPError
 
 from grader_service.api.models.lecture import Lecture as LectureModel
 from grader_service.errors import APIError
@@ -128,12 +127,12 @@ class LectureObjectHandler(GraderBaseHandler):
         if self.user.is_admin:
             lecture = self.get_lecture(lecture_id)
             if lecture is None:
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason="Lecture was not found")
+                raise APIError(HTTPStatus.NOT_FOUND, "Lecture was not found")
         else:
             role = self.get_role(lecture_id)
             lecture = role.lecture
             if lecture.deleted == DeleteState.deleted:
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason="Lecture was not found")
+                raise APIError(HTTPStatus.NOT_FOUND, "Lecture was not found")
         self.write_json(lecture)
 
     @authorize([Scope.instructor, Scope.admin])
@@ -150,7 +149,7 @@ class LectureObjectHandler(GraderBaseHandler):
 
         :param lecture_id: id of the lecture
         :type lecture_id: int
-        :raises HTTPError: throws err if lecture was already deleted
+        :raises APIError: throws err if lecture was already deleted
         or was not found
 
         """
@@ -160,20 +159,18 @@ class LectureObjectHandler(GraderBaseHandler):
         try:
             lecture = self.get_lecture(lecture_id)
             if lecture is None:
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason="Lecture was not found")
+                raise APIError(HTTPStatus.NOT_FOUND, "Lecture was not found")
 
             if hard_delete:
                 if not self.user.is_admin:
-                    raise HTTPError(
-                        HTTPStatus.FORBIDDEN, reason="Only Admins can hard-delete lecture."
-                    )
+                    raise APIError(HTTPStatus.FORBIDDEN, "Only Admins can hard-delete lecture.")
 
                 self.session.delete(lecture)
                 self.session.commit()
                 await self.file_service.delete_lecture_files(lecture)
             else:
                 if lecture.deleted == DeleteState.deleted:
-                    raise HTTPError(HTTPStatus.NOT_FOUND, reason="Lecture was deleted.")
+                    raise APIError(HTTPStatus.NOT_FOUND, "Lecture was deleted.")
 
                 # Collect previous duplicates and delete them before commit
                 # to prevent UNIQUE constraint violations when soft-deleting current assignments
@@ -201,7 +198,7 @@ class LectureObjectHandler(GraderBaseHandler):
             self.write("OK")
         except ObjectDeletedError:
             self.session.rollback()
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Assignment was not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "Lecture was not found")
         except Exception:
             self.session.rollback()
             raise

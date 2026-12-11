@@ -5,7 +5,7 @@
 # LICENSE file in the root directory of this source tree.
 from http import HTTPStatus
 
-from tornado.web import HTTPError
+from grader_service.errors import APIError
 
 
 def parse_ids(*args: int | str) -> int | tuple[int, ...]:
@@ -19,7 +19,7 @@ def parse_ids(*args: int | str) -> int | tuple[int, ...]:
     try:
         ids = tuple(int(id) for id in args)
     except ValueError:
-        raise HTTPError(HTTPStatus.BAD_REQUEST, reason="All IDs have to be numerical")
+        raise APIError(HTTPStatus.BAD_REQUEST, "All IDs have to be numerical")
     if len(ids) == 1:
         return ids[0]
     return ids

@@ -6,7 +6,6 @@ import isodate
 import tornado
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import ObjectDeletedError
-from tornado.web import HTTPError
 
 from grader_service.api.models.assignment import Assignment as AssignmentModel
 from grader_service.api.models.assignment_settings import AssignmentSettings
@@ -38,16 +37,15 @@ def validate_assignment_settings(settings: AssignmentSettings | None):
                 raise TypeError
             s = period.scaling
         except (isodate.isoerror.ISO8601Error, TypeError, ValueError):
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason="Invalid settings!")
+            raise APIError(HTTPStatus.BAD_REQUEST, "Invalid settings!")
         if d <= current_period:
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason="Period lengths are not increasing!)")
+            raise APIError(HTTPStatus.BAD_REQUEST, "Period lengths are not increasing!)")
         if s <= 0.0 or s >= 1.0:
-            raise HTTPError(
-                HTTPStatus.BAD_REQUEST,
-                reason="Score scaling has to be between 0.0 and 1.0 exclusive!",
+            raise APIError(
+                HTTPStatus.BAD_REQUEST, "Score scaling has to be between 0.0 and 1.0 exclusive!"
             )
         if s >= curr_scaling:
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason="Score scaling is not decreasing!")
+            raise APIError(HTTPStatus.BAD_REQUEST, "Score scaling is not decreasing!")
         current_period = d
         curr_scaling = s
 
@@ -67,7 +65,7 @@ class AssignmentBaseHandler(GraderBaseHandler):
 
         :param lecture_id: id of the lecture
         :type lecture_id: int
-        :raises HTTPError: throws err if lecture is deleted
+        :raises APIError: throws err if lecture is deleted
         """
         lecture_id = parse_ids(lecture_id)
         self.validate_parameters("include-submissions")
@@ -75,12 +73,12 @@ class AssignmentBaseHandler(GraderBaseHandler):
         if self.user.is_admin:
             lecture = self.get_lecture(lecture_id=lecture_id)
             if lecture is None:
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason="Lecture not found")
+                raise APIError(HTTPStatus.NOT_FOUND, "Lecture not found")
             assignments = lecture.assignments
         else:
             role = self.get_role(lecture_id)
             if role.lecture.deleted == DeleteState.deleted:
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason="Lecture not found")
+                raise APIError(HTTPStatus.NOT_FOUND, "Lecture not found")
 
             if role.role == Scope.student:  # students do not get assignments that are created
                 assignments = (
@@ -132,7 +130,7 @@ class AssignmentBaseHandler(GraderBaseHandler):
         self.validate_parameters()
         role = self.get_role(lecture_id)
         if role.lecture.deleted == DeleteState.deleted:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Lecture was deleted")
+            raise APIError(HTTPStatus.NOT_FOUND, "Lecture was deleted")
         try:
             body = tornado.escape.json_decode(self.request.body)
             assignment_model = AssignmentModel.from_dict(body)
@@ -153,14 +151,15 @@ class AssignmentBaseHandler(GraderBaseHandler):
         )
 
         if assignment_with_name is not None:
-            raise HTTPError(HTTPStatus.CONFLICT, reason="Assignment name is already being used")
+            raise APIError(HTTPStatus.CONFLICT, "Assignment name is already being used")
         if assignment_model.settings is None:
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason="Assignment missing settings key")
+            raise APIError(HTTPStatus.BAD_REQUEST, "Assignment missing settings key")
         if (assignment_model.settings.max_submissions is not None) and (
             assignment_model.settings.max_submissions < 1
         ):
-            msg = "Maximum number of submissions cannot be smaller than 1!"
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason=msg)
+            raise APIError(
+                HTTPStatus.BAD_REQUEST, "Maximum number of submissions cannot be smaller than 1!"
+            )
         validate_assignment_settings(assignment_model.settings)
 
         assignment.lectid = lecture_id
@@ -175,9 +174,7 @@ class AssignmentBaseHandler(GraderBaseHandler):
         except IntegrityError as e:
             self.log.error(e)
             self.session.rollback()
-            raise HTTPError(
-                HTTPStatus.UNPROCESSABLE_ENTITY, reason="Cannot add object to database."
-            )
+            raise APIError(HTTPStatus.UNPROCESSABLE_ENTITY, "Cannot add object to database.")
         self.set_status(HTTPStatus.CREATED)
         self.write_json(assignment)
 
@@ -199,7 +196,7 @@ class AssignmentObjectHandler(GraderBaseHandler):
         :type lecture_id: int
         :param assignment_id: id of the assignment
         :type assignment_id: int
-        :raises HTTPError: throws err if assignment was not found
+        :raises APIError: throws err if assignment was not found
         """
         lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
         self.validate_parameters("recalc-scores")
@@ -219,11 +216,11 @@ class AssignmentObjectHandler(GraderBaseHandler):
         )
 
         if (assignment_with_name is not None) and (assignment_with_name.id != assignment_id):
-            raise HTTPError(HTTPStatus.CONFLICT, reason="Assignment name is already being used")
+            raise APIError(HTTPStatus.CONFLICT, "Assignment name is already being used")
         if (assignment_model.settings.max_submissions is not None) and (
             assignment_model.settings.max_submissions < 1
         ):
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason="Max num submissions < 1!")
+            raise APIError(HTTPStatus.BAD_REQUEST, "Max num submissions < 1!")
         validate_assignment_settings(assignment_model.settings)
 
         assignment.name = assignment_model.name
@@ -232,7 +229,7 @@ class AssignmentObjectHandler(GraderBaseHandler):
             assignment.properties is not None
         ):
             model = GradeBookModel.from_dict(json.loads(assignment.properties))
-            _check_full_auto_grading(self, model)
+            _check_full_auto_grading(model)
 
         assignment.settings = assignment_model.settings
 
@@ -261,7 +258,7 @@ class AssignmentObjectHandler(GraderBaseHandler):
         :type lecture_id: int
         :param assignment_id: id of the assignment
         :type assignment_id: int
-        :raises HTTPError: throws err if assignment was not found
+        :raises APIError: throws err if assignment was not found
         """
         lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
         self.validate_parameters()
@@ -272,7 +269,7 @@ class AssignmentObjectHandler(GraderBaseHandler):
         else:
             role: Role = self.get_role(lecture_id=lecture_id)
             if role.role == Scope.student and (assignment.status in ("created", "pushed")):
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason="Assignment not found")
+                raise APIError(HTTPStatus.NOT_FOUND, "Assignment not found")
             self.write_json(assignment)
 
     @authorize([Scope.instructor, Scope.admin])
@@ -287,7 +284,7 @@ class AssignmentObjectHandler(GraderBaseHandler):
         :type lecture_id: int
         :param assignment_id: id of the assignment
         :type assignment_id: int
-        :raises HTTPError: throws err if lecture was not found, assignment was not found or deleted
+        :raises APIError: throws err if lecture was not found, assignment was not found or deleted
         """
         lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
         self.validate_parameters("hard_delete")
@@ -296,17 +293,15 @@ class AssignmentObjectHandler(GraderBaseHandler):
         try:
             lecture = self.get_lecture(lecture_id=lecture_id)
             if lecture is None:
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason="Lecture not found")
+                raise APIError(HTTPStatus.NOT_FOUND, "Lecture not found")
 
             assignment = self.get_assignment(lecture_id, assignment_id)
             if assignment is None:
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason="Assignment was not found")
+                raise APIError(HTTPStatus.NOT_FOUND, "Assignment was not found")
 
             if hard_delete:
                 if not self.user.is_admin:
-                    raise HTTPError(
-                        HTTPStatus.FORBIDDEN, reason="Only Admins can hard-delete assignment."
-                    )
+                    raise APIError(HTTPStatus.FORBIDDEN, "Only Admins can hard-delete assignment.")
 
                 self.session.delete(assignment)
                 self.session.commit()
@@ -315,7 +310,7 @@ class AssignmentObjectHandler(GraderBaseHandler):
                 )
             else:
                 if assignment.deleted == DeleteState.deleted:
-                    raise HTTPError(HTTPStatus.NOT_FOUND, reason="Assignment was deleted.")
+                    raise APIError(HTTPStatus.NOT_FOUND, "Assignment was deleted.")
 
                 self.validate_assignment_for_soft_delete(assignment=assignment)
                 previously_deleted = self.delete_previous_assignment(
@@ -333,7 +328,7 @@ class AssignmentObjectHandler(GraderBaseHandler):
             self.write("OK")
         except ObjectDeletedError:
             self.session.rollback()
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Assignment was not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "Assignment was not found")
         except Exception:
             self.session.rollback()
             raise
@@ -362,7 +357,7 @@ class AssignmentResetHandler(GraderBaseHandler):
         lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
         assignment = self.get_assignment(lecture_id, assignment_id)
         if assignment.status != "released":
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Assignment was not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "Assignment was not found")
 
         await self.file_service.init_user_files(
             assignment, username=self.user.name, comment="Reset Assignment"
@@ -390,7 +385,7 @@ class AssignmentPropertiesHandler(GraderBaseHandler):
         :type lecture_id: int
         :param assignment_id: id of the assignment
         :type assignment_id: int
-        :raises HTTPError: if assignment or their properties not found
+        :raises APIError: if assignment or its properties not found
         """
         lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
 
@@ -405,7 +400,7 @@ class AssignmentPropertiesHandler(GraderBaseHandler):
             else:
                 self.write(assignment.properties)
         else:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Assignment not found")
+            raise APIError(HTTPStatus.NOT_FOUND, "Assignment not found")
 
     @authorize([Scope.tutor, Scope.instructor])
     async def put(self, lecture_id: int, assignment_id: int):
@@ -416,7 +411,7 @@ class AssignmentPropertiesHandler(GraderBaseHandler):
         :type lecture_id: int
         :param assignment_id: id of the assignment
         :type assignment_id: int
-        :raises HTTPError: throws err if the assignment was not found
+        :raises APIError: throws err if the assignment was not found
         """
         lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
         self.validate_parameters()
@@ -427,26 +422,29 @@ class AssignmentPropertiesHandler(GraderBaseHandler):
         # Check if assignment contains no cells that
         # need manual grading if assignment is fully auto grade
         if assignment.settings.autograde_type == "full_auto":
-            _check_full_auto_grading(self, model)
+            _check_full_auto_grading(model)
 
         assignment.properties = properties_string
         assignment.points = model.max_score
         self.session.commit()
 
 
-def _check_full_auto_grading(self: GraderBaseHandler, model):
+def _check_full_auto_grading(model: GradeBookModel) -> None:
     """Check if the assignment notebook contains manually graded cells
 
-    If cells are found, throw error.
-    :param self: handler class
+    If cells are found, throw APIError.
     :param model: the notebook which is being tested
-    :return: void"""
+    :return: None
+    """
     for nb in model.notebooks.values():
-        if len(nb.task_cells_dict) > 0:
-            msg = "Fully autograded notebook cannot contain task cells!"
-            raise HTTPError(HTTPStatus.CONFLICT, reason=msg)
+        if nb.task_cells_dict:
+            raise APIError(
+                HTTPStatus.CONFLICT, "Fully autograded notebook cannot contain task cells!"
+            )
         grades = set(nb.grade_cells_dict.keys())
         solutions = set(nb.solution_cells_dict.keys())
-        if len(grades & solutions) > 0:
-            msg = "Fully autograded notebook cannot contain manually graded cells!"
-            raise HTTPError(HTTPStatus.CONFLICT, reason=msg)
+        if grades & solutions:
+            raise APIError(
+                HTTPStatus.CONFLICT,
+                "Fully autograded notebook cannot contain manually graded cells!",
+            )

@@ -534,7 +534,8 @@ async def test_put_assignment_deleted_assignment(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.NOT_FOUND
-    assert e.message == f"Assignment with id {post_assignment.id} was not found"
+    body = json.loads(e.response.body)
+    assert body["message"] == f"Assignment with id {post_assignment.id} was not found"
 
 
 async def test_put_assignment_no_point_changes(
@@ -828,7 +829,8 @@ async def test_delete_assignment(
 
     e = exc_info.value
     assert e.code == HTTPStatus.NOT_FOUND
-    assert e.message == f"Assignment with id {post_assignment.id} was not found"
+    body = json.loads(e.response.body)
+    assert body["message"] == f"Assignment with id {post_assignment.id} was not found"
 
 
 async def test_delete_assignment_deleted_assignment(
@@ -876,7 +878,8 @@ async def test_delete_assignment_deleted_assignment(
 
     e = exc_info.value
     assert e.code == HTTPStatus.NOT_FOUND
-    assert e.message == f"Assignment with id {post_assignment.id} was not found"
+    body = json.loads(e.response.body)
+    assert body["message"] == f"Assignment with id {post_assignment.id} was not found"
 
 
 async def test_delete_assignment_not_found(
@@ -1107,7 +1110,8 @@ async def test_delete_assignment_hard(
 
     e = exc_info.value
     assert e.code == HTTPStatus.NOT_FOUND
-    assert e.message == f"Assignment with id {a_id} was not found"
+    body = json.loads(e.response.body)
+    assert body["message"] == f"Assignment with id {a_id} was not found"
 
     assignments = session.query(AssignmentORM).filter(AssignmentORM.lectid == l_id).all()
     assert len(assignments) == 0
@@ -1190,7 +1194,8 @@ async def test_delete_assignment_hard_with_submissions(
 
     e = exc_info.value
     assert e.code == HTTPStatus.NOT_FOUND
-    assert e.message == f"Assignment with id {a_id} was not found"
+    body = json.loads(e.response.body)
+    assert body["message"] == f"Assignment with id {a_id} was not found"
 
     assignments = session.query(AssignmentORM).filter(AssignmentORM.lectid == l_id).all()
     assert len(assignments) == 0

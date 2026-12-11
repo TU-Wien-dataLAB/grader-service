@@ -17,8 +17,8 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
-from tornado.web import HTTPError
 
+from grader_service.errors import APIError
 from grader_service.handlers.lti import LTIJWKSHandler
 from grader_service.plugins.base import (
     _PLUGIN_REGISTRY,
@@ -469,14 +469,16 @@ class TestBearerTokenRequest:
     async def test_request_bearer_token_no_client_id(self):
         plugin = LTISyncGrades()
         platform = LTIPlatformConfig(name="T", url_pattern="", client_id="", token_url="http://x")
-        with pytest.raises(HTTPError, match="client_id"):
+        with pytest.raises(APIError) as exc_info:
             await plugin.request_bearer_token(platform)
+        assert exc_info.value.message == "client_id not set for platform 'T'"
 
     async def test_request_bearer_token_no_token_url(self):
         plugin = LTISyncGrades()
         platform = LTIPlatformConfig(name="T", url_pattern="", client_id="cid", token_url="")
-        with pytest.raises(HTTPError, match="token_url"):
+        with pytest.raises(APIError) as exc_info:
             await plugin.request_bearer_token(platform)
+        assert exc_info.value.message == "token_url not set for platform 'T'"
 
 
 # ---------------------------------------------------------------------------
@@ -513,14 +515,16 @@ class TestMultiPlatformSync:
     async def test_start_no_submissions(self, lti_plugin, sample_systems_config):
         lti_plugin.systems = sample_systems_config
         lti_plugin._parse_systems()
-        with pytest.raises(HTTPError, match="No submissions"):
+        with pytest.raises(APIError) as exc_info:
             await lti_plugin.start({}, {}, [])
+        assert exc_info.value.message == "No submissions to sync"
 
     @pytest.mark.asyncio
     async def test_start_no_systems(self, lti_plugin):
         lti_plugin.systems = []
-        with pytest.raises(HTTPError, match="No LTI systems configured"):
+        with pytest.raises(APIError) as exc_info:
             await lti_plugin.start({}, {}, [{"id": 1}])
+        assert exc_info.value.message == "No LTI systems configured"
 
     @pytest.mark.asyncio
     async def test_start_selects_platforms(self, lti_plugin, sample_systems_config):
