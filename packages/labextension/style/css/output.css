@@ -3828,6 +3828,9 @@
   .dark\:border-\[\#9C7DB2\]:is(.dark *) {
     border-color: #9C7DB2;
   }
+  .dark\:border-\[\#0099E6\]:is(.dark *) {
+    border-color: #0099E6;
+  }
   .dark\:border-\[\#587C85\]:is(.dark *) {
     border-color: #587C85;
   }
@@ -3872,6 +3875,9 @@
   }
   .dark\:bg-\[\#402B20\]:is(.dark *) {
     background-color: #402B20;
+  }
+  .dark\:bg-\[\#002738\]:is(.dark *) {
+    background-color: #002738;
   }
   .dark\:bg-\[\#06066A\]:is(.dark *) {
     background-color: #06066A;
@@ -3933,6 +3939,9 @@
   .dark\:fill-\[\#7AAE19\]:is(.dark *) {
     fill: #7AAE19;
   }
+  .dark\:fill-\[\#0099E6\]:is(.dark *) {
+    fill: #0099E6;
+  }
   .dark\:fill-\[\#E77D45\]:is(.dark *) {
     fill: #E77D45;
   }
@@ -3951,8 +3960,14 @@
   .dark\:text-\[\#8D8D8D\]:is(.dark *) {
     color: #8D8D8D;
   }
+  .dark\:text-\[\#002738\]:is(.dark *) {
+    color: #002738;
+  }
   .dark\:text-\[\#E72639\]:is(.dark *) {
     color: #E72639;
+  }
+  .dark\:text-\[\#F0F0F0\]:is(.dark *) {
+    color: #F0F0F0;
   }
   .dark\:text-green-400:is(.dark *) {
     color: var(--color-green-400);
@@ -4057,14 +4072,8 @@
   .dark\:data-\[state\=checked\]\:bg-primary-foreground:is(.dark *)[data-state="checked"] {
     background-color: var(--primary-foreground);
   }
-  .dark\:data-\[state\=selected\]\:bg-\[\#1E293B\]:is(.dark *)[data-state="selected"] {
-    background-color: #1E293B;
-  }
   .dark\:data-\[state\=selected\]\:bg-\[\#2A3338\]:is(.dark *)[data-state="selected"] {
     background-color: #2A3338;
-  }
-  .dark\:data-\[state\=selected\]\:bg-\[\#141d27\]:is(.dark *)[data-state="selected"] {
-    background-color: #141d27;
   }
   .dark\:data-\[state\=unchecked\]\:bg-foreground:is(.dark *)[data-state="unchecked"] {
     background-color: var(--foreground);

@@ -19,14 +19,14 @@ export const UpcomingAssignmentCard = ({ assignment }: { assignment: UpcomingAss
     <div className="flex relative flex-col bg-background p-1.5 items-center justify-center shrink-0">
       {deadline ? (
         <>
-          <h6 className="text-[#1E1E1E] font-semibold text-[14px]">{deadline.date}</h6>
+          <h6 className="text-[#1E1E1E] dark:text-[#F0F0F0] font-semibold text-[14px]">{deadline.date}</h6>
           <h6 className="text-secondary-background text-[12px]">{deadline.time}</h6>
           <DeadlineIcon
             assignment={assignment}
           />
         </>
       ) : (
-        <CalendarX className="text-[#1E1E1E] size-6 my-2 mx-3" />
+        <CalendarX className="text-[#1E1E1E] dark:text-[#F0F0F0] size-6 my-2 mx-3" />
       )
     }
     </div>
@@ -39,7 +39,7 @@ export const UpcomingAssignmentCard = ({ assignment }: { assignment: UpcomingAss
           <StudentAssignmentBadge status={status} />
         }
       </CardHeader>
-      <CardDescription className="text-[12px] text-[#1E1E1E] py-1">
+      <CardDescription className="text-[12px] text-[#1E1E1E] dark:text-[#F0F0F0] py-1">
         {assignment.lecture.name}
       </CardDescription>
     </div>
