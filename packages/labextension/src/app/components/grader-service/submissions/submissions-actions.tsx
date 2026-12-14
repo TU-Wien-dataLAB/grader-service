@@ -14,11 +14,14 @@ import {
 import { SynchronizeGradesWithLTIDialog } from './synchronize-with-lti';
 import { ExportSubmissionsDialog } from './export-submissions';
 import { RowSelectionState } from '@tanstack/react-table';
+import { Submission } from '../../../../model/submission';
 
 type TProps = {
   setOpenNewSubmission: (val: boolean) => void;
   lectureId: number;
   selectedSubmissions: RowSelectionState;
+  onRowSelectionChange: React.Dispatch<React.SetStateAction<RowSelectionState>>;
+  submissions: Submission[];
 };
 
 export const SubmissionsActions = (props: TProps) => {
@@ -58,9 +61,11 @@ export const SubmissionsActions = (props: TProps) => {
 
       {openSynchronizeGradesDialog && (
         <SynchronizeGradesWithLTIDialog
+          submissions={props.submissions}
           openDialog={openSynchronizeGradesDialog}
           setOpenDialog={setOpenSynchronizeGradesDialog}
           selectedSubmissions={props.selectedSubmissions}
+          onRowSelectionChange={props.onRowSelectionChange}
         />
       )}
       {openExportSubmissionsDialog && (

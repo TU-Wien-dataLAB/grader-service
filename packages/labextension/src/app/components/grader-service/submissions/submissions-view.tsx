@@ -208,6 +208,8 @@ export const SubmissionsView = (props: TProps) => {
             lectureId={lectureId}
             setOpenNewSubmission={setOpenNewSubmission}
             selectedSubmissions={rowSelection}
+            onRowSelectionChange={setRowSelection}
+            submissions={submissionsList}
           />
         </div>
       </div>
