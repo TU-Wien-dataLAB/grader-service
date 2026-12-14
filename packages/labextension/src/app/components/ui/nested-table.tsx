@@ -20,8 +20,8 @@ import type {
   RowSelectionState
 } from '@tanstack/react-table';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { Button } from '../../../shadcn-components/ui/button';
-import { Checkbox } from '../../../shadcn-components/ui/checkbox';
+import { Button } from '../../shadcn-components/ui/button';
+import { Checkbox } from '../../shadcn-components/ui/checkbox';
 import {
   Table,
   TableBody,
@@ -29,9 +29,9 @@ import {
   TableHead,
   TableHeader,
   TableRow
-} from '../../../shadcn-components/ui/table';
-import { NoResultsFoundIcon } from '../../../../assets/no-results-found-icon';
-import { EmptyState } from '../../utils/empty-state';
+} from '../../shadcn-components/ui/table';
+import { NoResultsFoundIcon } from '../../../assets/no-results-found-icon';
+import { EmptyState } from '../utils/empty-state';
 
 // custom function that checks if a cell value is included in the filters' list
 const filterFn_valueInList: FilterFn<any, any> = (
@@ -151,17 +151,6 @@ export function selectColumn<T>(): DataTableColumnDef<T> {
               className="ml-1 block h-2.5 w-2.5 border-b-[1.5px] border-l-[1.5px] border-[#8D8D8D]"
             />
           )}
-          {/*  <CornerDownRight*/}
-          {/*    className="absolute top-0 size-4 text-border"*/}
-          {/*    style={{ left: (row.depth - 1) * INDENT_STEP }}*/}
-          {/*  />*/}
-          {/*)}*/}
-          {/*<div*/}
-          {/*  className="absolute top-0"*/}
-          {/*  style={{ left: row.depth * INDENT_STEP }}*/}
-          {/*>*/}
-          {/*  <RowCheckbox row={row} />*/}
-          {/*</div>*/}
         </div>
       )
   };

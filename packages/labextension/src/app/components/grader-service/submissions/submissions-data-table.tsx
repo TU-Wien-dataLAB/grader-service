@@ -18,8 +18,8 @@ import {
   expanderColumn,
   selectColumn,
   RowCheckbox
-} from '../../ui/nested-table/nested-table';
-import type { DataTableColumnDef } from '../../ui/nested-table/nested-table';
+} from '../../ui/nested-table';
+import type { DataTableColumnDef } from '../../ui/nested-table';
 import { Submission } from '../../../../model/submission';
 import { SubmissionDetailsDialog } from './submission-details-dialog';
 import { toSubmissionRows } from './utils';
