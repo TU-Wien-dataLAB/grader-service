@@ -1175,10 +1175,6 @@
     border-left-style: var(--tw-border-style);
     border-left-width: 1px;
   }
-  .border-l-2 {
-    border-left-style: var(--tw-border-style);
-    border-left-width: 2px;
-  }
   .border-dashed {
     --tw-border-style: dashed;
     border-style: dashed;
@@ -1525,9 +1521,6 @@
   }
   .fill-red-700 {
     fill: var(--color-red-700);
-  }
-  .fill-secondary {
-    fill: var(--secondary);
   }
   .fill-secondary-background {
     fill: var(--secondary-background);
@@ -2114,10 +2107,6 @@
   .running {
     animation-play-state: running;
   }
-  .not-last\:border-b:not(:last-child) {
-    border-bottom-style: var(--tw-border-style);
-    border-bottom-width: 1px;
-  }
   .not-empty\:scroll-py-1:not(:empty) {
     scroll-padding-block: var(--spacing);
   }
@@ -2429,10 +2418,6 @@
     content: var(--tw-content);
     bottom: calc(var(--spacing) * -1.25);
   }
-  .group-data-horizontal\/tabs\:after\:bottom-\[-5px\]:is(:where(.group\/tabs)[data-horizontal] *)::after {
-    content: var(--tw-content);
-    bottom: -5px;
-  }
   .group-data-horizontal\/tabs\:after\:h-0\.5:is(:where(.group\/tabs)[data-horizontal] *)::after {
     content: var(--tw-content);
     height: calc(var(--spacing) * 0.5);
@@ -2672,10 +2657,6 @@
     --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
-  .focus-visible\:ring-3:focus-visible {
-    --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
   .focus-visible\:ring-\[3px\]:focus-visible {
     --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -2713,10 +2694,6 @@
   }
   .focus-visible\:outline-ring:focus-visible {
     outline-color: var(--ring);
-  }
-  .focus-visible\:after\:border-ring:focus-visible::after {
-    content: var(--tw-content);
-    border-color: var(--ring);
   }
   .active\:border-primary:active {
     border-color: var(--primary);
@@ -3549,16 +3526,6 @@
     font-size: var(--text-xs);
     line-height: var(--tw-leading, var(--text-xs--line-height));
   }
-  :is(.\*\*\:data-\[slot\=accordion-trigger-icon\]\:ml-auto *)[data-slot="accordion-trigger-icon"] {
-    margin-left: auto;
-  }
-  :is(.\*\*\:data-\[slot\=accordion-trigger-icon\]\:size-4 *)[data-slot="accordion-trigger-icon"] {
-    width: calc(var(--spacing) * 4);
-    height: calc(var(--spacing) * 4);
-  }
-  :is(.\*\*\:data-\[slot\=accordion-trigger-icon\]\:text-muted-foreground *)[data-slot="accordion-trigger-icon"] {
-    color: var(--muted-foreground);
-  }
   .data-\[slot\=checkbox-group\]\:gap-3[data-slot="checkbox-group"] {
     gap: calc(var(--spacing) * 3);
   }
@@ -3990,9 +3957,6 @@
   .dark\:text-green-400:is(.dark *) {
     color: var(--color-green-400);
   }
-  .dark\:text-muted-foreground:is(.dark *) {
-    color: var(--muted-foreground);
-  }
   .dark\:text-yellow-400:is(.dark *) {
     color: var(--color-yellow-400);
   }
@@ -4090,26 +4054,17 @@
       --tw-ring-color: color-mix(in oklab, var(--destructive) 40%, transparent);
     }
   }
-  .dark\:data-active\:border-input:is(.dark *)[data-active] {
-    border-color: var(--input);
-  }
-  .dark\:data-active\:bg-input\/30:is(.dark *)[data-active] {
-    background-color: var(--input);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--input) 30%, transparent);
-    }
-  }
-  .dark\:data-active\:text-foreground:is(.dark *)[data-active] {
-    color: var(--foreground);
-  }
-  .dark\:group-data-\[variant\=line\]\/tabs-list\:data-active\:border-transparent:is(.dark *):is(:where(.group\/tabs-list)[data-variant="line"] *)[data-active] {
-    border-color: transparent;
-  }
-  .dark\:group-data-\[variant\=line\]\/tabs-list\:data-active\:bg-transparent:is(.dark *):is(:where(.group\/tabs-list)[data-variant="line"] *)[data-active] {
-    background-color: transparent;
-  }
   .dark\:data-\[state\=checked\]\:bg-primary-foreground:is(.dark *)[data-state="checked"] {
     background-color: var(--primary-foreground);
+  }
+  .dark\:data-\[state\=selected\]\:bg-\[\#1E293B\]:is(.dark *)[data-state="selected"] {
+    background-color: #1E293B;
+  }
+  .dark\:data-\[state\=selected\]\:bg-\[\#2A3338\]:is(.dark *)[data-state="selected"] {
+    background-color: #2A3338;
+  }
+  .dark\:data-\[state\=selected\]\:bg-\[\#141d27\]:is(.dark *)[data-state="selected"] {
+    background-color: #141d27;
   }
   .dark\:data-\[state\=unchecked\]\:bg-foreground:is(.dark *)[data-state="unchecked"] {
     background-color: var(--foreground);

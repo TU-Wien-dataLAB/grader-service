@@ -240,7 +240,7 @@ export function NestedTable<T>({
             <TableRow
               key={row.id}
               data-state={row.getIsSelected() && 'selected'}
-              className="data-[state=selected]:bg-[#E0E7EB]"
+              className="data-[state=selected]:bg-[#E0E7EB] dark:data-[state=selected]:bg-[#2A3338]"
             >
               {row.getAllCells().map(cell => (
                 <TableCell key={cell.id}>

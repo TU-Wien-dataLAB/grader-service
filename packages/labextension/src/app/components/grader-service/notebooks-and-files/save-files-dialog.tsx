@@ -212,7 +212,7 @@ export const SaveFilesDialog = (props: ISaveFilesDialogProps) => {
 
                     {unselectedFileTrees.length > 0 && (
                       <Accordion>
-                        <AccordionItem value="unselected-files" className="bg-[#F5F5F5]">
+                        <AccordionItem value="unselected-files" className="bg-[#F5F5F5] dark:bg-[#212121]">
                           <AccordionTrigger>
                             Unselected notebooks & files
                           </AccordionTrigger>

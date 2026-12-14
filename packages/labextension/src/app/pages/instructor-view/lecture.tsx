@@ -368,8 +368,10 @@ export const Lecture = () => {
     );
 
   useEffect(() => {
+    if(lecture) {
     openInFileBrowser(`${lectureBasePath}${lecture.code}`);
-  }, []);
+    }
+  }, [lecture]);
 
   const { status } = useMutationStatus();
 
