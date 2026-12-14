@@ -21,6 +21,7 @@ import {
 } from '../../../services/local-file.service';
 import Submissions from '../../components/grader-service/submissions/submissions';
 import { selectedDirQuery } from '../../../services/queries/files.queries';
+import { StatisticsView } from '../../components/grader-service/statistics/statistics-view';
 
 export const Assignment = () => {
   const params = useParams();
@@ -97,10 +98,15 @@ export const Assignment = () => {
         <TabsContent value="notebooks-and-files" className={'min-h-0'}>
           <FilesView lectureId={lectureId} assignmentId={assignmentId} />
         </TabsContent>
+        <TabsContent value="statistics">
+          <StatisticsView
+            lectureId={lectureId}
+            assignmentId={assignmentId}
+          />
+        </TabsContent>
         <TabsContent value="submissions">
           <Submissions lectureId={lectureId} assignmentId={assignmentId} />
         </TabsContent>
-        <TabsContent value="statistics">Statistics</TabsContent>
       </Tabs>
     </div>
   );
