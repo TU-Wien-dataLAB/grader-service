@@ -368,9 +368,13 @@ export const Lecture = () => {
       checkGroupSymbol(groupKey)
     );
 
-  useEffect(() => {
-    openInFileBrowser(`${lectureBasePath}${lecture.code}`);
-  }, []);
+
+    useEffect(() => {
+      if(lecture) {
+      openInFileBrowser(`${lectureBasePath}${lecture.code}`);
+      }
+    }, [lecture]);
+
 
   const { status } = useMutationStatus();
 
