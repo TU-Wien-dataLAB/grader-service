@@ -16,10 +16,10 @@ import {
 } from '../../components/utils/assignment-metadata';
 import { assignmentQuery } from '../../../services/queries/assignments.queries';
 import {
-  buildFileBasePath,
   lectureBasePath,
   openInFileBrowser
 } from '../../../services/local-file.service';
+import Submissions from '../../components/grader-service/submissions/submissions';
 import { selectedDirQuery } from '../../../services/queries/files.queries';
 import { StatisticsView } from '../../components/grader-service/statistics/statistics-view';
 
@@ -45,14 +45,16 @@ export const Assignment = () => {
   );
 
   useEffect(() => {
-    openInFileBrowser(
-      `${lectureBasePath}${lecture?.code}/${selectedDir}/${assignmentId}`
-    );
-  }, [assignmentId, lecture?.code, selectedDir]);
-
-  const currentPath = buildFileBasePath(lecture.code, 'source', assignmentId);
-
-  console.log('ggg: ', currentPath);
+    if (activeTab === 'submissions') {
+      openInFileBrowser(
+        `${lectureBasePath}${lecture?.code}/manualgrade/${assignmentId}`
+      );
+    } else {
+      openInFileBrowser(
+        `${lectureBasePath}${lecture?.code}/${selectedDir}/${assignmentId}`
+      );
+    }
+  }, [assignmentId, lecture?.code, selectedDir, activeTab]);
 
   return (
     <div
@@ -96,12 +98,14 @@ export const Assignment = () => {
         <TabsContent value="notebooks-and-files" className={'min-h-0'}>
           <FilesView lectureId={lectureId} assignmentId={assignmentId} />
         </TabsContent>
-        <TabsContent value="submissions">Submissions</TabsContent>
         <TabsContent value="statistics">
-          <StatisticsView 
+          <StatisticsView
             lectureId={lectureId}
             assignmentId={assignmentId}
           />
+        </TabsContent>
+        <TabsContent value="submissions">
+          <Submissions lectureId={lectureId} assignmentId={assignmentId} />
         </TabsContent>
       </Tabs>
     </div>

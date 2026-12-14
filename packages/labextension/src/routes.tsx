@@ -9,11 +9,12 @@ import {
 } from './services/queries/lectures.queries';
 import { queryClient } from './widget';
 import { getCurrentUserQuery } from './services/queries/users.queries';
+import { Assignment } from './app/pages/instructor-view/assignment';
+import EditSubmission from './app/components/grader-service/submissions/edit-submission';
 import {
   assignmentQuery,
   assignmentsQuery
 } from './services/queries/assignments.queries';
-import { Assignment } from './app/pages/instructor-view/assignment';
 import { selectedDirQuery } from './services/queries/files.queries';
 
 export const getRoutes = () => {
@@ -55,6 +56,16 @@ export const getRoutes = () => {
               assignmentQuery(Number(params.lid), Number(params.aid))
             )
           ]);
+          return null;
+        }}
+      />
+      <Route
+        path={'lectures/:lid/assignments/:aid/submissions/:sid/edit'}
+        element={<EditSubmission />}
+        loader={async ({ params }) => {
+          await queryClient.query(
+            assignmentQuery(Number(params.lid), Number(params.aid))
+          );
           return null;
         }}
       />
