@@ -174,8 +174,6 @@ class LectureListItemDto(Model):
         :param assignment_count: The assignment_count of this LectureListItemDto.
         :type assignment_count: int
         """
-        if assignment_count is None:
-            raise ValueError("Invalid value for `assignment_count`, must not be `None`")  # noqa: E501
 
         self._assignment_count = assignment_count
 
