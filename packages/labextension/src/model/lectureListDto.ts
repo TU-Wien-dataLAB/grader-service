@@ -14,11 +14,11 @@ export interface LectureListDto {
   /**
    * Current page number (1-based)
    */
-  page: number;
+  page?: number;
   /**
    * Number of lectures per page
    */
-  per_page: number;
+  per_page?: number;
   /**
    * Total number of lectures matching the filters
    */
@@ -26,7 +26,7 @@ export interface LectureListDto {
   /**
    * Total number of pages
    */
-  total_pages: number;
+  total_pages?: number;
   /**
    * Total number of items (unfiltered results)
    */

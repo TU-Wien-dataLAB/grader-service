@@ -96,7 +96,7 @@ components:
         complete: false
     LectureListItemDto:
       type: object
-      required: [ "id", "name", "code", "complete", "assignment_count" ]
+      required: [ "id", "name", "code", "complete" ]
       properties:
         id:
           type: integer
@@ -119,7 +119,7 @@ components:
           format: int64
     LectureListDto:
       type: object
-      required: [ "lectures", "page", "per_page", "total_items", "total_pages" ]
+      required: [ "lectures", "total_items" ]
       properties:
         lectures:
           type: array
@@ -148,7 +148,7 @@ components:
         total_items_unfiltered:
           type: integer
           format: int64
-          description: Total number of pages (unfiltered results)
+          description: Total number of items (unfiltered results)
           example: 15
       example:
         lectures:
