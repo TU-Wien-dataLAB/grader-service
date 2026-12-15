@@ -9,26 +9,22 @@ import json
 from http import HTTPStatus
 from typing import List
 
-import isodate
 import pandas as pd
 import tornado
-from celery import chain
 from sqlalchemy.orm.exc import ObjectDeletedError
 from tornado.web import HTTPError
 
 from grader_service.api.models import UserSubmissionsListDto
 from grader_service.api.models.submission import Submission as SubmissionModel
 from grader_service.api.models.submission_list_item_student_dto import SubmissionListItemStudentDto
-from grader_service.autograding.celery.tasks import (
-    autograde_task,
-    generate_feedback_task,
-    lti_sync_task,
-)
-from grader_service.convert.gradebook.gradebook import Gradebook
 from grader_service.convert.gradebook.models import GradeBookModel
 from grader_service.errors import APIError, ServiceError
 from grader_service.services.file_services import FileServiceError
-from grader_service.services.submissions_service import DEFAULT_PER_PAGE, MAX_PER_PAGE
+from grader_service.services.submissions_service import (
+    DEFAULT_PER_PAGE,
+    INSTRUCTOR_SUBMISSION_HASH,
+    MAX_PER_PAGE,
+)
 from grader_service.handlers.base_handler import GraderBaseHandler, authorize
 from grader_service.handlers.handler_utils import parse_ids
 from grader_service.orm.assignment import Assignment
@@ -38,13 +34,8 @@ from grader_service.orm.submission import AutoStatus, FeedbackStatus, ManualStat
 from grader_service.orm.submission_logs import SubmissionLogs
 from grader_service.orm.submission_properties import SubmissionProperties
 from grader_service.orm.takepart import Role, Scope
-from grader_service.orm.user import User
 from grader_service.plugins.lti import LTISyncGrades
 from grader_service.registry import VersionSpecifier, register_handler
-
-# Commit hash is used to differentiate between submissions created by instructors for students and
-# normal submissions by any user.
-INSTRUCTOR_SUBMISSION_HASH = "0" * 40
 
 
 @register_handler(
@@ -293,188 +284,26 @@ class SubmissionHandler(GraderBaseHandler):
         except KeyError:
             raise HTTPError(400, reason="Commit hash not found in body")
 
-        role = self.get_role(lecture_id)
-        lecture = self.get_lecture(lecture_id)
-        assignment = self.get_assignment(lecture_id, assignment_id)
-        if assignment.status == "complete":
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason="Cannot submit completed assignment!")
-        if role.role == Scope.student and assignment.status != "released":
-            raise HTTPError(HTTPStatus.NOT_FOUND, "Assignment not found")
-        # set utc time
-        submission_ts = datetime.datetime.now(datetime.timezone.utc)
-        # use implicit utc time to compare with database objects
-        # submission_ts = submission_ts.replace(tzinfo=None)
-
-        if assignment.settings.max_submissions and role.role < Scope.tutor:
-            submissions = assignment.submissions
-            user_submissions = [s for s in submissions if s.user_id == role.user_id]
-            if len(user_submissions) >= assignment.settings.max_submissions:
-                raise HTTPError(
-                    HTTPStatus.CONFLICT, reason="Maximum number of submissions reached!"
-                )
-
-        submission = Submission()
-
-        username = body.get("username")
-        if username is not None and role.role >= Scope.tutor:
-            # Instructor/tutor creates a submission for a student:
-            s_user = self.session.query(User).filter(User.name == username).one_or_none()
-            if s_user is None:
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason=f"User {username} not found")
-            s_user_role = self.session.get(Role, (s_user.id, lecture_id))
-            if s_user_role is None:
-                raise HTTPError(
-                    HTTPStatus.NOT_FOUND,
-                    reason=f"User {username} does not take part in this lecture",
-                )
-            submission.user_id = s_user.id
-        else:
-            # A user creates a submission for themselves.
-            submission.user_id = self.user.id
-            username = self.user.name
-
-            try:
-                await self.file_service.validate_submission_exists(
-                    submission_hash, assignment, username
-                )
-            except FileServiceError as e:
-                self.log.exception(e)
-                raise HTTPError(HTTPStatus.UNPROCESSABLE_ENTITY, reason=str(e)) from None
-
-        submission.assignid = assignment.id
-        submission.date = submission_ts
-
-        score_scaling = 1.0
-        if assignment.settings.deadline is not None:
-            score_scaling = self.calculate_late_submission_scaling(assignment, submission_ts, role)
-        submission.score_scaling = score_scaling
-
-        submission.commit_hash = submission_hash
-        submission.auto_status = AutoStatus.NOT_GRADED
-        submission.manual_status = ManualStatus.NOT_GRADED
-        submission.feedback_status = FeedbackStatus.NOT_GENERATED
-
-        grading_method = assignment.settings.grading_method
-
-        self.session.add(submission)
-        self.session.commit()
-        self.set_status(HTTPStatus.CREATED)
-        self.write_json(submission)
-
-        # set submission properties
         try:
-            properties = self.create_properties(json.loads(assignment.properties), submission.id)
-
-            self.session.add(properties)
-            self.session.commit()
-        except Exception as e:
-            self.log.info(
-                f"Error while creating submission properties for submission {submission.id}: {e}"
+            submission, auto_status = await self.services.submissions.create_submission(
+                self.session,
+                self.user,
+                lecture_id,
+                assignment_id,
+                submission_hash,
+                username=body.get("username"),
             )
-            raise e
+        except FileServiceError as e:
+            self.log.exception(e)
+            raise HTTPError(HTTPStatus.UNPROCESSABLE_ENTITY, reason=str(e)) from None
+        except ServiceError as e:
+            raise self.to_api_error(e)
 
-        # If the assignment has automatic or fully automatic grading, run the necessary tasks.
-        # The autograding is not performed when an instructor creates a new submission for a student.
-        # Note: A specific commit hash is used to differentiate between submissions created by
-        # instructors for students and normal submissions by any user.
-        if (
-            grading_method in ["auto", "full_auto"]
-            and submission_hash != INSTRUCTOR_SUBMISSION_HASH
-        ):
-            submission.auto_status = AutoStatus.PENDING
-            self.session.commit()
+        if auto_status == AutoStatus.PENDING:
             self.set_status(HTTPStatus.ACCEPTED)
-
-            if grading_method == "full_auto":
-                submission.feedback_status = FeedbackStatus.GENERATING
-                self.session.commit()
-
-                # use immutable signature:
-                # https://docs.celeryq.dev/en/stable/reference/celery.app.task.html#celery.app.task.Task.si
-                grading_chain = chain(
-                    autograde_task.si(lecture_id, assignment_id, submission.id),
-                    generate_feedback_task.si(lecture_id, assignment_id, submission.id),
-                    lti_sync_task.si(
-                        lecture.serialize(),
-                        assignment.serialize(),
-                        [submission.serialize_with_user()],
-                        feedback_sync=True,
-                    ),
-                )
-            else:
-                grading_chain = chain(autograde_task.si(lecture_id, assignment_id, submission.id))
-            grading_chain()
-
-    @staticmethod
-    def calculate_late_submission_scaling(
-        assignment: Assignment, submission_ts, role: Role
-    ) -> float:
-        # make submission timestamp timezone aware
-        deadline = assignment.settings.deadline
-        if submission_ts.tzinfo is None:
-            submission_ts = submission_ts.replace(tzinfo=datetime.timezone.utc)
-        if deadline.tzinfo is None:
-            deadline = deadline.replace(tzinfo=datetime.timezone.utc)
-
-        if assignment.settings.late_submission and len(assignment.settings.late_submission) > 0:
-            scaling = 0.0
-            if submission_ts <= deadline:
-                scaling = 1.0
-            else:
-                for period in assignment.settings.late_submission:
-                    late_submission_date = deadline + isodate.parse_duration(period.period)
-                    if submission_ts < late_submission_date:
-                        scaling = period.scaling
-                        break
-                if scaling == 0.0 and role.role < Scope.tutor:
-                    raise HTTPError(
-                        HTTPStatus.CONFLICT,
-                        reason="Submission after last late submission period of assignment!",
-                    )
         else:
-            if submission_ts < deadline:
-                scaling = 1.0
-            else:
-                if role.role < Scope.tutor:
-                    raise HTTPError(
-                        HTTPStatus.CONFLICT, reason="Submission after due date of assignment!"
-                    )
-                else:
-                    scaling = 0.0
-        return scaling
-
-    @staticmethod
-    def create_properties(properties_dict: dict, submission_id: int) -> SubmissionProperties:
-        gradebook = Gradebook(data_dict=properties_dict)
-
-        for notebook_name, notebook in gradebook.model.notebooks.items():
-            grades_dict = properties_dict["notebooks"][notebook_name]["grades_dict"]
-            comments_dict = properties_dict["notebooks"][notebook_name]["comments_dict"]
-
-            # add entries for grades_dict
-            for grade_cell in notebook.grade_cells_dict.keys():
-                grades_dict[grade_cell] = gradebook.find_grade(grade_cell, notebook_name).to_dict()
-                grades_dict[grade_cell]["max_score_gradecell"] = gradebook.find_grade_cell(
-                    grade_cell, notebook_name
-                ).max_score
-
-            # add entries for comments_dict
-            for solution_cell in notebook.solution_cells_dict.keys():
-                comments_dict[solution_cell] = gradebook.find_comment(
-                    solution_cell, notebook_name
-                ).to_dict()
-
-            # add entries for both
-            for task_cell in notebook.task_cells_dict.keys():
-                grades_dict[task_cell] = gradebook.find_grade(task_cell, notebook_name).to_dict()
-                grades_dict[task_cell]["max_score_taskcell"] = gradebook.find_task_cell(
-                    task_cell, notebook_name
-                ).max_score
-                comments_dict[task_cell] = gradebook.find_comment(
-                    task_cell, notebook_name
-                ).to_dict()
-
-        return SubmissionProperties(properties=json.dumps(properties_dict), sub_id=submission_id)
+            self.set_status(HTTPStatus.CREATED)
+        self.write_json(submission)
 
 
 @register_handler(

@@ -2,11 +2,31 @@ from grader_service.api.models import (
     SubmissionListItemInstructorDto,
     SubmissionListItemStudentDto,
     UserSubmissions,
+    SubmissionDetailInstructorDto,
 )
 from grader_service.orm import Submission, User
 from grader_service.orm.base import DeleteState
 from grader_service.orm.submission import FeedbackStatus
 from grader_service.services.mappers.users_mapper import to_user_dto
+
+
+def to_submission_detail_instructor_dto(
+    submission: Submission, user_display_name: str
+) -> SubmissionDetailInstructorDto:
+    """Maps a submission ORM entity to an instructor submission detail dto."""
+    return SubmissionDetailInstructorDto(
+        id=submission.id,
+        feedback_status=submission.feedback_status,
+        commit_hash=submission.commit_hash,
+        grading_score=submission.grading_score,
+        score=submission.score,
+        user_display_name=user_display_name,
+        auto_status=submission.auto_status,
+        manual_status=submission.manual_status,
+        edited=submission.edited,
+        score_scaling=submission.score_scaling,
+        submitted_at=submission.date,
+    )
 
 
 def to_submission_list_item_student_dto(submission: Submission) -> SubmissionListItemStudentDto:
