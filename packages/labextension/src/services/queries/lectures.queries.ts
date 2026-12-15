@@ -35,6 +35,19 @@ export const lecturesQuery = (instructor: boolean = false) => {
   });
 };
 
+/**
+ * Query for the global navigation surfaces (sidebar, JupyterLab menu).
+ * Fetches the full, unpaginated lecture list for the given scope — always the
+ * complete accessible set, ordered by name. It is independent of the
+ * dashboard's filter, search, sort and pagination state, and the backend
+ * deliberately ignores those params when pagination is disabled.
+ */
+export const allLecturesQuery = (instructor: boolean = false) =>
+  queryOptions({
+    queryKey: ['lectures', 'all', instructor],
+    queryFn: () => getLectures({}, instructor, 1, 20, false, false)
+  });
+
 export const lectureQuery = (lectureId: number) =>
   queryOptions({
     queryKey: ['lectures', lectureId],

@@ -18,7 +18,8 @@ export function getLectures(
   instructor: boolean = false,
   page: number = 1,
   perPage: number = 20,
-  reload = false
+  reload = false,
+  paginated: boolean = true
 ): Promise<LectureListDto> {
   let url = baseUrl;
   const params = new URLSearchParams();
@@ -29,8 +30,12 @@ export function getLectures(
     }
   }
   params.append('instructor', String(instructor));
-  params.append('page', String(page));
-  params.append('per_page', String(perPage));
+  if (paginated) {
+    params.append('page', String(page));
+    params.append('per_page', String(perPage));
+  } else {
+    params.append('paginated', 'false');
+  }
   url += '?' + params.toString();
   return request<LectureListDto>(HTTPMethod.GET, url, null, reload);
 }

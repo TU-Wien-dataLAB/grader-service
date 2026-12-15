@@ -34,6 +34,7 @@ class LectureBaseHandler(ExtensionBaseHandler):
                 "sort_by": self.get_argument("sort_by", None),
                 "order": self.get_argument("order", None),
                 "search": self.get_argument("search", None),
+                "paginated": self.get_argument("paginated", None),
             }
         )
         try:
