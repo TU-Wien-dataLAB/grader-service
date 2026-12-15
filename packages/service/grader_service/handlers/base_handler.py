@@ -907,6 +907,17 @@ class GraderBaseHandler(GraderErrorMixin, BaseHandler):
             return False
         raise HTTPError(HTTPStatus.BAD_REQUEST, reason=f"Invalid {name}: must be 'true' or 'false'")
 
+    def get_list_argument(self, name: str) -> list[str] | None:
+        """Parses a comma-separated query argument into a list of values.
+
+        :param name: name of the query argument
+        :return: the list of values, or None if the argument is absent or empty
+        """
+        raw = self.get_argument(name, None)
+        if not raw:
+            return None
+        return [value for value in raw.split(",") if value]
+
     def parse_json_dto(self, dto_cls):
         """
         Decodes the JSON request body into the given DTO class.

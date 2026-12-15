@@ -13,10 +13,12 @@ import isodate
 import pandas as pd
 import tornado
 from celery import chain
-from sqlalchemy.orm.exc import NoResultFound, ObjectDeletedError
+from sqlalchemy.orm.exc import ObjectDeletedError
 from tornado.web import HTTPError
 
+from grader_service.api.models import UserSubmissionsListDto
 from grader_service.api.models.submission import Submission as SubmissionModel
+from grader_service.api.models.submission_list_item_student_dto import SubmissionListItemStudentDto
 from grader_service.autograding.celery.tasks import (
     autograde_task,
     generate_feedback_task,
@@ -26,6 +28,7 @@ from grader_service.convert.gradebook.gradebook import Gradebook
 from grader_service.convert.gradebook.models import GradeBookModel
 from grader_service.errors import APIError, ServiceError
 from grader_service.services.file_services import FileServiceError
+from grader_service.services.submissions_service import DEFAULT_PER_PAGE, MAX_PER_PAGE
 from grader_service.handlers.base_handler import GraderBaseHandler, authorize
 from grader_service.handlers.handler_utils import parse_ids
 from grader_service.orm.assignment import Assignment
@@ -42,13 +45,6 @@ from grader_service.registry import VersionSpecifier, register_handler
 # Commit hash is used to differentiate between submissions created by instructors for students and
 # normal submissions by any user.
 INSTRUCTOR_SUBMISSION_HASH = "0" * 40
-
-
-def remove_points_from_submission(submissions):
-    for s in submissions:
-        if s.feedback_status not in (FeedbackStatus.GENERATED, FeedbackStatus.FEEDBACK_OUTDATED):
-            s.score = None
-    return submissions
 
 
 @register_handler(
@@ -177,36 +173,24 @@ class SubmissionHandler(GraderBaseHandler):
         # still need it
         pass
 
-    def validate_assignment(self, lecture_id, assignment_id):
-        """Checks if assignment is part of lecture
-
-        Args:
-            lecture_id (int): lecture id
-            assignment_id (int): assignment id
-
-        Raises:
-            HTTPError: raises 404 error if no assignment in lecture is found
-        """
-        try:
-            # Query the Assignment table to check if the assignment exists and is linked to the correct lecture
-            self.session.query(Assignment).filter_by(id=assignment_id, lectid=lecture_id).one()
-        except NoResultFound:
-            # Raise an error if no such assignment exists for the provided lecture
-            raise HTTPError(
-                HTTPStatus.NOT_FOUND,
-                reason=f"Assignment {assignment_id} does not exist for lecture {lecture_id}",
-            )
-        return True
-
     @authorize([Scope.student, Scope.tutor, Scope.instructor, Scope.admin])
     async def get(self, lecture_id: int, assignment_id: int):
         """Return the submissions of an assignment.
 
-        Two query parameter: latest, instructor-version.
+        With instructor-version=true, returns all submissions of the
+        assignment, grouped by user and paginated by users. Without it,
+        returns the flat list of the requesting user's own submissions.
 
-        latest: only get the latest submissions of users.
-        instructor-version: if true, get the submissions of all users in
-        lecture if false, get own submissions.
+        Query parameters:
+        - instructor-version: "true" | "false" -> grouped and paginated
+          submissions of all users (requires at least tutor privileges)
+        - page: 1-based page number (default 1, instructor version only)
+        - per_page: users per page, 1-100 (default DEFAULT_PER_PAGE,
+          MAX_PER_PAGE, instructor version only)
+        - feedback-status: comma-separated list of feedback statuses to
+          filter by (instructor version only)
+        - grading-status: comma-separated list of combined grading statuses
+          to filter by (instructor version only)
 
         :param lecture_id: id of the lecture
         :type lecture_id: int
@@ -216,61 +200,79 @@ class SubmissionHandler(GraderBaseHandler):
         the assignment was not found
         """
         lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
-        self.validate_parameters("filter", "instructor-version", "format")
-        submission_filter = self.get_argument("filter", "none")
-        if submission_filter not in ["none", "latest", "best"]:
-            raise HTTPError(
-                HTTPStatus.BAD_REQUEST,
-                reason="Filter parameter has to be either 'none', 'latest' or 'best'",
-            )
-        instr_version = self.get_argument("instructor-version", None) == "true"
-        response_format = self.get_argument("format", "json")
-        if response_format not in ["json", "csv"]:
-            raise HTTPError(
-                HTTPStatus.BAD_REQUEST, reason="Response format can either be 'json' or 'csv'"
-            )
+        self.validate_parameters(
+            "instructor-version", "page", "per_page", "feedback-status", "grading-status"
+        )
+        instructor_version = self.get_bool_argument("instructor-version", default=False)
 
         if not self.user.is_admin:
             # check required scopes for instructor version
             role: Role = self.get_role(lecture_id)
-            if instr_version and role.role < Scope.tutor:
+            if instructor_version and role.role < Scope.tutor:
                 raise HTTPError(HTTPStatus.FORBIDDEN, reason="Forbidden")
-        # validate that assignment is part of lecture
-        self.validate_assignment(lecture_id, assignment_id)
 
-        # get list of submissions based on arguments
-        user_id = None if instr_version else self.user.id
-
-        if submission_filter == "latest":
-            submissions = self.services.submissions.get_latest_submissions(
-                self.session,
-                assignment_id,
-                can_view_deleted_submissions=self.user.is_admin,
-                user_id=user_id,
-            )
-        elif submission_filter == "best":
-            submissions = self.services.submissions.get_best_submissions(
-                self.session,
-                assignment_id,
-                can_view_deleted_submissions=self.user.is_admin,
-                user_id=user_id,
-            )
+        if instructor_version:
+            response = self._get_grouped_submissions(lecture_id, assignment_id)
         else:
-            submissions = self.services.submissions.get_all_submissions(
-                self.session,
-                assignment_id,
-                can_view_deleted_submissions=self.user.is_admin,
-                user_id=user_id,
-            )
-
-        if response_format == "csv":
-            self.write_csv(s.model.to_dict() for s in submissions)
-        else:
-            if not instr_version:
-                submissions = remove_points_from_submission(submissions)
-
-            self.write_json(submissions)
+            response = self._get_own_submissions(lecture_id, assignment_id)
+        self.write_json(response)
         self.session.close()
+
+    def _get_grouped_submissions(
+        self, lecture_id: int, assignment_id: int
+    ) -> UserSubmissionsListDto:
+        """Returns the submissions of all users of the assignment, grouped by
+        user and paginated by users.
+
+        :param lecture_id: id of the lecture
+        :param assignment_id: id of the assignment
+        :return: the user submissions list dto
+        """
+        page = self.get_int_argument("page", default=1, minimum=1)
+        per_page = self.get_int_argument(
+            "per_page", default=DEFAULT_PER_PAGE, minimum=1, maximum=MAX_PER_PAGE
+        )
+        feedback_statuses = self.get_list_argument("feedback-status")
+        grading_statuses = self.get_list_argument("grading-status")
+
+        try:
+            submissions = self.services.submissions.get_submissions_of_assignment(
+                self.session,
+                assignment_id,
+                lecture_id=lecture_id,
+                can_view_deleted_submissions=self.user.is_admin,
+                feedback_statuses=feedback_statuses,
+                grading_statuses=grading_statuses,
+                page=page,
+                per_page=per_page,
+            )
+        except ServiceError as e:
+            raise self.to_api_error(e)
+        return submissions
+
+    def _get_own_submissions(
+        self, lecture_id: int, assignment_id: int
+    ) -> list[SubmissionListItemStudentDto]:
+        """Returns the flat list of the requesting user's own submissions,
+        including their soft-deleted ones.
+
+        :param lecture_id: id of the lecture
+        :param assignment_id: id of the assignment
+        :return: the submission list item dtos of the requesting user
+        """
+        try:
+            self.services.submissions.get_assignment(self.session, lecture_id, assignment_id)
+            submissions = self.services.submissions.get_user_submissions_for_assignment(
+                self.session,
+                assignment_id,
+                # users can see their own deleted submissions
+                user_id=self.user.id,
+                can_view_deleted_submissions=True,
+            )
+        except ServiceError as e:
+            raise self.to_api_error(e)
+
+        return submissions
 
     @authorize([Scope.student, Scope.tutor, Scope.instructor])
     async def post(self, lecture_id: int, assignment_id: int):
@@ -473,6 +475,67 @@ class SubmissionHandler(GraderBaseHandler):
                 ).to_dict()
 
         return SubmissionProperties(properties=json.dumps(properties_dict), sub_id=submission_id)
+
+
+@register_handler(
+    path=r"\/api\/lectures\/(?P<lecture_id>\d*)\/assignments"
+    + r"\/(?P<assignment_id>\d*)\/submissions\/export\/?",
+    version_specifier=VersionSpecifier.ALL,
+)
+class SubmissionExportHandler(GraderBaseHandler):
+    """Tornado Handler class for http requests to
+    /lectures/{lecture_id}/assignments/{assignment_id}/submissions/export.
+    """
+
+    @authorize([Scope.tutor, Scope.instructor, Scope.admin])
+    async def get(self, lecture_id: int, assignment_id: int):
+        """Export the submissions of an assignment.
+
+        Returns the unpaginated submissions of an assignment, either as CSV
+        or as JSON. Requires at least tutor privileges.
+
+        Query parameters:
+        - filter: "none" | "latest" | "best" (default "none")
+        - format: "csv" | "json" (default "csv")
+
+        :param lecture_id: id of the lecture
+        :type lecture_id: int
+        :param assignment_id: id of the assignment
+        :type assignment_id: int
+        :raises HTTPError: throws err if user is not authorized or
+        the assignment was not found
+        """
+        lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
+        self.validate_parameters("filter", "format")
+
+        submissions_filter = self.get_argument("filter", "none")
+        if submissions_filter not in ("none", "latest", "best"):
+            raise APIError(
+                HTTPStatus.BAD_REQUEST,
+                message="Filter parameter has to be either 'none', 'latest' or 'best'",
+            )
+        response_format = self.get_argument("format", "csv")
+        if response_format not in ("csv", "json"):
+            raise APIError(
+                HTTPStatus.BAD_REQUEST, message="Response format can either be 'csv' or 'json'"
+            )
+
+        try:
+            submissions = self.services.submissions.get_submissions_for_export(
+                self.session,
+                assignment_id,
+                lecture_id=lecture_id,
+                submissions_filter=submissions_filter,
+                can_view_deleted_submissions=self.user.is_admin,
+            )
+        except ServiceError as e:
+            raise self.to_api_error(e)
+
+        if response_format == "csv":
+            self.write_csv(s.model.to_dict() for s in submissions)
+        else:
+            self.write_json(submissions)
+        self.session.close()
 
 
 @register_handler(
