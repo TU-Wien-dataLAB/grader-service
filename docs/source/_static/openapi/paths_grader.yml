@@ -101,14 +101,6 @@ submissions:
         schema:
           type: integer
           format: int64
-      - name: filter
-        in: query
-        description: Filter submissions (student version only; rejected together with instructor-version=true)
-        required: false
-        schema:
-          type: string
-          enum: [ "none", "latest", "best" ]
-          default: "none"
       - name: instructor-version
         in: query
         description: Whether to fetch all submissions of users, grouped by user and paginated by users
@@ -174,7 +166,7 @@ submissions:
               oneOf:
                 - type: array
                   items:
-                    $ref: "./schemas.yml#/components/schemas/Submission"
+                    $ref: "./schemas.yml#/components/schemas/SubmissionListItemStudentDto"
                 - $ref: "./schemas.yml#/components/schemas/UserSubmissionsListDto"
       400:
         description: Bad request (e.g. invalid or rejected query parameter)

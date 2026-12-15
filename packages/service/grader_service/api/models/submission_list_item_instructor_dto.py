@@ -153,7 +153,7 @@ class SubmissionListItemInstructorDto(Model):
     def grading_score(self) -> float:
         """Gets the grading_score of this SubmissionListItemInstructorDto.
 
-        Only present once feedback has been generated (feedback_status == \"generated\"); always present in instructor responses.  # noqa: E501
+        Only present once feedback has been generated (feedback_status \"generated\" or \"feedback_outdated\"); always present in instructor responses.  # noqa: E501
 
         :return: The grading_score of this SubmissionListItemInstructorDto.
         :rtype: float
@@ -164,7 +164,7 @@ class SubmissionListItemInstructorDto(Model):
     def grading_score(self, grading_score: float):
         """Sets the grading_score of this SubmissionListItemInstructorDto.
 
-        Only present once feedback has been generated (feedback_status == \"generated\"); always present in instructor responses.  # noqa: E501
+        Only present once feedback has been generated (feedback_status \"generated\" or \"feedback_outdated\"); always present in instructor responses.  # noqa: E501
 
         :param grading_score: The grading_score of this SubmissionListItemInstructorDto.
         :type grading_score: float
@@ -178,7 +178,7 @@ class SubmissionListItemInstructorDto(Model):
     def score(self) -> float:
         """Gets the score of this SubmissionListItemInstructorDto.
 
-        Only present once feedback has been generated (feedback_status == \"generated\"); always present in instructor responses.  # noqa: E501
+        Only present once feedback has been generated (feedback_status \"generated\" or \"feedback_outdated\"); always present in instructor responses.  # noqa: E501
 
         :return: The score of this SubmissionListItemInstructorDto.
         :rtype: float
@@ -189,7 +189,7 @@ class SubmissionListItemInstructorDto(Model):
     def score(self, score: float):
         """Sets the score of this SubmissionListItemInstructorDto.
 
-        Only present once feedback has been generated (feedback_status == \"generated\"); always present in instructor responses.  # noqa: E501
+        Only present once feedback has been generated (feedback_status \"generated\" or \"feedback_outdated\"); always present in instructor responses.  # noqa: E501
 
         :param score: The score of this SubmissionListItemInstructorDto.
         :type score: float

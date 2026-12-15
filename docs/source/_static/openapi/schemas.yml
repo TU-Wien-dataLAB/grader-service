@@ -369,14 +369,16 @@ components:
           format: float
           description: >-
             Only present once feedback has been generated
-            (feedback_status == "generated"); always present in instructor responses.
+            (feedback_status "generated" or "feedback_outdated");
+            always present in instructor responses.
           example: 10.0
         score:
           type: number
           format: float
           description: >-
             Only present once feedback has been generated
-            (feedback_status == "generated"); always present in instructor responses.
+            (feedback_status "generated" or "feedback_outdated");
+            always present in instructor responses.
           example: 10.0
     SubmissionListItemStudentDto:
       allOf:
