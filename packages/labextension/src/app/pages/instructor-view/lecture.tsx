@@ -475,7 +475,7 @@ export const Lecture = () => {
           </div>
         )}
         {activeFilters.size > 0 && (
-          <div className={'flex flex-row gap-4 items-start'}>
+          <div className={'flex flex-row flex-wrap gap-x-4 gap-y-2 items-start'}>
             {Array.from(activeFilters).map(id => {
               const [key, value, label] = id.split(':');
               return (
@@ -488,6 +488,7 @@ export const Lecture = () => {
                     <span className={'font-bold'}>{key}</span>: {label}
                     <Button
                       variant={'link'}
+                      interactive={false}
                       onClick={() => toggle(key, value, label)}
                     >
                       <X className={'size-4'} aria-label={'Remove filter'} />

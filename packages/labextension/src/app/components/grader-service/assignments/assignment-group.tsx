@@ -139,7 +139,7 @@ export const AssignmentGroup = (props: IAssignmentGroup) => {
             </div>
           )}
           <div
-            className={'grid grid-cols-1 @6xl:grid-cols-2 gap-2 self-stretch'}
+            className={'grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-2 self-stretch'}
           >
             {props.checkedGroupAssignments &&
               props.checkedGroupAssignments.map(assignment => (
