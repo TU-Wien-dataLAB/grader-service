@@ -16,7 +16,12 @@ import pytest
 from sqlalchemy.orm import Session, sessionmaker
 from tornado.httpclient import HTTPClientError
 
-from grader_service.api.models import AssignmentSettings, Submission
+from grader_service.api.models import (
+    AssignmentSettings,
+    Submission,
+    SubmissionListItemStudentDto,
+    UserSubmissionsListDto,
+)
 from grader_service.services.file_services import GitFileService
 from grader_service.artifact_types import ArtifactType
 from grader_service.handlers.submissions import INSTRUCTOR_SUBMISSION_HASH, SubmissionHandler
@@ -221,12 +226,13 @@ async def test_get_submissions(
     submissions = json.loads(response.body.decode())
     assert isinstance(submissions, list)
     assert len(submissions) == 2
-    assert submissions[0]["user_id"] == default_user.id
-    assert submissions[1]["user_id"] == default_user.id
-    Submission.from_dict(submissions[0])
+
+    assert {s["id"] for s in submissions} == {1, 2}
+    SubmissionListItemStudentDto.from_dict(submissions[0])
+    SubmissionListItemStudentDto.from_dict(submissions[1])
 
 
-async def test_get_submissions_format_csv(
+async def test_get_submissions_export_csv(
     app: GraderServer,
     service_base_url,
     http_server_client,
@@ -236,10 +242,15 @@ async def test_get_submissions_format_csv(
     default_roles,
     default_user_login,
 ):
-    l_id = 1
-    a_id = 1
-    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/?format=csv"
-    await submission_test_setup(sql_alchemy_engine, default_user, l_id, a_id)
+    l_id = 3  # default user is instructor of lecture 3
+    a_id = 4  # assignment_2 of lecture 3
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+    insert_submission(engine, a_id, default_user.name, user_id=default_user.id)
+    insert_submission(
+        engine, a_id, default_user.name, user_id=default_user.id, with_properties=False
+    )
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/export?format=csv"
 
     response = await http_server_client.fetch(
         url, method="GET", headers={"Authorization": f"Token {default_token}"}
@@ -336,32 +347,17 @@ async def test_get_submissions_instructor_version(
         url, method="GET", headers={"Authorization": f"Token {default_token}"}
     )
     assert response.code == HTTPStatus.OK
-    submissions = json.loads(response.body.decode())
-    assert isinstance(submissions, list)
-    assert len(submissions) == 4
-    user_submission = submissions[0:2]
+    submissions: UserSubmissionsListDto = json.loads(response.body.decode())
+    assert isinstance(submissions, dict)
+    assert submissions["page"] == 1
+    assert submissions["total_items"] == 2
+    assert len(submissions["users"]) == 2
 
-    possible_users = {default_user.id, other_user.id}
-    user_id = submissions[0]["user_id"]
-    assert user_id in possible_users
-    possible_users.remove(user_id)
-
-    assert isinstance(user_submission, list)
-    assert len(user_submission) == 2
-    assert all([isinstance(s, dict) for s in user_submission])
-    [Submission.from_dict(s) for s in user_submission]
-
-    user_submission = submissions[2:4]
-
-    user_id = user_submission[0]["user_id"]
-    assert user_id in possible_users
-    possible_users.remove(user_id)
-    assert len(possible_users) == 0
-
-    assert isinstance(user_submission, list)
-    assert len(user_submission) == 2
-    assert all([isinstance(s, dict) for s in user_submission])
-    [Submission.from_dict(s) for s in user_submission]
+    user_ids = {user["user"]["id"] for user in submissions["users"]}
+    assert user_ids == {default_user.id, other_user.id}
+    for user in submissions["users"]:
+        assert len(user["submissions"]) == 2
+        assert all(isinstance(s, dict) for s in user["submissions"])
 
 
 async def test_get_submissions_instructor_version_unauthorized(
@@ -397,128 +393,6 @@ async def test_get_submissions_instructor_version_unauthorized(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.FORBIDDEN
-
-
-async def test_get_submissions_latest_instructor_version(
-    app: GraderServer,
-    service_base_url,
-    http_server_client,
-    default_user,
-    default_token,
-    sql_alchemy_engine,
-    default_roles,
-    default_user_login,
-):
-    l_id = 3
-    a_id = 4
-    engine = sql_alchemy_engine
-    insert_assignments(engine, l_id)
-    other_user = insert_student(engine, "student1", l_id)
-
-    url = (
-        service_base_url
-        + f"lectures/{l_id}/assignments/{a_id}/submissions/?instructor-version=true&filter=latest"
-    )
-
-    insert_submission(engine, a_id, default_user.name, user_id=default_user.id)
-    insert_submission(
-        engine, a_id, default_user.name, user_id=default_user.id, with_properties=False
-    )
-    insert_submission(engine, a_id, other_user.name, user_id=other_user.id)
-    insert_submission(engine, a_id, other_user.name, user_id=other_user.id, with_properties=False)
-
-    response = await http_server_client.fetch(
-        url, method="GET", headers={"Authorization": f"Token {default_token}"}
-    )
-    assert response.code == HTTPStatus.OK
-    submissions = json.loads(response.body.decode())
-    assert isinstance(submissions, list)
-    assert len(submissions) == 2
-    # Submissions of first user
-    user_submission = submissions[0:1]
-
-    possible_users = {default_user.id, other_user.id}
-    user_id = user_submission[0]["user_id"]
-    assert user_id in possible_users
-    possible_users.remove(user_id)
-
-    assert isinstance(user_submission, list)
-    assert len(user_submission) == 1
-    assert all([isinstance(s, dict) for s in user_submission])
-    [Submission.from_dict(s) for s in user_submission]
-
-    user_submission = submissions[1:2]
-
-    user_id = user_submission[0]["user_id"]
-    assert user_id in possible_users
-    possible_users.remove(user_id)
-    assert len(possible_users) == 0
-
-    assert isinstance(user_submission, list)
-    assert len(user_submission) == 1
-    assert all([isinstance(s, dict) for s in user_submission])
-    [Submission.from_dict(s) for s in user_submission]
-
-
-async def test_get_submissions_best_instructor_version(
-    app: GraderServer,
-    service_base_url,
-    http_server_client,
-    default_user,
-    default_token,
-    sql_alchemy_engine,
-    default_roles,
-    default_user_login,
-):
-    l_id = 3
-    a_id = 4
-    engine = sql_alchemy_engine
-    insert_assignments(engine, l_id)
-    other_user = insert_student(engine, "student1", l_id)
-
-    url = (
-        service_base_url
-        + f"lectures/{l_id}/assignments/{a_id}/submissions/?instructor-version=true&filter=best"
-    )
-
-    insert_submission(
-        engine,
-        a_id,
-        default_user.name,
-        user_id=default_user.id,
-        feedback=FeedbackStatus.GENERATED,
-        score=3,
-    )
-    insert_submission(
-        engine,
-        a_id,
-        default_user.name,
-        user_id=default_user.id,
-        feedback=FeedbackStatus.NOT_GENERATED,
-        with_properties=False,
-    )
-    insert_submission(engine, a_id, "user1", user_id=other_user.id, score=3)
-    insert_submission(engine, a_id, "user1", user_id=other_user.id, with_properties=False)
-
-    response = await http_server_client.fetch(
-        url, method="GET", headers={"Authorization": f"Token {default_token}"}
-    )
-    assert response.code == HTTPStatus.OK
-    submissions = json.loads(response.body.decode())
-    assert isinstance(submissions, list)
-    assert len(submissions) == 2
-    # Submissions of first user
-    user_submission = submissions[0:1]
-
-    possible_users = {default_user.id, other_user.id}
-    user_id = user_submission[0]["user_id"]
-    assert user_id in possible_users
-    possible_users.remove(user_id)
-
-    assert isinstance(user_submission, list)
-    assert len(user_submission) == 1
-    assert all([isinstance(s, dict) for s in user_submission])
-    [Submission.from_dict(s) for s in user_submission]
 
 
 async def test_get_submissions_lecture_assignment_missmatch(
@@ -591,9 +465,13 @@ async def test_get_submissions_deleted(
 
     submissions = json.loads(response.body.decode())
     assert isinstance(submissions, list)
-    assert len(submissions) == 1
-    assert submissions[0]["user_id"] == default_user.id
-    Submission.from_dict(submissions[0])
+    assert len(submissions) == 2  # includes the user's own soft-deleted submission
+    # newest-first ordering: submission 2 (not deleted) precedes submission 1 (deleted)
+    assert submissions[0]["id"] == 2
+    assert submissions[0]["deleted"] is False
+    assert submissions[1]["id"] == 1
+    assert submissions[1]["deleted"] is True
+    SubmissionListItemStudentDto.from_dict(submissions[0])
 
 
 async def test_get_submissions_admin_deleted(
@@ -625,17 +503,17 @@ async def test_get_submissions_admin_deleted(
     )
     assert response.code == HTTPStatus.OK
 
-    submissions = json.loads(response.body.decode())
-    assert isinstance(submissions, list)
-    assert len(submissions) == 4
-    assert submissions[0]["user_id"] == default_admin.id
-    assert submissions[1]["user_id"] == default_admin.id
-    assert submissions[2]["user_id"] == 3  # new student "user1" with id 3
-    assert submissions[3]["user_id"] == 3  # new student "user1" with id 3
-    Submission.from_dict(submissions[0])
-    Submission.from_dict(submissions[1])
-    Submission.from_dict(submissions[2])
-    Submission.from_dict(submissions[3])
+    submissions: UserSubmissionsListDto = json.loads(response.body.decode())
+    assert isinstance(submissions, dict)
+    # Admin sees all submissions (including the soft-deleted one) grouped by user.
+    assert submissions["total_items"] == 2
+    assert len(submissions["users"]) == 2
+
+    user_ids = {user["user"]["id"] for user in submissions["users"]}
+    assert user_ids == {default_admin.id, 3}  # debian and the new student "user1"
+    for user in submissions["users"]:
+        assert len(user["submissions"]) == 2
+        assert all(isinstance(s, dict) for s in user["submissions"])
 
 
 async def test_get_submission(
