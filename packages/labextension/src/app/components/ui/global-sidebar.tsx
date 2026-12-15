@@ -63,7 +63,7 @@ export const GlobalSidebar = () => {
   ];
 
   return (
-    <Sidebar collapsible={'icon'} className={'h-full'}>
+    <Sidebar collapsible={'icon'} className={'h-full border-r-0!'}>
       <SidebarHeader className={'h-13.5 pl-0'}>
         <Link
           to={'/'}
@@ -180,7 +180,10 @@ export const GlobalSidebar = () => {
             <ChevronRight className="size-4" />
           ) : (
             <>
-              Collapse Sidebar <ChevronLeft className="size-4" />
+              <div className="text-[12px] text-[#585858] dark:text-[#C4C4C4]">
+                Collapse sidebar 
+              </div>
+              <ChevronLeft className="size-4 " />
             </>
           )}
         </Button>

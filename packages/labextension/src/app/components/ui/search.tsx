@@ -80,12 +80,13 @@ export const SearchField = (props: ISearchField) => {
     >
       <ButtonGroup
         className={
-          'border border-border min-w-0 max-w-80 rounded-xs has-active:border-primary has-focus:ring-2 has-focus:ring-primary has-focus:ring-offset-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
+          'flex-1 min-w-0 max-w-80 border border-border rounded-xs has-active:border-primary has-focus:ring-2 has-focus:ring-primary has-focus:ring-offset-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
         }
       >
-        <form onSubmit={handleSubmit} className={'flex'} id={'search-form'}>
+        <form onSubmit={handleSubmit} className={'flex min-w-0 flex-1 [&>div]:min-w-0 [&>div]:flex-1'} id={'search-form'}>
           <AutocompleteInput
             showClear
+            className = "min-w-0 w-full"
             onFocus={handleFocus}
             onBlur={() => setIsOpen(false)}
             placeholder={props?.placeholder}
@@ -96,7 +97,7 @@ export const SearchField = (props: ISearchField) => {
             interactive={false}
             type={'submit'}
             className={
-              'bg-sidebar-ring border-none rounded-none text-primary p-2'
+              'shrink-0 bg-sidebar-ring border-none rounded-none text-primary p-2'
             }
           >
             <Search className={'size-4'} />

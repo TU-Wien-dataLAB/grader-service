@@ -1,7 +1,7 @@
 import { Lecture } from '../../../../model/lecture';
 import { TableCell, TableRow } from '../../../shadcn-components/ui/table';
 import { Button } from '../../../shadcn-components/ui/button';
-import { FileText, UserIcon } from 'lucide-react';
+import { ClipboardList, UserIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -42,58 +42,55 @@ export const LectureRow = (props: ILectureRow) => {
   return (
     <TableRow
       key={lecture.id}
-      className={`py-4 px-0 ${lecture.complete && 'text-border'}`}
+      className={`@max-xl:*:py-1 @max-xl:py-1 py-4 px-0 ${lecture.complete && 'text-border'} @max-xl:grid @max-xl:grid-cols-[15fr_25fr_15fr_15fr]`}
     >
-      <TableCell className={'font-bold'}>
+      <TableCell className={'font-bold text-[16px] px-0 @max-xl:py-0'}>
         {highlightText(lecture.code, props.searchQuery)}
       </TableCell>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <span className={'flex w-fit'}>
-              <TableCell
-                {...props}
-                className={'font-bold text-lg truncate max-w-50'}
-              >
+      <TableCell className="font-bold text-[16px] px-0 @max-xl:py-0">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <span className="block max-w-50 truncate">
                 {highlightText(lecture.name, props.searchQuery)}
-              </TableCell>
-            </span>
-          }
-        ></TooltipTrigger>
-        <TooltipContent>
-          <p>{lecture.name}</p>
-        </TooltipContent>
-      </Tooltip>
-      <TableCell>
+              </span>
+            }
+          />
+          <TooltipContent>
+            <p>{lecture.name}</p>
+          </TooltipContent>
+        </Tooltip>
+      </TableCell>
+      <TableCell className="px-0 @max-xl:py-0">
         {!isPendingAssignments && (
           <IconTextInfo
             icon={
-              <FileText
-                className={'fill-foreground size-5 text-white! self-center'}
+              <ClipboardList
+                className={'fill-foreground size-5 text-background! self-center'}
               />
             }
             text={assignments.length.toString()}
           />
         )}
       </TableCell>
-      <TableCell>
+      <TableCell className="px-0 @max-xl:py-0">
         <IconTextInfo
           icon={
             <UserIcon
-              className={'fill-foreground size-5 text-foreground! self-center'}
+              className={'fill-foreground size-5 stroke-0 text-foreground! self-center'}
             />
           }
           text={students.length.toString()}
         />
       </TableCell>
 
-      <TableCell>
+      <TableCell className="px-0 @max-xl:justify-self-start @max-xl:py-0">
         <Link to={`/lectures/${lecture.id}`}>
           <Button className={'w-fit'}>Details</Button>
         </Link>
       </TableCell>
-      <TableCell>
-        <EditLectureDialog lecture={lecture} />
+      <TableCell className="px-0 @max-xl:justify-self-start @max-xl:py-0">
+        <EditLectureDialog lecture={lecture} iconClassName={'text-background'} />
       </TableCell>
     </TableRow>
   );

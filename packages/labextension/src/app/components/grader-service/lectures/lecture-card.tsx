@@ -6,7 +6,7 @@ import {
   CardTitle
 } from '../../../shadcn-components/ui/card';
 import { Button } from '../../../shadcn-components/ui/button';
-import { FileText, UserIcon } from 'lucide-react';
+import { ClipboardList, UserIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import React from 'react';
 import { Lecture } from '../../../../model/lecture';
@@ -59,7 +59,7 @@ export const LectureCard = (props: ILectureCard) => {
               <TooltipTrigger
                 render={
                   <span className={'flex min-w-0'}>
-                    <CardTitle {...props} className={'text-3xl line-clamp-2'}>
+                    <CardTitle {...props} className={'text-[20px] line-clamp-2'}>
                       {highlightText(lecture.name, props.searchQuery)}
                     </CardTitle>
                   </span>
@@ -79,7 +79,7 @@ export const LectureCard = (props: ILectureCard) => {
         {!isPendingAssignments && (
           <IconTextInfo
             icon={
-              <FileText
+              <ClipboardList
                 className={'fill-foreground size-5 text-card! self-center'}
               />
             }
@@ -102,7 +102,7 @@ export const LectureCard = (props: ILectureCard) => {
         />
       </CardContent>
       <Link to={`/lectures/${lecture.id}`}>
-        <Button className={'w-fit'}>Details</Button>
+        <Button className={'w-full'}>Details</Button>
       </Link>
     </Card>
   );

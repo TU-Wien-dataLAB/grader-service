@@ -28,9 +28,11 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '../../../shadcn-components/ui/tooltip';
+import { cn } from '../../../lib/utils';
 
 interface IEditLectureDialog {
   lecture: Lecture;
+  iconClassName?: string;
 }
 
 export const EditLectureDialog = (props: IEditLectureDialog) => {
@@ -62,7 +64,7 @@ export const EditLectureDialog = (props: IEditLectureDialog) => {
     <Dialog open={openDialog} onOpenChange={setOpenDialog}>
       <Tooltip>
         <DialogTrigger render={<TooltipTrigger />}>
-          <Pencil className={'size-5 fill-primary text-card!'} />
+          <Pencil className={cn('size-5 fill-primary text-card', props.iconClassName)}/>
         </DialogTrigger>
         <TooltipContent>
           <p>Edit course</p>

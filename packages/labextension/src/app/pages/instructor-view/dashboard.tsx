@@ -54,6 +54,7 @@ import {
   lectureBasePath,
   openInFileBrowser
 } from '../../../services/local-file.service';
+import { cn } from '../../lib/utils';
 
 export const Dashboard = () => {
   const [view, setView] = useState('grid');
@@ -139,7 +140,7 @@ export const Dashboard = () => {
         {status.status === 'error' && <ErrorBanner message={status.message} />}
         <div
           className={
-            'flex flex-col gap-2 justify-between items-center self-stretch @xl:flex-row @xl:gap-0'
+            'flex gap-2 justify-between items-center self-stretch flex-row @xl:gap-0'
           }
         >
           <SearchField
@@ -154,20 +155,18 @@ export const Dashboard = () => {
               setFilterBy={setFilterBy}
             />
             <SortButton sortBy={sortBy} setSortBy={setSortBy} />
-            <ToggleGroup type={'single'}>
+            <ToggleGroup type={'single'} spacing={0}>
               <Tooltip>
                 <TooltipTrigger
                   render={
-                    <span>
                       <ToggleGroupItem
                         value={'grid'}
                         onClick={() => setView('grid')}
                         variant={view === 'grid' ? 'default' : 'outline'}
-                        className={'p-4'}
+                        className={'p-4 rounded-r-none!'}
                       >
-                        <LayoutGrid className={'size-4 fill-secondary'} />
+                        <LayoutGrid className={cn('size-4', view === 'grid' ? 'fill-secondary' : 'fill-primary')} />
                       </ToggleGroupItem>
-                    </span>
                   }
                 />
                 <TooltipContent>
@@ -177,16 +176,14 @@ export const Dashboard = () => {
               <Tooltip>
                 <TooltipTrigger
                   render={
-                    <span>
                       <ToggleGroupItem
                         value={'list'}
                         onClick={() => setView('list')}
                         variant={view === 'list' ? 'default' : 'outline'}
-                        className={'p-4'}
+                        className={'p-4 rounded-l-none!'}
                       >
-                        <List className={'size-4'} />
+                        <List className="size-4" strokeWidth={3} strokeLinecap="square" strokeLinejoin="miter" />
                       </ToggleGroupItem>
-                    </span>
                   }
                 />
                 <TooltipContent>
@@ -226,7 +223,7 @@ export const Dashboard = () => {
             {view === 'grid' && (
               <div
                 className={
-                  'grid gap-6 grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3' //defining grid like this is necessary to have responsive window from both sides
+                  'grid gap-6 grid-cols-1 @xl:grid-cols-2 @3xl:grid-cols-3 @6xl:grid-cols-4' //defining grid like this is necessary to have responsive window from both sides
                 }
               >
                 {filteredLectures?.map(lecture => (
@@ -236,18 +233,18 @@ export const Dashboard = () => {
             )}
             {view === 'list' && (
               <div className={'w-full overflow-x-auto'}>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Code</TableHead>
-                      <TableHead>Title</TableHead>
-                      <TableHead>Assignments</TableHead>
-                      <TableHead>Students</TableHead>
-                      <TableHead></TableHead>
-                      <TableHead></TableHead>
+                <Table className="table-fixed">
+                  <TableHeader className="[&_tr]:border-0">
+                    <TableRow className="text-[12px] @max-xl:grid @max-xl:grid-cols-[15fr_25fr_15fr_15fr]">
+                      <TableHead className="w-[20%] @max-xl:w-auto">Code</TableHead>
+                      <TableHead className="w-[35%] @max-xl:w-auto">Title</TableHead>
+                      <TableHead className="w-[15%] @max-xl:w-auto">Assignments</TableHead>
+                      <TableHead className="w-[15%] @max-xl:w-auto">Students</TableHead>
+                      <TableHead className="w-[15%] @max-xl:hidden"></TableHead>
+                      <TableHead className="w-[5%] @max-xl:hidden"></TableHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody>
+                  <TableBody className="[&_tr]:border-border [&_tr:last-child]:border-b @max-xl:block">
                     {filteredLectures.map(lecture => (
                       <LectureRow lecture={lecture} searchQuery={searchQuery} />
                     ))}
