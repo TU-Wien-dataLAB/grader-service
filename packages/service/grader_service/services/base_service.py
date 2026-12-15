@@ -78,6 +78,12 @@ class BaseService:
             )
         return assignment
 
+    def get_user_from_username(self, session: Session, username: str) -> User | None:
+        user = session.execute(select(User).where(User.name == username)).scalar_one_or_none()
+        if user is None:
+            raise NotFoundError(f"User {username} not found")
+        return user
+
     def validate_assignments_for_soft_delete(
         self, session: Session, assignments: list[Assignment]
     ) -> None:
@@ -137,18 +143,18 @@ class BaseService:
         return previously_deleted_ids
 
     def get_all_submissions(
-        self,
-        session: Session,
-        assignment_id: int,
-        can_view_deleted_submissions: bool,
-        user_id: Optional[int] = None,
+        self, session: Session, assignment_id: int, can_view_deleted_submissions: bool
     ) -> list[Submission]:
-        """Returns all submissions of an assignment.
+        """Returns all submissions of an assignment, for every user.
+
+        This returns the submissions of all users of the assignment and must
+        only be called for privileged, already-authorization-checked operations
+        (e.g. exporting or LTI-syncing submissions). To fetch the submissions of
+        a single user, use :meth:`get_user_submissions_for_assignment`.
 
         :param session: the database session
         :param assignment_id: id of the assignment
         :param can_view_deleted_submissions: if False, soft-deleted submissions are excluded
-        :param user_id: if set, only submissions of this user are returned
         :return: the submissions ordered by id
         """
         stmt = (
@@ -158,8 +164,6 @@ class BaseService:
         )
         if not can_view_deleted_submissions:
             stmt = stmt.where(Submission.deleted == DeleteState.active)
-        if user_id is not None:
-            stmt = stmt.where(Submission.user_id == user_id)
         stmt = stmt.order_by(Submission.id)
         return list(session.scalars(stmt))
 
@@ -170,7 +174,6 @@ class BaseService:
         agg_column: ColumnElement,
         can_view_deleted_submissions: bool,
         must_have_feedback: bool,
-        user_id: Optional[int],
     ) -> list[Submission]:
         """Returns the submission of every user with the greatest value of agg_column.
 
@@ -183,7 +186,6 @@ class BaseService:
         :param agg_column: the column whose maximum selects the submission
         :param can_view_deleted_submissions: if False, soft-deleted submissions are excluded
         :param must_have_feedback: if True, only submissions with feedback are considered
-        :param user_id: if set, only the greatest submission of this user is returned
         :return: the submissions ordered by id
         """
         agg_stmt = select(Submission.user_id, func.max(agg_column).label("max_value")).where(
@@ -193,8 +195,6 @@ class BaseService:
             agg_stmt = agg_stmt.where(Submission.deleted == DeleteState.active)
         if must_have_feedback:
             agg_stmt = agg_stmt.where(Submission.feedback_status != FeedbackStatus.NOT_GENERATED)
-        if user_id is not None:
-            agg_stmt = agg_stmt.where(Submission.user_id == user_id)
         agg_subquery = agg_stmt.group_by(Submission.user_id).subquery()
 
         stmt = (

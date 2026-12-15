@@ -1,6 +1,36 @@
-from grader_service.api.models import SubmissionListItemInstructorDto, UserSubmissions
+from grader_service.api.models import (
+    SubmissionListItemInstructorDto,
+    SubmissionListItemStudentDto,
+    UserSubmissions,
+)
 from grader_service.orm import Submission, User
+from grader_service.orm.base import DeleteState
+from grader_service.orm.submission import FeedbackStatus
 from grader_service.services.mappers.users_mapper import to_user_dto
+
+
+def to_submission_list_item_student_dto(submission: Submission) -> SubmissionListItemStudentDto:
+    """Maps a submission ORM entity to a student submission list item dto.
+
+    Scores are only included if feedback was generated, so that students
+    cannot see their points before the feedback is released.
+
+    :param submission: the submission ORM entity
+    :return: the submission list item dto
+    """
+    has_feedback = submission.feedback_status in (
+        FeedbackStatus.GENERATED,
+        FeedbackStatus.FEEDBACK_OUTDATED,
+    )
+    return SubmissionListItemStudentDto(
+        id=submission.id,
+        feedback_status=submission.feedback_status,
+        commit_hash=submission.commit_hash,
+        grading_score=submission.grading_score if has_feedback else None,
+        score=submission.score if has_feedback else None,
+        deleted=submission.deleted == DeleteState.deleted,
+        submitted_at=submission.date,
+    )
 
 
 def to_submission_list_item_instructor_dto(

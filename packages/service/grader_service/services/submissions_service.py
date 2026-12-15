@@ -3,13 +3,16 @@ import math
 from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
-from grader_service.api.models import UserSubmissionsListDto
-from grader_service.errors import InvalidInputError, NotFoundError
+from grader_service.api.models import UserSubmissionsListDto, SubmissionListItemStudentDto
+from grader_service.errors import InvalidInputError
 from grader_service.orm import Submission, Assignment, User
 from grader_service.orm.base import DeleteState
 from grader_service.orm.submission import AutoStatus, FeedbackStatus, ManualStatus
 from grader_service.services.base_service import BaseService
-from grader_service.services.mappers.submissions_mapper import to_user_submissions_dto
+from grader_service.services.mappers.submissions_mapper import (
+    to_user_submissions_dto,
+    to_submission_list_item_student_dto,
+)
 
 # Feedback statuses accepted by the feedback-status filter; "generating" is
 # excluded on purpose since it is a transient state
@@ -123,9 +126,7 @@ class SubmissionsService(BaseService):
         :return: the submissions ordered by id
         :raises NotFoundError: if the user does not exist
         """
-        user = session.scalars(select(User).where(User.name == username)).first()
-        if user is None:
-            raise NotFoundError("User not found")
+        user = self.get_user_from_username(session, username)
 
         stmt = select(Submission).where(Submission.user_id == user.id).order_by(Submission.id)
 
@@ -227,6 +228,23 @@ class SubmissionsService(BaseService):
             total_items_unfiltered=total_items_unfiltered,
         )
 
+    def get_user_submissions_for_assignment(
+        self, session: Session, assignment_id: int, user_id: int, can_view_deleted_submissions: bool
+    ) -> list[SubmissionListItemStudentDto]:
+        """Returns the submissions of a single user for an assignment.
+
+        :param session: the database session
+        :param assignment_id: id of the assignment
+        :param user_id: id of the user whose submissions are returned (required)
+        :param can_view_deleted_submissions: if False, soft-deleted submissions are excluded
+        :return: the submissions of the user ordered by date (newest first)
+        """
+        conditions = [Submission.assignid == assignment_id]
+        if not can_view_deleted_submissions:
+            conditions.append(Submission.deleted == DeleteState.active)
+        submissions = self._get_user_submissions(session, user_id, conditions)
+        return [to_submission_list_item_student_dto(s) for s in submissions]
+
     def get_submissions_for_export(
         self,
         session: Session,
@@ -303,7 +321,6 @@ class SubmissionsService(BaseService):
         assignment_id: int,
         can_view_deleted_submissions: bool,
         must_have_feedback: bool = False,
-        user_id: int | None = None,
     ) -> list[Submission]:
         """Returns the latest submission of every user for an assignment.
 
@@ -311,7 +328,6 @@ class SubmissionsService(BaseService):
         :param assignment_id: id of the assignment
         :param can_view_deleted_submissions: if False, soft-deleted submissions are excluded
         :param must_have_feedback: if True, only submissions with feedback are considered
-        :param user_id: if set, only the latest submission of this user is returned
         :return: the submissions ordered by id
         """
         return self._get_greatest_n_submissions(
@@ -320,7 +336,6 @@ class SubmissionsService(BaseService):
             Submission.date,
             can_view_deleted_submissions=can_view_deleted_submissions,
             must_have_feedback=must_have_feedback,
-            user_id=user_id,
         )
 
     def get_best_submissions(
@@ -329,7 +344,6 @@ class SubmissionsService(BaseService):
         assignment_id: int,
         can_view_deleted_submissions: bool,
         must_have_feedback: bool = False,
-        user_id: int | None = None,
     ) -> list[Submission]:
         """Returns the best submission (by score) of every user for an assignment.
 
@@ -337,7 +351,6 @@ class SubmissionsService(BaseService):
         :param assignment_id: id of the assignment
         :param can_view_deleted_submissions: if False, soft-deleted submissions are excluded
         :param must_have_feedback: if True, only submissions with feedback are considered
-        :param user_id: if set, only the best submission of this user is returned
         :return: the submissions ordered by id
         """
         return self._get_greatest_n_submissions(
@@ -346,5 +359,4 @@ class SubmissionsService(BaseService):
             Submission.score,
             can_view_deleted_submissions=can_view_deleted_submissions,
             must_have_feedback=must_have_feedback,
-            user_id=user_id,
         )
