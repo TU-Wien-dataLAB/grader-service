@@ -23,7 +23,7 @@ export const LectureRow = (props: ILectureRow) => {
   return (
     <TableRow
       key={lecture.id}
-      className={`py-4 px-0 ${lecture.complete && 'text-border'}`}
+      className={`py-4 px-0 ${lecture.complete ? 'text-border' : ''}`}
     >
       <TableCell className={'font-bold'}>
         {highlightText(lecture.code, props.searchQuery)}

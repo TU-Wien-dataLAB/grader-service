@@ -396,9 +396,12 @@ export const Lecture = () => {
         >
           {!isPendingLecture && (
             <div className={'flex flex-col gap-1 items-start min-w-0'}>
-              <h1 className={'text-2xl w-full font-bold truncate'}>
-                {lecture.name}
-              </h1>
+              <div className={'flex flex-row gap-2 items-center'}>
+                <h1 className={'text-2xl w-full font-bold truncate'}>
+                  {lecture.name}
+                </h1>
+                {lecture.complete ? <Badge>Completed</Badge> : null}
+              </div>
               <h3 className={'text-base font-bold'}>{lecture.code}</h3>
             </div>
           )}
