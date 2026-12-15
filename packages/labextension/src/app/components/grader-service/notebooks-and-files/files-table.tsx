@@ -13,10 +13,10 @@ import {
   RowSelectionState
 } from '@tanstack/react-table';
 import { IFile, openInNewTab } from '../../../../services/local-file.service';
-import { Eye, Pencil } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { selectedDirQuery } from '../../../../services/queries/files.queries';
 import { Button } from '../../../shadcn-components/ui/button';
+import { EyeFilled, PencilFilled } from '../../../../assets/filled-eye-pencil-icon';
 
 export type FileRow = {
   id: string;
@@ -37,6 +37,17 @@ type TTableProps = {
   lectureId: number;
   assignmentId: number;
 };
+const COLUMN_WIDTHS: Record<string, string> = {
+  expander: '3rem',
+  select: '3rem',
+  name: '35%',
+  last_modified: '20%',
+  type: '20%',
+  size: '15%',
+  actions: '10%'
+};
+
+const HIDE_ON_NARROW = ['last_modified', 'type', 'size', 'actions'];
 
 export const FilesDataTable = (props: TTableProps) => {
   const { files, rowSelection, onRowSelectionChange, columnFilters } = props;
@@ -101,12 +112,12 @@ export const FilesDataTable = (props: TTableProps) => {
               <Button
                 variant={'link'}
                 onClick={() => handleOpenFile(row.original.path)}
-                className={'p-0'}
+                className={'p-0 h-auto'}
               >
                 {selectedDir === 'source' ? (
-                  <Pencil className={'size-5 fill-primary text-card!'} />
+                  <PencilFilled className={'size-4 fill-primary'} />
                 ) : (
-                  <Eye className={'size-5 fill-primary text-card!'} />
+                  <EyeFilled className={'size-4 fill-primary'} />
                 )}
               </Button>
             )
@@ -134,10 +145,12 @@ export const FilesDataTable = (props: TTableProps) => {
     <NestedTable
       columns={columns}
       data={data}
+      columnWidths={COLUMN_WIDTHS}
       getSubRows={row => row.subRows}
       getRowId={row => row.id}
       columnFilters={columnFilters}
       rowSelection={rowSelection}
+      hideOnNarrow={HIDE_ON_NARROW}
       onRowSelectionChange={onRowSelectionChange}
     />
   );

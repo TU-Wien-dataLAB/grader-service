@@ -1408,6 +1408,12 @@
       background-color: color-mix(in oklab, var(--muted-foreground) 10%, transparent);
     }
   }
+  .bg-muted\/40 {
+    background-color: var(--muted);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--muted) 40%, transparent);
+    }
+  }
   .bg-muted\/50 {
     background-color: var(--muted);
     @supports (color: color-mix(in lab, red, red)) {
@@ -2355,6 +2361,9 @@
   .last\:mt-0:last-child {
     margin-top: 0px;
   }
+  .even\:bg-card:nth-child(even) {
+    background-color: var(--card);
+  }
   .empty\:m-0:empty {
     margin: 0px;
   }
@@ -2384,6 +2393,9 @@
     }
     .hover\:bg-background:hover {
       background-color: var(--background);
+    }
+    .hover\:bg-card:hover {
+      background-color: var(--card);
     }
     .hover\:bg-destructive\/20:hover {
       background-color: var(--destructive);
@@ -3670,6 +3682,9 @@
     .\@max-xl\:block {
       display: block;
     }
+    .\@max-xl\:flex {
+      display: flex;
+    }
     .\@max-xl\:grid {
       display: grid;
     }
@@ -3679,8 +3694,14 @@
     .\@max-xl\:w-auto {
       width: auto;
     }
+    .\@max-xl\:grid-cols-\[3rem_3rem_1fr\] {
+      grid-template-columns: 3rem 3rem 1fr;
+    }
     .\@max-xl\:grid-cols-\[15fr_25fr_15fr_15fr\] {
       grid-template-columns: 15fr 25fr 15fr 15fr;
+    }
+    .\@max-xl\:items-center {
+      align-items: center;
     }
     .\@max-xl\:justify-self-start {
       justify-self: flex-start;
@@ -4040,6 +4061,14 @@
   }
   .\[\&_tr\]\:border-border tr {
     border-color: var(--border);
+  }
+  .\[\&_tr\]\:bg-sidebar-ring tr {
+    background-color: var(--sidebar-ring);
+  }
+  @media (hover: hover) {
+    .\[\&_tr\]\:hover\:bg-sidebar-ring tr:hover {
+      background-color: var(--sidebar-ring);
+    }
   }
   .\[\&_tr\:last-child\]\:border-0 tr:last-child {
     border-style: var(--tw-border-style);

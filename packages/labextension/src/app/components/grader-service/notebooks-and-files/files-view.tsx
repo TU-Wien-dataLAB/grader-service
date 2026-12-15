@@ -9,7 +9,6 @@ import {
   lectureBasePath,
   openInFileBrowser
 } from '../../../../services/local-file.service';
-import { Eye, Pencil } from 'lucide-react';
 import { GlobalObjects } from '../../../../index';
 import { Contents } from '@jupyterlab/services';
 import { FilterFilesButton } from '../../ui/filter-button';
@@ -37,6 +36,8 @@ import { RepoType } from '../../utils/repo-type';
 import { SaveFilesDialog } from './save-files-dialog';
 import { Badge } from '../../../shadcn-components/ui/badge';
 import { LoadUpdatesDialog } from './load-updates-dialog';
+import { cn } from '../../../lib/utils';
+import { EyeFilled, PencilFilled } from '../../../../assets/filled-eye-pencil-icon';
 
 interface IFilesViewProps {
   lectureId: number;
@@ -218,7 +219,7 @@ export const FilesView = (props: IFilesViewProps) => {
               <ToggleGroup
                 type={'single'}
                 value={selectedDir}
-                onValueChange={dir => handleDirSwitch(dir)}
+                onValueChange={(dir: string) => handleDirSwitch(dir)}
               >
                 <Tooltip>
                   <TooltipTrigger
@@ -226,12 +227,12 @@ export const FilesView = (props: IFilesViewProps) => {
                       <span>
                         <ToggleGroupItem
                           value={'source'}
-                          disabled={selectedDir === 'source'}
                           variant={
                             selectedDir === 'source' ? 'default' : 'outline'
                           }
+                          className={'px-4 rounded-r-none!'}
                         >
-                          <Pencil className={'size-4'} />
+                          <PencilFilled className={cn('size-4', selectedDir === 'source' ? 'fill-secondary' : 'fill-primary')}/>
                         </ToggleGroupItem>
                       </span>
                     }
@@ -246,12 +247,12 @@ export const FilesView = (props: IFilesViewProps) => {
                       <span>
                         <ToggleGroupItem
                           value={'release'}
-                          disabled={selectedDir === 'release'}
                           variant={
                             selectedDir === 'release' ? 'default' : 'outline'
                           }
+                          className={'px-4 rounded-l-none!'}
                         >
-                          <Eye className={'size-4'} />
+                          <EyeFilled className={cn('size-4', selectedDir === 'release' ? 'fill-secondary' : 'fill-primary')}/>
                         </ToggleGroupItem>
                       </span>
                     }

@@ -32,6 +32,7 @@ import {
 } from '../../../shadcn-components/ui/table';
 import { NoResultsFoundIcon } from '../../../../assets/no-results-found-icon';
 import { EmptyState } from '../../utils/empty-state';
+import { cn } from '../../../lib/utils';
 
 // custom function that checks if a cell value is included in the filters' list
 const filterFn_valueInList: FilterFn<any, any> = (
@@ -69,6 +70,7 @@ function ExpandButton<T>({ row }: { row: Row<typeof dataTableFeatures, T> }) {
       <Button
         variant="ghost"
         size="icon"
+        interactive={false}
         className={`absolute -top-2 -left-2 size-8`}
         onClick={row.getToggleExpandedHandler()}
         aria-label={row.getIsExpanded() ? 'Collapse row' : 'Expand row'}
@@ -170,6 +172,8 @@ type DataTableProps<T> = {
   rowSelection?: RowSelectionState /** keyed by row id. */;
   onRowSelectionChange?: OnChangeFn<RowSelectionState>;
   emptyMessage?: string;
+  columnWidths?: Record<string, string>;
+  hideOnNarrow?: string[];
 };
 
 export function NestedTable<T>({
@@ -183,6 +187,8 @@ export function NestedTable<T>({
   onColumnFiltersChange,
   rowSelection,
   onRowSelectionChange,
+  columnWidths,
+  hideOnNarrow,
   emptyMessage = 'No results.'
 }: DataTableProps<T>) {
   const table = useTable({
@@ -218,14 +224,27 @@ export function NestedTable<T>({
   });
 
   const rows = table.getRowModel().rows;
+  let group = -1;
+
+  const narrowClass = (id: string) =>
+  hideOnNarrow?.includes(id) ? '@max-xl:hidden' : undefined;
 
   return (
-    <Table>
-      <TableHeader>
+    <Table className="table-fixed @max-xl:block">
+      <TableHeader className="[&_tr]:border-0 [&_tr]:bg-sidebar-ring [&_tr]:hover:bg-sidebar-ring @max-xl:block">
         {table.getHeaderGroups().map(headerGroup => (
-          <TableRow key={headerGroup.id}>
+          <TableRow key={headerGroup.id} className="@max-xl:grid @max-xl:grid-cols-[3rem_3rem_1fr]">
             {headerGroup.headers.map(header => (
-              <TableHead key={header.id}>
+              <TableHead
+                key={header.id}
+                className={cn(
+                  '@max-xl:flex @max-xl:items-center',
+                  narrowClass(header.column.id)
+                )}
+                style={{
+                  width: columnWidths?.[header.column.id]
+                }}
+              >
                 {header.isPlaceholder ? null : (
                   <table.FlexRender header={header} />
                 )}
@@ -234,21 +253,28 @@ export function NestedTable<T>({
           </TableRow>
         ))}
       </TableHeader>
-      <TableBody>
+      <TableBody className="[&_tr]:border-0 @max-xl:block">
         {rows.length ? (
-          rows.map(row => (
+          rows.map(row => {
+            if (row.depth === 0) group++;
+            return (
             <TableRow
               key={row.id}
               data-state={row.getIsSelected() && 'selected'}
-              className="data-[state=selected]:bg-[#E0E7EB]"
+              className={cn(
+                group % 2 === 1 && 'bg-card hover:bg-card' ,
+                'data-[state=selected]:bg-[#E0E7EB]',
+                '@max-xl:grid @max-xl:grid-cols-[3rem_3rem_1fr]'
+              )}
             >
               {row.getAllCells().map(cell => (
-                <TableCell key={cell.id}>
+                <TableCell key={cell.id} className={narrowClass(cell.column.id)}>
                   <table.FlexRender cell={cell} />
                 </TableCell>
               ))}
             </TableRow>
-          ))
+          );
+    })
         ) : (
           <EmptyState
             icon={<NoResultsFoundIcon />}

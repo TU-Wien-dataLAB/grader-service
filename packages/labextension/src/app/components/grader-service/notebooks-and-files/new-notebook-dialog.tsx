@@ -182,14 +182,15 @@ export const NewNotebookDialog = (props: INewNotebookDialogProps) => {
           </Button>
         }
       />
-      <form
-        id={'new-notebook-form'}
-        onSubmit={e => {
-          e.preventDefault();
-          form.handleSubmit();
-        }}
-      >
+      
         <DialogContent>
+          <form
+            id={'new-notebook-form'}
+            onSubmit={e => {
+              e.preventDefault();
+              form.handleSubmit();
+            }}
+          >
           <DialogHeader>
             <DialogTitle>New notebook</DialogTitle>
           </DialogHeader>
@@ -292,8 +293,9 @@ export const NewNotebookDialog = (props: INewNotebookDialogProps) => {
             </Button>
             <DialogClose render={<Button variant="outline">Cancel</Button>} />
           </DialogFooter>
+          </form>
         </DialogContent>
-      </form>
+      
     </Dialog>
   );
 };
