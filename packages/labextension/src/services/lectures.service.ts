@@ -8,13 +8,19 @@ import { Lecture } from '../model/lecture';
 import { request } from './request.service';
 import { User } from '../model/user';
 import { HTTPMethod } from './enums/http-methods.enum';
+import { LectureListDto } from '../model/lectureListDto';
+import { LectureUpdateDto } from '../model/lectureUpdateDto';
 
 const baseUrl = '/api/lectures';
 
 export function getLectures(
-  filters: { [key: string]: boolean },
-  reload = false
-): Promise<Lecture[]> {
+  filters: { [key: string]: boolean | string | number | null },
+  instructor: boolean = false,
+  page: number = 1,
+  perPage: number = 20,
+  reload = false,
+  paginated: boolean = true
+): Promise<LectureListDto> {
   let url = baseUrl;
   const params = new URLSearchParams();
 
@@ -23,8 +29,15 @@ export function getLectures(
       params.append(key, String(filters[key]));
     }
   }
+  params.append('instructor', String(instructor));
+  if (paginated) {
+    params.append('page', String(page));
+    params.append('per_page', String(perPage));
+  } else {
+    params.append('paginated', 'false');
+  }
   url += '?' + params.toString();
-  return request<Lecture[]>(HTTPMethod.GET, url, null, reload);
+  return request<LectureListDto>(HTTPMethod.GET, url, null, reload);
 }
 
 export function getLecture(
@@ -39,10 +52,13 @@ export function getLecture(
   );
 }
 
-export function updateLecture(lecture: Lecture): Promise<Lecture> {
+export function updateLecture(
+  lecture: LectureUpdateDto,
+  lectureId: number
+): Promise<Lecture> {
   return request<Lecture, Lecture>(
     HTTPMethod.PUT,
-    `${baseUrl}/${lecture.id}`,
+    `${baseUrl}/${lectureId}`,
     lecture
   );
 }

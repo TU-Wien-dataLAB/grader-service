@@ -39,11 +39,13 @@ class LectureBaseHandler(GraderBaseHandler):
         - sort_by: "id" | "name" | "created_at" (default "created_at")
         - order: "asc" | "desc" (default "asc")
         - search: case-insensitive substring filter on lecture name and code
+        - paginated: "true" (default) returns a paginated list; "false" returns all lectures,
+        regardless of their complete status.
         """
         self.validate_parameters(
-            "complete", "instructor", "page", "per_page", "sort_by", "order", "search"
+            "complete", "instructor", "page", "per_page", "sort_by", "order", "search", "paginated"
         )
-        complete = self.get_bool_argument("complete")
+        complete = self.get_bool_argument("complete", default=None)
         instructor = self.get_bool_argument("instructor")
         # only hit the database for the permission check if the instructor view was requested
         has_elevated_role = instructor and self.services.lectures.elevated_role_exists(
@@ -66,6 +68,8 @@ class LectureBaseHandler(GraderBaseHandler):
         if order not in ("asc", "desc"):
             raise APIError(400, message="Invalid order: must be 'asc' or 'desc'")
 
+        paginated = self.get_bool_argument("paginated", default=True)
+
         lectures = self.services.lectures.get_all_lectures(
             self.session,
             complete=complete,
@@ -76,6 +80,7 @@ class LectureBaseHandler(GraderBaseHandler):
             sort_by=sort_by,
             order=order,
             search=search,
+            paginated=paginated,
         )
         self.write_json(lectures)
 
