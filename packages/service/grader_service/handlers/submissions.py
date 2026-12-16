@@ -282,7 +282,7 @@ class SubmissionHandler(GraderBaseHandler):
         try:
             submission_hash = body["commit_hash"]
         except KeyError:
-            raise HTTPError(400, reason="Commit hash not found in body")
+            raise APIError(HTTPStatus.BAD_REQUEST, message="Commit hash not found in body")
 
         try:
             submission, auto_status = await self.services.submissions.create_submission(
@@ -295,7 +295,7 @@ class SubmissionHandler(GraderBaseHandler):
             )
         except FileServiceError as e:
             self.log.exception(e)
-            raise HTTPError(HTTPStatus.UNPROCESSABLE_ENTITY, reason=str(e)) from None
+            raise APIError(HTTPStatus.UNPROCESSABLE_ENTITY, message=str(e)) from None
         except ServiceError as e:
             raise self.to_api_error(e)
 
@@ -365,7 +365,6 @@ class SubmissionExportHandler(GraderBaseHandler):
             self.write_csv(s.model.to_dict() for s in submissions)
         else:
             self.write_json(submissions)
-        self.session.close()
 
 
 @register_handler(
