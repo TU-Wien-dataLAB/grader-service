@@ -86,12 +86,16 @@ export const Assignment = () => {
         onValueChange={setCurrentTab}
         className={'flex-col w-full gap-6 min-h-0'}
       >
-        <TabsList variant="line" className={'border-b-border border-b w-full'}>
-          <TabsTrigger value="notebooks-and-files">
+        <TabsList variant="line" className={'w-full justify-start border-b-border border-b'}>
+          <TabsTrigger value="notebooks-and-files" className={'flex-none'}>
             Notebooks & files
           </TabsTrigger>
-          <TabsTrigger value="submissions">Submissions</TabsTrigger>
-          <TabsTrigger value="statistics">Statistics</TabsTrigger>
+          <TabsTrigger value="submissions" className={'flex-none'}>
+            Submissions
+          </TabsTrigger>
+          <TabsTrigger value="statistics" className={'flex-none'}>
+            Statistics
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="notebooks-and-files" className={'min-h-0'}>
           <FilesView lectureId={lectureId} assignmentId={assignmentId} />

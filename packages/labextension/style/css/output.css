@@ -805,6 +805,9 @@
   .flex-1 {
     flex: 1;
   }
+  .flex-none {
+    flex: none;
+  }
   .flex-shrink {
     flex-shrink: 1;
   }
@@ -2329,6 +2332,10 @@
     content: var(--tw-content);
     inset-inline: 0px;
   }
+  .group-data-horizontal\/tabs\:after\:-bottom-1\.25:is(:where(.group\/tabs)[data-horizontal] *)::after {
+    content: var(--tw-content);
+    bottom: calc(var(--spacing) * -1.25);
+  }
   .group-data-horizontal\/tabs\:after\:bottom-\[-5px\]:is(:where(.group\/tabs)[data-horizontal] *)::after {
     content: var(--tw-content);
     bottom: -5px;
@@ -2919,6 +2926,9 @@
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 2px;
   }
+  .data-active\:border-b-\[\#003D5B\][data-active] {
+    border-bottom-color: #003D5B;
+  }
   .data-active\:border-b-primary[data-active] {
     border-bottom-color: var(--primary);
   }
@@ -2931,6 +2941,9 @@
   .data-active\:font-medium[data-active] {
     --tw-font-weight: var(--font-weight-medium);
     font-weight: var(--font-weight-medium);
+  }
+  .data-active\:text-\[\#003D5B\][data-active] {
+    color: #003D5B;
   }
   .data-active\:text-primary[data-active] {
     color: var(--primary);
@@ -3886,11 +3899,17 @@
   .dark\:data-active\:border-input:is(.dark *)[data-active] {
     border-color: var(--input);
   }
+  .dark\:data-active\:border-b-\[\#A4E1FF\]:is(.dark *)[data-active] {
+    border-bottom-color: #A4E1FF;
+  }
   .dark\:data-active\:bg-input\/30:is(.dark *)[data-active] {
     background-color: var(--input);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--input) 30%, transparent);
     }
+  }
+  .dark\:data-active\:text-\[\#A4E1FF\]:is(.dark *)[data-active] {
+    color: #A4E1FF;
   }
   .dark\:data-active\:text-foreground:is(.dark *)[data-active] {
     color: var(--foreground);
