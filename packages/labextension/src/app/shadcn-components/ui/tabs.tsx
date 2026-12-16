@@ -5,6 +5,7 @@ import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
 import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '../../lib/utils';
+import { BlockIcon } from '../../../assets/block-icon';
 
 function Tabs({
   className,
@@ -54,19 +55,23 @@ function TabsList({
   );
 }
 
-function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
+function TabsTrigger({ className,children, disabled, ...props }: TabsPrimitive.Tab.Props) {
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
+      disabled={disabled}
       className={cn(
-        "relative inline-flex flex-1 items-center justify-center gap-1 rounded-xs px-4 py-1.5 text-sm font-medium whitespace-nowrap text-primary transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start active:text-primary-hover hover:border-b-2 hover:text-primary-hover hover:border-b-primary-hover focus:ring-2 focus:ring-offset-2 focus:ring-primary focus-visible:outline-ring focus-visible:ring-1 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative inline-flex flex-1 items-center justify-center gap-1 rounded-xs px-4 py-1.5 text-sm font-medium whitespace-nowrap text-primary transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start active:text-primary-hover hover:border-b-2 hover:text-primary-hover hover:border-b-primary-hover focus:ring-2 focus:ring-offset-2 focus:ring-primary focus-visible:outline-ring focus-visible:ring-1 focus-visible:ring-primary has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 aria-disabled:text-border aria-disabled:pointer-events-none disabled:text-border disabled:pointer-events-none dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         'group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-secondary dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent',
         'data-active:bg-secondary data-active:text-[#003D5B] dark:data-active:text-[#A4E1FF] data-active:border-b-2 data-active:border-b-[#003D5B] dark:data-active:border-b-[#A4E1FF]',
         'after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:-bottom-1.25 group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100',
         className
       )}
       {...props}
-    />
+    >
+      {disabled && <BlockIcon className="size-3 text-border" />}
+      {children}
+    </TabsPrimitive.Tab>
   );
 }
 

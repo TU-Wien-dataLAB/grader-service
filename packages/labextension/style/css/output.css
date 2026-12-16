@@ -2680,6 +2680,9 @@
   .disabled\:bg-transparent:disabled {
     background-color: transparent;
   }
+  .disabled\:text-border:disabled {
+    color: var(--border);
+  }
   .disabled\:opacity-50:disabled {
     opacity: 50%;
   }
@@ -2906,6 +2909,9 @@
   }
   .aria-disabled\:pointer-events-none[aria-disabled="true"] {
     pointer-events: none;
+  }
+  .aria-disabled\:text-border[aria-disabled="true"] {
+    color: var(--border);
   }
   .aria-disabled\:opacity-50[aria-disabled="true"] {
     opacity: 50%;

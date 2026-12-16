@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import { lectureQuery } from '../../../services/queries/lectures.queries';
@@ -17,6 +17,7 @@ import {
 import { assignmentQuery } from '../../../services/queries/assignments.queries';
 import {
   buildFileBasePath,
+  getFiles,
   lectureBasePath,
   openInFileBrowser
 } from '../../../services/local-file.service';
@@ -36,6 +37,20 @@ export const Assignment = () => {
   const { data: assignment } = useQuery(
     assignmentQuery(lectureId, assignmentId)
   );
+  const { data: files = [] } = useQuery({
+    queryKey: ['files', lecture.code, assignmentId, selectedDir],
+    queryFn: async () => {
+      return await getFiles(srcPath);
+    }
+  });
+
+  const srcPath = useMemo(
+    () =>
+      `${lectureBasePath}${lecture.code}/${selectedDir}/${assignmentId}`,
+    [lecture.code, selectedDir, assignmentId]
+  );
+
+  const noNotebooks = files?.length === 0 || files?.every((file) => !file.name.endsWith('.ipynb'));
 
   const location = useLocation();
   const { activeTab } = (location.state as { activeTab?: string }) ?? {};
@@ -90,10 +105,10 @@ export const Assignment = () => {
           <TabsTrigger value="notebooks-and-files" className={'flex-none'}>
             Notebooks & files
           </TabsTrigger>
-          <TabsTrigger value="submissions" className={'flex-none'}>
+          <TabsTrigger value="submissions"  className={'flex-none'} disabled={noNotebooks}>
             Submissions
           </TabsTrigger>
-          <TabsTrigger value="statistics" className={'flex-none'}>
+          <TabsTrigger value="statistics" className={'flex-none'} disabled={noNotebooks}>
             Statistics
           </TabsTrigger>
         </TabsList>
