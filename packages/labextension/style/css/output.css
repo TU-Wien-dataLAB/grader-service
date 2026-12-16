@@ -561,9 +561,17 @@
     width: calc(var(--spacing) * 10);
     height: calc(var(--spacing) * 10);
   }
+  .size-12 {
+    width: calc(var(--spacing) * 12);
+    height: calc(var(--spacing) * 12);
+  }
   .size-20 {
     width: calc(var(--spacing) * 20);
     height: calc(var(--spacing) * 20);
+  }
+  .size-24 {
+    width: calc(var(--spacing) * 24);
+    height: calc(var(--spacing) * 24);
   }
   .size-auto {
     width: auto;
@@ -626,6 +634,9 @@
   }
   .h-29 {
     height: calc(var(--spacing) * 29);
+  }
+  .h-50 {
+    height: calc(var(--spacing) * 50);
   }
   .h-80 {
     height: calc(var(--spacing) * 80);
@@ -708,32 +719,20 @@
   .w-8 {
     width: calc(var(--spacing) * 8);
   }
-  .w-10 {
-    width: calc(var(--spacing) * 10);
+  .w-33 {
+    width: calc(var(--spacing) * 33);
   }
-  .w-20 {
-    width: calc(var(--spacing) * 20);
-  }
-  .w-30 {
-    width: calc(var(--spacing) * 30);
+  .w-33\.75 {
+    width: calc(var(--spacing) * 33.75);
   }
   .w-\[5\%\] {
     width: 5%;
-  }
-  .w-\[10\%\] {
-    width: 10%;
   }
   .w-\[15\%\] {
     width: 15%;
   }
   .w-\[20\%\] {
     width: 20%;
-  }
-  .w-\[25\%\] {
-    width: 25%;
-  }
-  .w-\[30\%\] {
-    width: 30%;
   }
   .w-\[35\%\] {
     width: 35%;
@@ -758,9 +757,6 @@
   }
   .max-w-80 {
     max-width: calc(var(--spacing) * 80);
-  }
-  .max-w-90 {
-    max-width: calc(var(--spacing) * 90);
   }
   .max-w-\[400px\] {
     max-width: 400px;
@@ -1408,12 +1404,6 @@
       background-color: color-mix(in oklab, var(--muted-foreground) 10%, transparent);
     }
   }
-  .bg-muted\/40 {
-    background-color: var(--muted);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--muted) 40%, transparent);
-    }
-  }
   .bg-muted\/50 {
     background-color: var(--muted);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1470,9 +1460,6 @@
   }
   .fill-\[\#6A9816\] {
     fill: #6A9816;
-  }
-  .fill-current {
-    fill: currentcolor;
   }
   .fill-foreground {
     fill: var(--foreground);
@@ -1828,9 +1815,6 @@
   }
   .text-white {
     color: var(--color-white);
-  }
-  .text-white\! {
-    color: var(--color-white) !important;
   }
   .text-yellow-700 {
     color: var(--color-yellow-700);
@@ -2360,9 +2344,6 @@
   }
   .last\:mt-0:last-child {
     margin-top: 0px;
-  }
-  .even\:bg-card:nth-child(even) {
-    background-color: var(--card);
   }
   .empty\:m-0:empty {
     margin: 0px;
@@ -3585,10 +3566,6 @@
     border-left-style: var(--tw-border-style);
     border-left-width: 0px;
   }
-  .data-\[spacing\=0\]\:data-\[variant\=outline\]\:first\:border-l[data-spacing="0"][data-variant="outline"]:first-child {
-    border-left-style: var(--tw-border-style);
-    border-left-width: 1px;
-  }
   .data-\[spacing\=0\]\:data-\[variant\=outline\]\:first\:border-l-2[data-spacing="0"][data-variant="outline"]:first-child {
     border-left-style: var(--tw-border-style);
     border-left-width: 2px;
@@ -3676,9 +3653,6 @@
     }
   }
   @container (width < 36rem) {
-    .\@max-xl\:col-span-2 {
-      grid-column: span 2 / span 2;
-    }
     .\@max-xl\:block {
       display: block;
     }
@@ -3712,9 +3686,6 @@
     .\@max-xl\:py-1 {
       padding-block: var(--spacing);
     }
-    .\@max-xl\:py-2 {
-      padding-block: calc(var(--spacing) * 2);
-    }
     :is(.\@max-xl\:\*\:py-1 > *) {
       padding-block: var(--spacing);
     }
@@ -3739,16 +3710,8 @@
     .\@xl\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .\@xl\:flex-row {
-      flex-direction: row;
-    }
     .\@xl\:gap-0 {
       gap: 0px;
-    }
-  }
-  @container (width >= 42rem) {
-    .\@2xl\:grid-cols-2 {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @container (width >= 48rem) {
@@ -3759,15 +3722,7 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
-  @container (width >= 56rem) {
-    .\@4xl\:grid-cols-3 {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
   @container (width >= 72rem) {
-    .\@6xl\:grid-cols-2 {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
     .\@6xl\:grid-cols-3 {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
@@ -4197,11 +4152,6 @@
   }
   .\[\&\>\*\]\:data-\[slot\=field\]\:p-4 > *[data-slot="field"] {
     padding: calc(var(--spacing) * 4);
-  }
-  @container (width < 36rem) {
-    .\@max-xl\:\[\&\>\*\]\:py-1 > * {
-      padding-block: var(--spacing);
-    }
   }
   @container field-group (width >= 28rem) {
     .\@md\/field-group\:\[\&\>\*\]\:w-auto > * {

@@ -17,6 +17,8 @@ import { assignmentQuery } from '../../../../services/queries/assignments.querie
 import { useQuery } from '@tanstack/react-query';
 import { getLectureUsers } from '../../../../services/lectures.service';
 import { getSubmissions } from '../../../../services/submissions.service';
+import { EmptyState } from '../../utils/empty-state';
+import { EmptyIcon } from '../../../../assets/empty-icon';
 
 const chartConfig = {
   students: {
@@ -78,14 +80,24 @@ export const StatisticsView = ({
     }
 
     const dates = [...studentsPerDay.keys()].sort();
-    const end = new Date(dates[dates.length - 1]);
+    const start = new Date(dates[0] + 'T00:00:00Z');
+    const end = new Date(dates[dates.length - 1] + 'T00:00:00Z');
+
+    if (dates.length === 1) {
+      start.setUTCDate(start.getUTCDate() - 3);
+
+      const today = new Date().toISOString().slice(0, 10);
+
+      for (let i = 0; i < 3; i++) {
+        // stop at today, don't show future days
+        if (end.toISOString().slice(0, 10) >= today) break;
+        end.setUTCDate(end.getUTCDate() + 1);
+      }
+    }
+
     const result: { date: string; students: number }[] = [];
 
-    for (
-      let d = new Date(dates[0] + 'T00:00:00Z');
-      d <= end;
-      d.setUTCDate(d.getUTCDate() + 1)
-    ) {
+    for (let d = start; d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
       const key = d.toISOString().slice(0, 10);
       result.push({ date: key, students: studentsPerDay.get(key)?.size ?? 0 });
     }
@@ -120,6 +132,7 @@ export const StatisticsView = ({
             </div>
           </ItemContent>
         </Item>
+
         <Item
           className={
             'flex flex-row items-start gap-4 p-4 bg-card rounded-[2px]'
@@ -141,13 +154,15 @@ export const StatisticsView = ({
           </ItemContent>
         </Item>
       </div>
+
       <Item className={'flex items-start p-4 bg-card rounded-[2px]'}>
         <ItemContent>
           <ItemTitle className={'font-bold'}>Submission times</ItemTitle>
           <ItemDescription className={'text-foreground'}>
             When did the students submit their work?
           </ItemDescription>
-          <div className={'h-[200px] w-full'}>
+          <div className={'h-50 w-full'}>
+            {submissionCount > 0 ?(
             <ChartContainer
               config={chartConfig}
               className={'aspect-auto h-full w-full bg-card rounded-[2px]'}
@@ -186,6 +201,18 @@ export const StatisticsView = ({
                 />
               </LineChart>
             </ChartContainer>
+            ) : (
+              <div>
+                <EmptyState
+                  title={'No submissions yet'}
+                  icon={<EmptyIcon className="size-24" />}
+                  description={
+                    'The chart will be displayed as soon the first submission is made.'
+                  }
+                />
+              </div>
+            )}
+            
           </div>
         </ItemContent>
       </Item>

@@ -1,13 +1,13 @@
 import React from 'react';
 
-export const EmptyIcon = () => {
+export const EmptyIcon = ({ className = 'w-33.75 h-auto', ...props }) => {
   return (
     <svg
-      width="135"
-      height="119"
       viewBox="0 0 135 119"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      {...props}
     >
       <path
         d="M33.2629 34.5879L102.722 34.7398L122 74.2786H12L33.2629 34.5879Z"
