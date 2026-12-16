@@ -1341,7 +1341,8 @@ async def test_post_submission_artifact_not_found(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.UNPROCESSABLE_ENTITY
-    assert e.message == "User artifact not found"
+    message = json.loads(e.response.body.decode())["message"]
+    assert message == "User artifact not found"
 
 
 async def test_post_submission_commit_hash_not_found(
@@ -1372,7 +1373,8 @@ async def test_post_submission_commit_hash_not_found(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.BAD_REQUEST
-    assert e.message == "Commit hash not found in body"
+    message = json.loads(e.response.body.decode())["message"]
+    assert message == "Commit hash not found in body"
 
 
 async def test_post_submission_max_submissions_assignment(
