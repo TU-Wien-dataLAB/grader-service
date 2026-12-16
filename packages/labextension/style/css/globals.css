@@ -36,8 +36,8 @@
   --sidebar-primary-foreground: oklch(0.97 0.0136 240.76);
   --sidebar-accent: oklch(0.967 0.0011 240.76);
   --sidebar-accent-foreground: oklch(0.485 0.108 46.932);
-  --sidebar-border: oklch(50.729% 0.19139 27.523);
-  --sidebar-ring: oklch(90.975% 0.0001 271.152);
+  --sidebar-border: oklch(0.92 0.004 240.76);
+  --sidebar-ring: oklch(0.91 0 0);
   --dialog-background: oklch(0.94 0 0);
   --secondary-background: oklch(0.375 0 0);
 }

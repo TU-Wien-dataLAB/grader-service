@@ -15,9 +15,6 @@ import { Link, useLocation } from 'react-router';
 import {
   ChevronLeft,
   ChevronRight,
-  Eye,
-  GraduationCap,
-  Pencil
 } from 'lucide-react';
 import { Button } from '../../shadcn-components/ui/button';
 import React, { useMemo } from 'react';
@@ -41,6 +38,9 @@ import {
 import { LogoWithText } from '../../../assets/logo-with-text';
 import { Logo } from '../../../assets/logo';
 import { UserPermissions } from '../../../services/permission.service';
+import { SchoolHatIcon } from '../../../assets/school-hat-icon';
+import { EyeFilled, PencilFilled } from '../../../assets/filled-eye-pencil-icon';
+import { cn } from '../../lib/utils';
 
 export const GlobalSidebar = () => {
   const { data: fetchedLectures } = useQuery(activeInstructorLecturesQuery());
@@ -64,15 +64,15 @@ export const GlobalSidebar = () => {
 
   return (
     <Sidebar collapsible={'icon'} className={'h-full border-r-0!'}>
-      <SidebarHeader className={'h-13.5 pl-0'}>
+      <SidebarHeader className={'h-13.5 pl-0 group-data-[collapsible=icon]:px-0'}>
         <Link
           to={'/'}
-          className={`flex px-2 h-full w-full ${
-            state === 'collapsed' ? 'justify-center' : 'justify-start'
-          } items-center`}
+          className={`flex h-full w-full items-center ${
+            state === 'collapsed' ? 'justify-center' : 'justify-start px-2 '
+          }`}
         >
           {state === 'collapsed' ? (
-            <Logo className={'size-20'}></Logo>
+            <Logo className={'size-7'}></Logo>
           ) : (
             <LogoWithText className={'size-20'} />
           )}
@@ -113,14 +113,14 @@ export const GlobalSidebar = () => {
                           state === 'collapsed' ? 'flex-col' : 'flex-row'
                         } flex gap-2`}
                       >
-                        <GraduationCap className="size-8 self-center" />
+                        <SchoolHatIcon className="size-8 self-center" />
                         <div className="flex flex-col overflow-hidden">
                           {state === 'expanded' && (
-                            <div className="text-lg font-bold truncate">
+                            <div className="text-[16px] font-bold truncate">
                               {lecture.name}
                             </div>
                           )}
-                          <div className="text-sm">{lecture.code}</div>
+                          <div className="text-[12px]">{lecture.code}</div>
                         </div>
                       </div>
                     </Link>
@@ -134,10 +134,10 @@ export const GlobalSidebar = () => {
       </SidebarContent>
       <SidebarFooter className={'items-center'}>
         <Select defaultValue={'en'} items={languages}>
-          <SelectTrigger className={'w-full'}>
+          <SelectTrigger className={'w-full group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:*:data-[slot=select-value]:justify-center group-data-[collapsible=icon]:pl-0'}>
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="w-max min-w-(--anchor-width)">
             <SelectGroup>
               {languages.map(({ label, value }) => (
                 <SelectItem key={value} value={value}>
@@ -148,22 +148,22 @@ export const GlobalSidebar = () => {
           </SelectContent>
         </Select>
         {UserPermissions.hasElevatedPermissions() && (
-          <ToggleGroup type={'single'} className={'rounded-xs w-fit'}>
+          <ToggleGroup type={'single'} className={'rounded-xs w-full'}>
             {state === 'collapsed' ? (
               <>
-                <ToggleGroupItem value={'instructor'}>
-                  <Pencil className={'size-4'} />
+                <ToggleGroupItem value={'instructor'} className={'rounded-r-none!'}>
+                  <PencilFilled className={cn('size-4', 'fill-secondary')} />
                 </ToggleGroupItem>
-                <ToggleGroupItem value={'student'} variant={'outline'}>
-                  <Eye className={'size-4'} />
+                <ToggleGroupItem value={'student'} variant={'outline'} className={'rounded-l-none!'}> 
+                  <EyeFilled className={cn('size-4', 'fill-primary')} />
                 </ToggleGroupItem>
               </>
             ) : (
               <>
-                <ToggleGroupItem value={'instructor'} variant={'default'}>
+                <ToggleGroupItem value={'instructor'} variant={'default'} className={'flex-1 rounded-r-none!'}>
                   Instructor View
                 </ToggleGroupItem>
-                <ToggleGroupItem value={'student'} variant={'outline'}>
+                <ToggleGroupItem value={'student'} variant={'outline'} className={'flex-1 rounded-l-none!'}>
                   Student View
                 </ToggleGroupItem>
               </>
