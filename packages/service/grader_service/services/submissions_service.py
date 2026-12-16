@@ -95,7 +95,6 @@ class SubmissionsService(BaseService):
         :param submissions_filter: "latest" or "best"
         :param can_view_deleted_submissions: if False, soft-deleted submissions are excluded
         :return: rows of (username, score, assignment name)
-        :raises InvalidInputError: if submissions_filter is neither "latest" nor "best"
         """
         if submissions_filter == "latest":
             agg_column: ColumnElement = Submission.date
@@ -103,8 +102,6 @@ class SubmissionsService(BaseService):
         elif submissions_filter == "best":
             agg_column = Submission.score
             order_column = Submission.id
-        else:
-            raise InvalidInputError("Filter parameter has to be either 'latest' or 'best'")
 
         # subquery: the max date (latest) or max score (best) per user and assignment
         agg_stmt = (
