@@ -30,7 +30,7 @@ components:
   schemas:
     User:
       type: object
-      required: [ "id", "username", "display_name" ]
+      required: [ "id", "name", "display_name" ]
       properties:
         id:
           type: integer
@@ -91,7 +91,6 @@ components:
           type: boolean
           default: false
       example:
-        id: 1
         name: "Informationsvisualisierung"
         complete: false
     LectureListItemDto:
@@ -145,6 +144,11 @@ components:
           format: int64
           description: Total number of pages
           example: 1
+        total_items_unfiltered:
+          type: integer
+          format: int64
+          description: Total number of pages (unfiltered results)
+          example: 15
       example:
         lectures:
           - id: 1
@@ -166,10 +170,6 @@ components:
         points:
           type: number
           format: float
-        submissions:
-          type: array
-          items:
-            $ref: "#/components/schemas/SubmissionListItemDto"
     AssignmentDetailStudentDto:
       allOf:
         - $ref: "#/components/schemas/AssignmentDetailBaseDto"
@@ -179,6 +179,10 @@ components:
             deadline:
               type: string
               format: date-time
+            submissions:
+              type: array
+              items:
+                $ref: "#/components/schemas/SubmissionListItemStudentDto"
     AssignmentDetailInstructorDto:
       allOf:
         - $ref: "#/components/schemas/AssignmentDetailBaseDto"
@@ -189,6 +193,10 @@ components:
               $ref: "#/components/schemas/AssignmentStatus"
             grading_method:
               $ref: "#/components/schemas/GradingMethod"
+            submissions:
+              type: array
+              items:
+                $ref: "#/components/schemas/SubmissionListItemInstructorDto"
     AssignmentCreateDto:
       type: object
       required: [ "name" ]
@@ -344,51 +352,79 @@ components:
         commit_hash: "d2c2372811f226f61f106e5c3d42e5892fd25ee8"
         feedback_status: "generated"
         edited: false
-    SubmissionListItemDto:
+    SubmissionListItemBaseDto:
       type: object
-      required: [ "id", "grading_score", "score", "feedback_status" ]
+      required: [ "id", "feedback_status", "commit_hash" ]
       properties:
         id:
           type: integer
           format: int64
-        auto_status:
-          $ref: "#/components/schemas/AutoStatus"
-        manual_status:
-          $ref: "#/components/schemas/ManualStatus"
         feedback_status:
           $ref: "#/components/schemas/FeedbackStatus"
-        user_id:
-          type: integer
-          format: int64
-        user_display_name:
+        commit_hash:
           type: string
+          example: "d2c2372811f226f61f106e5c3d42e5892fd25ee8"
         grading_score:
           type: number
           format: float
+          description: >-
+            Only present once feedback has been generated
+            (feedback_status "generated" or "feedback_outdated");
+            always present in instructor responses.
+          example: 10.0
         score:
           type: number
           format: float
-        submitted_at:
-          type: string
-          format: date-time
-        commit_hash:
-          type: string
+          description: >-
+            Only present once feedback has been generated
+            (feedback_status "generated" or "feedback_outdated");
+            always present in instructor responses.
+          example: 10.0
+    SubmissionListItemStudentDto:
+      allOf:
+        - $ref: "#/components/schemas/SubmissionListItemBaseDto"
+        - type: object
+          required: [ "deleted", "submitted_at" ]
+          properties:
+            deleted:
+              type: boolean
+              default: false
+              description: >-
+                Deleted submissions are only visible in student responses.
+            submitted_at:
+              type: string
+              format: date-time
+              example: "2023-07-21T11:53:07Z"
+    SubmissionListItemInstructorDto:
+      allOf:
+        - $ref: "#/components/schemas/SubmissionListItemBaseDto"
+        - type: object
+          required: [ "user_display_name", "auto_status", "manual_status", "grading_score", "score" ]
+          properties:
+            user_display_name:
+              type: string
+              example: "emmy-noether"
+            auto_status:
+              $ref: "#/components/schemas/AutoStatus"
+            manual_status:
+              $ref: "#/components/schemas/ManualStatus"
     SubmissionDetailInstructorDto:
       allOf:
-        - $ref: "#/components/schemas/SubmissionListItemDto"
+        - $ref: "#/components/schemas/SubmissionListItemInstructorDto"
         - type: object
-          required: [ "score_scaling", "edited", "extra_credit" ]
+          required: [ "edited", "score_scaling", "submitted_at" ]
           properties:
+            edited:
+              type: boolean
             score_scaling:
               type: number
               format: float
               minimum: 0.0
               maximum: 1.0
-            edited:
-              type: boolean
-            extra_credit:
-              type: number
-              format: float
+            submitted_at:
+              type: string
+              format: date-time
+              example: "2023-07-21T11:53:07Z"
     SubmissionPeriod:
       type: object
       properties:
@@ -401,24 +437,55 @@ components:
         period: "P1W1D"
         scaling: 0.5
     UserSubmissions:
-      type: array
-      items:
-        type: object
-        required: ["user", "submissions"]
-        properties:
-          user:
-            $ref: "#/components/schemas/User"
-          submissions:
-            type: array
-            items:
-              $ref: "#/components/schemas/SubmissionListItemDto"
-    RemoteFileStatus:
       type: object
-      required: ["status"]
+      description: A user and all their submissions for the assignment.
+      required: ["user", "submissions"]
       properties:
-        status:
-          type: string
-          enum: ["UP_TO_DATE", "DIVERGENT", "UPDATE_NEEDED", "UNSAVED_CHANGES", "NO_BACKUP"]
+        user:
+          $ref: "#/components/schemas/User"
+        submissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubmissionListItemInstructorDto"
+    UserSubmissionsListDto:
+      type: object
+      required: [ "users", "page", "per_page", "total_items", "total_pages" ]
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserSubmissions"
+          description: Users with all their submissions for the assignment,
+            ordered by display name. Users whose submissions are all filtered
+            out are not included.
+        page:
+          type: integer
+          format: int64
+          description: Current page number (1-based)
+          example: 1
+        per_page:
+          type: integer
+          format: int64
+          description: Number of users per page
+          example: 25
+        total_items:
+          type: integer
+          format: int64
+          description: Total number of users matching the filters
+          example: 42
+        total_pages:
+          type: integer
+          format: int64
+          description: Total number of pages
+          example: 3
+        total_items_unfiltered:
+          type: integer
+          format: int64
+          description: Total number of users (unfiltered results)
+          example: 50
+    RemoteFileStatus:
+      type: string
+      enum: ["up_to_date", "divergent", "update_needed", "unsaved_changes", "no_backup"]
     AutoStatus:
       type: string
       enum: [ "not_graded", "pending", "automatically_graded", "grading_failed" ]
@@ -428,6 +495,13 @@ components:
     FeedbackStatus:
       type: string
       enum: [ "not_generated", "generating", "generated", "generation_failed", "feedback_outdated" ]
+    GradingStatusFilter:
+      type: string
+      description: >-
+        Combined grading status of a submission. failed = automatic grading failed;
+        graded = automatically or manually graded; not_graded = not graded
+        automatically nor manually.
+      enum: [ "failed", "graded", "not_graded" ]
     AssignmentStatus:
       type: string
       enum: [ "created", "saved", "released", "complete" ]
@@ -435,3 +509,17 @@ components:
       type: string
       enum: [ "auto", "full_auto", "manual"]
       default: "auto"
+    ErrorMessage:
+      type: "object"
+      required: [ "code", "error", "path" ]
+      properties:
+        code:
+          type: integer
+        error:
+          type: string
+        path:
+          type: string
+        message:
+          type: string
+        traceback:
+          type: string

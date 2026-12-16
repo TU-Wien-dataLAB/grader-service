@@ -51,6 +51,18 @@ class LecturesService(BaseService):
         search: str | None = None,
     ) -> LectureListDto:
         stmt = select(Lecture)
+        if not user.is_admin:
+            stmt = stmt.join(Role).where(
+                Role.user_id == user.id, Lecture.deleted == DeleteState.active
+            )
+
+            if has_elevated_role:
+                stmt = stmt.where(Role.role.in_([Scope.instructor, Scope.tutor]))
+
+        total_items_unfiltered = session.execute(
+            select(func.count()).select_from(stmt.subquery())
+        ).scalar_one()
+
         if complete is not None:
             state = LectureState.complete if complete else LectureState.active
             stmt = stmt.where(Lecture.state == state)
@@ -63,14 +75,6 @@ class LecturesService(BaseService):
                 Lecture.name.ilike(term, escape="\\") | Lecture.code.ilike(term, escape="\\")
             )
 
-        if not user.is_admin:
-            stmt = stmt.join(Role).where(
-                Role.user_id == user.id, Lecture.deleted == DeleteState.active
-            )
-
-            if has_elevated_role:
-                stmt = stmt.where(Role.role.in_([Scope.instructor, Scope.tutor]))
-
         # total count under the same filters the user can see,
         # so pagination metadata is consistent with the page contents
         total_items = session.execute(
@@ -78,8 +82,9 @@ class LecturesService(BaseService):
         ).scalar_one()
 
         sort_column = LECTURE_SORTABLE_COLUMNS[sort_by]
+        sort_expr = func.lower(sort_column) if sort_by == "name" else sort_column
         is_ascending = order == "asc"
-        ordering = [sort_column.asc() if is_ascending else sort_column.desc()]
+        ordering = [sort_expr.asc() if is_ascending else sort_expr.desc()]
         if sort_by != "id":
             # deterministic tiebreaker so pages are stable when sort values repeat
             ordering.append(Lecture.id.asc() if is_ascending else Lecture.id.desc())
@@ -104,6 +109,7 @@ class LecturesService(BaseService):
             per_page=per_page,
             total_items=total_items,
             total_pages=total_pages,
+            total_items_unfiltered=total_items_unfiltered,
         )
 
     def get_lecture_by_id(

@@ -5,8 +5,8 @@
 # LICENSE file in the root directory of this source tree.
 
 import json
-import os
 import urllib.parse
+from pathlib import Path
 
 import tornado
 from tornado.web import HTTPError, authenticated
@@ -29,6 +29,11 @@ class LectureBaseHandler(ExtensionBaseHandler):
             {
                 "complete": self.get_argument("complete", None),
                 "instructor": self.get_argument("instructor", None),
+                "page": self.get_argument("page", None),
+                "per_page": self.get_argument("per_page", None),
+                "sort_by": self.get_argument("sort_by", None),
+                "order": self.get_argument("order", None),
+                "search": self.get_argument("search", None),
             }
         )
         try:
@@ -41,6 +46,8 @@ class LectureBaseHandler(ExtensionBaseHandler):
         except RequestServiceError as e:
             self.log.error(e)
             raise HTTPError(e.code, reason=e.message)
+        # Create root directory if it doesn't exist (/lectures)
+        Path(self.root_dir).mkdir(exist_ok=True)
         self.write(json.dumps(response))
 
     @authenticated
@@ -104,6 +111,8 @@ class LectureObjectHandler(ExtensionBaseHandler):
         except RequestServiceError as e:
             self.log.error(e)
             raise HTTPError(e.code, reason=e.message)
+
+        (Path(self.root_dir) / response_data["code"]).mkdir(exist_ok=True, parents=True)
         self.write(json.dumps(response_data))
 
     @authenticated
@@ -153,18 +162,6 @@ class LectureStudentsHandler(ExtensionBaseHandler):
         self.write(json.dumps(response))
 
 
-def get_content_type_from_response(response):
-    """
-    Extract Content-Type from raw response string containing headers.
-    """
-    lines = response.split("\n")  # Split the response into lines
-    for line in lines:
-        if "Content-Type" in line:  # Look for the Content-Type header
-            key, value = line.split(":", 1)  # Split key and value
-            return value.strip()  # Return the Content-Type value, stripped of whitespace
-    return ""  # Default if Content-Type is not found
-
-
 @register_handler(path=r"api\/lectures\/(?P<lecture_id>\d*)\/submissions\/?")
 class SubmissionLectureHandler(ExtensionBaseHandler):
     """ "
@@ -208,31 +205,30 @@ class SubmissionLectureHandler(ExtensionBaseHandler):
             raise HTTPError(e.code, reason=e.message)
 
         lecture = await self.get_lecture(lecture_id)
-        dir_path = os.path.join(self.root_dir, lecture["code"])
-        os.makedirs(dir_path, exist_ok=True)
+        dir_path = Path(self.root_dir) / lecture["code"]
+        dir_path.mkdir(exist_ok=True, parents=True)
 
         parsed_query_params = urllib.parse.parse_qs(query_params.lstrip("?"))
         filter_value = parsed_query_params.get("filter", ["none"])[0]
         format_value = parsed_query_params.get("format", ["json"])[0]
 
-        file_path = os.path.join(
-            dir_path, f"{lecture['name']}_{filter_value}_submissions.{format_value}"
-        )
+        file_path = dir_path / f"{lecture['name']}_{filter_value}_submissions.{format_value}"
+
         if format_value == "csv":
-            with open(file_path, "w", encoding="utf-8") as f:
+            with file_path.open("w", encoding="utf-8") as f:
                 f.write(response)
         elif format_value == "json":
             json_content = (
                 json.dumps(response, indent=2) if isinstance(response, dict) else response
             )
-            with open(file_path, "w", encoding="utf-8") as f:
+            with file_path.open("w", encoding="utf-8") as f:
                 f.write(json_content)
         else:
             raise HTTPError(400, reason="Invalid format specified")
         self.write(
             {
                 "status": "OK",
-                "message": f"File saved successfully: {file_path}",
-                "file_path": file_path,
+                "message": f"File saved successfully: {str(file_path)}",
+                "file_path": str(file_path),
             }
         )
