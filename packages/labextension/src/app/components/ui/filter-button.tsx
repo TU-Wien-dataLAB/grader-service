@@ -10,6 +10,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger
 } from '../../shadcn-components/ui/dropdown-menu';
+import { useTranslation } from 'react-i18next';
 
 export interface IFilterOption<V extends string = string> {
   value: V;
@@ -27,6 +28,7 @@ interface IFilterLecturesButtonProps {
 }
 
 export const FilterLecturesButton = (props: IFilterLecturesButtonProps) => {
+  const { t } = useTranslation();
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger>
@@ -39,10 +41,10 @@ export const FilterLecturesButton = (props: IFilterLecturesButtonProps) => {
         <DropdownMenuGroup>
           <DropdownMenuLabel>Status</DropdownMenuLabel>
           <DropdownMenuItem onClick={() => props.setFilterBy('active')}>
-            Active
+            {t('course.filter.status.active')}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => props.setFilterBy('completed')}>
-            Completed
+            {t('course.filter.status.completed')}
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

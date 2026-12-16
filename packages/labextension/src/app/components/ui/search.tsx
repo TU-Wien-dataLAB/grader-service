@@ -11,6 +11,7 @@ import {
   AutocompleteItem,
   AutocompleteList
 } from '../../shadcn-components/ui/autocomplete';
+import { useTranslation } from 'react-i18next';
 
 export interface ISearchField {
   placeholder?: string;
@@ -23,6 +24,7 @@ export const SearchField = (props: ISearchField) => {
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const { t } = useTranslation();
 
   // Recent searches logic
   useEffect(() => {
@@ -104,7 +106,7 @@ export const SearchField = (props: ISearchField) => {
         </form>
       </ButtonGroup>
       <AutocompleteContent>
-        <AutocompleteEmpty>No results found.</AutocompleteEmpty>
+        <AutocompleteEmpty>{t('noResults')}</AutocompleteEmpty>
         <AutocompleteList>
           {item => (
             <AutocompleteItem key={item} value={item}>

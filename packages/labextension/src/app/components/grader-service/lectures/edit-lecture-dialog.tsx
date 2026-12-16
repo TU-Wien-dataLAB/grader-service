@@ -28,6 +28,7 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '../../../shadcn-components/ui/tooltip';
+import { useTranslation } from 'react-i18next';
 
 interface IEditLectureDialog {
   lecture: Lecture;
@@ -37,6 +38,7 @@ export const EditLectureDialog = (props: IEditLectureDialog) => {
   const [openDialog, setOpenDialog] = useState(false);
 
   const { mutateLecture } = useUpdateLecture();
+  const { t } = useTranslation();
 
   const form = useForm({
     defaultValues: {
@@ -65,7 +67,7 @@ export const EditLectureDialog = (props: IEditLectureDialog) => {
           <Pencil className={'size-5 fill-primary text-card!'} />
         </DialogTrigger>
         <TooltipContent>
-          <p>Edit course</p>
+          <p>{t('course.editTooltip')}</p>
         </TooltipContent>
       </Tooltip>
       <DialogContent className="sm:max-w-186">

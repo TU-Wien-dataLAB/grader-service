@@ -14,7 +14,6 @@ import {
 } from '../../shadcn-components/ui/table';
 import { LectureCard } from '../../components/grader-service/lectures/lecture-card';
 import { LectureRow } from '../../components/grader-service/lectures/lecture-row';
-import { pluralize } from '../../components/utils/utils';
 import { activeInstructorLecturesQuery } from '../../../services/queries/lectures.queries';
 import { Header } from '../../components/ui/header';
 import {
@@ -54,10 +53,12 @@ import {
   lectureBasePath,
   openInFileBrowser
 } from '../../../services/local-file.service';
+import { Trans, useTranslation } from 'react-i18next';
 
 export const Dashboard = () => {
   const [view, setView] = useState('grid');
   const { data: lectures } = useQuery(activeInstructorLecturesQuery());
+  const { t } = useTranslation();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterBy, setFilterBy] = useState('');
@@ -132,7 +133,7 @@ export const Dashboard = () => {
     >
       <Header />
       <div className={'flex flex-col sticky top-0 shrink-0 m-6 gap-6'}>
-        <span className={'text-xl font-bold'}>Courses</span>
+        <span className={'text-xl font-bold'}>{t('course.title')}</span>
         {status.status === 'success' && (
           <SuccessBanner message={status.message} />
         )}
@@ -143,7 +144,7 @@ export const Dashboard = () => {
           }
         >
           <SearchField
-            placeholder={'Search for course'}
+            placeholder={t('course.searchPlaceholder')}
             recentSearchesKey={'lecture-search-history'}
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
@@ -171,7 +172,7 @@ export const Dashboard = () => {
                   }
                 />
                 <TooltipContent>
-                  <p>Show as grid</p>
+                  <p>{t('course.gridView')}</p>
                 </TooltipContent>
               </Tooltip>
               <Tooltip>
@@ -190,7 +191,7 @@ export const Dashboard = () => {
                   }
                 />
                 <TooltipContent>
-                  <p>Show as list</p>
+                  <p>{t('course.listView')}</p>
                 </TooltipContent>
               </Tooltip>
             </ToggleGroup>
@@ -198,12 +199,12 @@ export const Dashboard = () => {
         </div>
         {searchQuery && (
           <p className={'w-fit'}>
-            <span className={'font-bold'}>{filteredLectures.length}</span>{' '}
-            {pluralize({
-              text: 'result',
-              data: filteredLectures
-            })}{' '}
-            found for <span className={'font-bold'}>"{searchQuery}"</span>
+            <Trans
+              i18nKey="course.results"
+              count={filteredLectures.length}
+              values={{ query: searchQuery }}
+              components={{ bold: <span className={'font-bold'} /> }}
+            />
           </p>
         )}
       </div>
