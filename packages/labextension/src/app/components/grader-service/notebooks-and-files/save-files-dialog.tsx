@@ -124,7 +124,7 @@ export const SaveFilesDialog = (props: ISaveFilesDialogProps) => {
         </DialogHeader>
         <div
           className={
-            'flex p-6 flex-col items-start gap-4 self-stretch border-t border-border'
+            'flex p-6 flex-col items-start gap-4 self-stretch'
           }
         >
           <form

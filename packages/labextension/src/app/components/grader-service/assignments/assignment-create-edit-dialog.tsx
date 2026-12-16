@@ -34,7 +34,6 @@ import { Button } from '../../../shadcn-components/ui/button';
 import {
   CalendarIcon,
   CirclePlus,
-  ClockIcon,
   Info,
   PlusIcon,
   TrashIcon,
@@ -199,7 +198,7 @@ export const AssignmentCreateEditDialog = (props: IAssignmentSettingsForm) => {
 
   return (
     <Dialog open={props.openDialog} onOpenChange={props.setOpenDialog}>
-      <DialogContent className={'overflow-y-auto'}>
+      <DialogContent className={'flex max-h-[85vh] flex-col'}>
         <DialogHeader className="min-w-0">
           <DialogTitle className="truncate w-full">
             {props.assignment
@@ -221,6 +220,7 @@ export const AssignmentCreateEditDialog = (props: IAssignmentSettingsForm) => {
             e.stopPropagation();
             form.handleSubmit();
           }}
+          className={'min-h-0 flex-1 overflow-y-auto'}
         >
           <FieldGroup className={'flex p-6 items-start gap-4 self-stretch'}>
             <form.Field
@@ -267,10 +267,10 @@ export const AssignmentCreateEditDialog = (props: IAssignmentSettingsForm) => {
                       <Tooltip>
                         <TooltipTrigger>
                           <Info
-                            className={'size-4 fill-primary text-background'}
+                            className={'size-4 fill-primary text-dialog-background'}
                           />
                         </TooltipTrigger>
-                        <TooltipContent>{GRADING_METHOD}</TooltipContent>
+                        <TooltipContent className="max-w-xs">{GRADING_METHOD}</TooltipContent>
                       </Tooltip>
                     </div>
                     <Select
@@ -360,7 +360,7 @@ export const AssignmentCreateEditDialog = (props: IAssignmentSettingsForm) => {
                       <Tooltip>
                         <TooltipTrigger>
                           <Info
-                            className={'size-4 fill-primary text-background'}
+                            className={'size-4 fill-primary text-dialog-background'}
                           />
                         </TooltipTrigger>
                         <TooltipContent>{LATE_SUBMISSIONS}</TooltipContent>
@@ -435,7 +435,6 @@ export const AssignmentCreateEditDialog = (props: IAssignmentSettingsForm) => {
                                         align={'inline-end'}
                                         className={'p-1.5'}
                                       >
-                                        <ClockIcon className="size-4 text-primary bg-sidebar-ring" />
                                       </InputGroupAddon>
                                     </InputGroup>
                                   </>
@@ -540,7 +539,7 @@ export const AssignmentCreateEditDialog = (props: IAssignmentSettingsForm) => {
                       <Tooltip>
                         <TooltipTrigger>
                           <Info
-                            className={'size-4 fill-primary text-background'}
+                            className={'size-4 fill-primary text-dialog-background'}
                           />
                         </TooltipTrigger>
                         <TooltipContent>{CELL_TIMEOUT}</TooltipContent>
@@ -570,7 +569,7 @@ export const AssignmentCreateEditDialog = (props: IAssignmentSettingsForm) => {
                       <Tooltip>
                         <TooltipTrigger>
                           <Info
-                            className={'size-4 fill-primary text-background'}
+                            className={'size-4 fill-primary text-dialog-background'}
                           />
                         </TooltipTrigger>
                         <TooltipContent>
@@ -668,7 +667,7 @@ export const AssignmentCreateEditDialog = (props: IAssignmentSettingsForm) => {
               </FieldLabel>
               <Tooltip>
                 <TooltipTrigger>
-                  <Info className={'size-4 fill-primary text-background'} />
+                  <Info className={'size-4 fill-primary text-dialog-background'} />
                 </TooltipTrigger>
                 <TooltipContent>
                   Using this action will result in the <br />

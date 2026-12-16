@@ -68,7 +68,7 @@ export const ExportGradesDialog = (props: IExportGradesDialogProps) => {
         </DialogHeader>
         <div
           className={
-            'flex flex-col gap-4 p-6 items-start self-stretch border-t border-border'
+            'flex flex-col gap-4 p-6 items-start self-stretch'
           }
         >
           <Select

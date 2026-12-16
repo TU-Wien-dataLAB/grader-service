@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { format } from 'date-fns';
-import { Calendar as CalendarIcon, Clock2Icon, X } from 'lucide-react';
+import { CalendarIcon, ClockIcon, X } from 'lucide-react';
 
 import { Button } from './button';
 import { Calendar } from './calendar';
@@ -54,6 +54,8 @@ export function DatePickerTime(props: IDatePickerTime) {
     handleDateSelect(undefined);
     props.field.handleChange(null);
   };
+
+  const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
   return (
     <FieldGroup className="mx-auto flex-row">
       <Field className={'flex-1'}>
@@ -67,7 +69,7 @@ export function DatePickerTime(props: IDatePickerTime) {
                 className="justify-between font-normal border-border border px-0 pl-2.5 hover:bg-input active:bg-input"
               >
                 {date ? format(date, 'PPP') : 'Select date'}
-                <span className="flex items-center">
+                <span className="flex items-center slef-stretch">
                   {date && (
                     <span
                       role="button"
@@ -83,7 +85,7 @@ export function DatePickerTime(props: IDatePickerTime) {
                   )}
                   <CalendarIcon
                     data-icon="inline-end"
-                    className="text-primary size-7 p-1.5 bg-sidebar-ring"
+                    className="text-primary size-7.5 p-1.75 bg-sidebar-ring"
                   />
                 </span>
               </Button>
@@ -91,6 +93,7 @@ export function DatePickerTime(props: IDatePickerTime) {
           />
           <PopoverContent className="w-auto overflow-hidden p-0" align="start">
             <Calendar
+              className="w-full"
               mode="single"
               selected={date}
               captionLayout="dropdown"
@@ -104,15 +107,26 @@ export function DatePickerTime(props: IDatePickerTime) {
         <FieldLabel htmlFor="time-picker-optional">Time</FieldLabel>
         <InputGroup>
           <InputGroupInput
-            type="time"
+            className="h-full"
+            type="text"
+            inputMode="numeric"
             id="time-picker-optional"
-            value={date ? format(date, 'HH:mm') : '00:00'}
-            onChange={handleTimeChange}
+            defaultValue={date ? format(date, 'HH:mm') : '00:00'}
+            onChange={(e) => {
+              // only update once a full, valid time is typed
+              if (timePattern.test(e.target.value)) handleTimeChange(e);
+            }}
+            onBlur={(e) => {
+              // reset incomplete or invalid input
+              if (!timePattern.test(e.target.value)) {
+                e.target.value = date ? format(date, 'HH:mm') : '00:00';
+              }
+            }}
             placeholder="HH:MM"
-            className="appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+            maxLength={5}
           />
-          <InputGroupAddon align={'inline-end'} className={'p-1.5'}>
-            <Clock2Icon className="fill-primary size-4" />
+          <InputGroupAddon align={'inline-end'} className={'self-stretch p-1.75 bg-sidebar-ring'}>
+            <ClockIcon className="fill-primary text-sidebar-ring size-4 bg-sidebar-ring" />
           </InputGroupAddon>
         </InputGroup>
       </Field>

@@ -66,7 +66,7 @@ export const LoadUpdatesDialog = (props: ILoadUpdatesDialogProps) => {
         </DialogHeader>
         <div
           className={
-            'flex flex-col gap-4 p-6 items-start self-stretch border-t border-border'
+            'flex flex-col gap-4 p-6 items-start self-stretch'
           }
         >
           <p>

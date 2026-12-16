@@ -84,7 +84,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="dialog-header"
       className={cn(
-        'flex flex-col gap-6 p-6 items-start self-stretch min-w-0',
+        'flex flex-col gap-6 p-6 items-start border-b border-b-border self-stretch min-w-0',
         className
       )}
       {...props}
@@ -104,7 +104,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        'flex flex-col-reverse gap-4 p-6 rounded-b-xs border-t bg-muted/50 sm:flex-row sm:justify-start',
+        'flex flex-col-reverse gap-4 p-6 rounded-b-xs border-t border-t-border bg-muted/50 sm:flex-row sm:justify-start',
         className
       )}
       {...props}

@@ -27,7 +27,7 @@ export const DeleteDialog = (props: IDeleteDialog) => {
         </DialogHeader>
         <div
           className={
-            'flex flex-col p-6 gap-4 items-start self-stretch border-t border-border break-all'
+            'flex flex-col p-6 gap-4 items-start self-stretch break-all'
           }
         >
           <p className="w-full">

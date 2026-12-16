@@ -82,7 +82,7 @@ export const ReleaseDialog = (props: IReleaseDialog) => {
           </DialogHeader>
           <FieldGroup
             className={
-              'flex flex-col p-6 gap-4 items-start self-stretch border-t border-border'
+              'flex flex-col p-6 gap-4 items-start self-stretch'
             }
           >
             {Array.isArray(props.assignments) && (
