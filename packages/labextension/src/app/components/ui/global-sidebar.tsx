@@ -132,7 +132,7 @@ export const GlobalSidebar = () => {
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className={'items-center'}>
+      <SidebarFooter className={'items-center w-full'}>
         <Select defaultValue={'en'} items={languages}>
           <SelectTrigger className={'w-full group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:*:data-[slot=select-value]:justify-center group-data-[collapsible=icon]:pl-0'}>
             <SelectValue />
@@ -170,7 +170,7 @@ export const GlobalSidebar = () => {
             )}
           </ToggleGroup>
         )}
-        <Separator className={'w-full'} />
+        <Separator className={'data-[orientation=horizontal]:w-[calc(100%+1rem)]'} />
         <Button
           variant="link"
           onClick={() => toggleSidebar()}
