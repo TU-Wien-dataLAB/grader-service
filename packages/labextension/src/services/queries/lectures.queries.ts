@@ -1,18 +1,20 @@
 import { getLectures, getLecture, getLectureUsers } from '../lectures.service';
 import { queryOptions } from '@tanstack/react-query';
-import { useLectureFilters } from '../../app/stores/lecture-filter-store';
-import { useShallow } from 'zustand/react/shallow';
+import type { FilterBy, SortBy } from '../../app/stores/lecture-filter-store';
 
-export const lecturesQuery = (instructor: boolean = false) => {
-  const { filterBy, sortBy, page, perPage, searchQuery } = useLectureFilters(
-    useShallow(s => ({
-      filterBy: s.filterBy,
-      sortBy: s.sortBy,
-      page: s.page,
-      perPage: s.perPage,
-      searchQuery: s.searchQuery
-    }))
-  );
+export type LectureFiltersQuery = {
+  filterBy: FilterBy;
+  sortBy: SortBy;
+  page: number;
+  perPage: number;
+  searchQuery: string;
+};
+
+export const lecturesQuery = (
+  filters: LectureFiltersQuery,
+  instructor: boolean = false
+) => {
+  const { filterBy, sortBy, page, perPage, searchQuery } = filters;
   const key = sortBy.key;
   const dir = sortBy.dir;
   return queryOptions({

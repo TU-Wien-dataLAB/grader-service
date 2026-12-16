@@ -10,7 +10,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger
 } from '../../shadcn-components/ui/dropdown-menu';
-import { FilterBy } from '../../stores/lecture-filter-store';
+import type { FilterBy } from '../../stores/lecture-filter-store';
 
 export interface IFilterOption<V extends string = string> {
   value: V;

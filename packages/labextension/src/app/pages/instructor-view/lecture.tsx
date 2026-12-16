@@ -52,7 +52,7 @@ import {
 } from '../../shadcn-components/ui/tooltip';
 import { ReleaseDialog } from '../../components/grader-service/assignments/release-dialog/release-dialog';
 import { GradingMethod } from '../../../model/gradingMethod';
-import { SortBy } from '../../stores/lecture-filter-store';
+import type { SortBy } from '../../stores/lecture-filter-store';
 
 export interface IAssignmentChecked {
   assignment: AssignmentDetail;
