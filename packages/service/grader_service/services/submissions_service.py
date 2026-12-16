@@ -189,7 +189,6 @@ class SubmissionsService(BaseService):
         :param per_page: the number of users per page
         :return: the user submissions list dto, users ordered by display name
             (case-insensitive, ascending), submissions ordered by date (newest first)
-        :raises InvalidInputError: if a filter value is not allowed
         :raises NotFoundError: if the assignment does not exist or does not belong to the lecture
         """
 
@@ -286,7 +285,6 @@ class SubmissionsService(BaseService):
         :param submissions_filter: "none", "latest" or "best"
         :param can_view_deleted_submissions: if False, soft-deleted submissions are excluded
         :return: the submissions ordered by id
-        :raises InvalidInputError: if submissions_filter is not "none", "latest" or "best"
         :raises NotFoundError: if the assignment does not exist or does not belong to the lecture
         """
 

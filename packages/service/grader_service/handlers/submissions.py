@@ -320,8 +320,8 @@ class SubmissionExportHandler(GraderBaseHandler):
     async def get(self, lecture_id: int, assignment_id: int):
         """Export the submissions of an assignment.
 
-        Returns the unpaginated submissions of an assignment, either as CSV
-        or as JSON. Requires at least tutor privileges.
+        Returns the submissions of an assignment, either as CSV
+        or as JSON.
 
         Query parameters:
         - filter: "none" | "latest" | "best" (default "none")
@@ -331,8 +331,9 @@ class SubmissionExportHandler(GraderBaseHandler):
         :type lecture_id: int
         :param assignment_id: id of the assignment
         :type assignment_id: int
-        :raises HTTPError: throws err if user is not authorized or
-        the assignment was not found
+        :raises HTTPError: throws err if user is not authorized
+        :raises APIError: throws err if the filter or format is invalid or assignment
+        doesn't exist
         """
         lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
         self.validate_parameters("filter", "format")
