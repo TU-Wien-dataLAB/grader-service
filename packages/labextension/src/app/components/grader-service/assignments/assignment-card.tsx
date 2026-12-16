@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { AssignmentDetail } from '../../../../model/assignmentDetail';
 import { useDrag } from 'react-dnd';
 import {
@@ -22,6 +22,9 @@ import {
 } from '../../../shadcn-components/ui/tooltip';
 import { assignmentStatus, gradingType } from '../../utils/assignment-metadata';
 import { useNavigate, useParams } from 'react-router';
+import { getSubmissions } from '../../../../services/submissions.service';
+import { useQuery } from '@tanstack/react-query';
+import { getLectureUsers } from '../../../../services/lectures.service';
 
 export interface IAssignment {
   key: React.Key;
@@ -51,6 +54,23 @@ export const AssignmentCard = (props: IAssignment) => {
       state: { activeTab: tab }
     });
   };
+  
+  //fetch users for student count
+  const { data: users } = useQuery({
+    queryKey: ['users', lectureId],
+    queryFn: async () => getLectureUsers(lectureId, false)
+  });
+  
+  //fetch submissions for submission count
+  const { data: submissions } = useQuery({
+    queryKey: ['submissions-list', lectureId, props.assignment.id],
+    queryFn: async () => getSubmissions(lectureId, props.assignment.id, 'none', true)
+  });
+
+  const submissionCount = useMemo(
+    () => new Set((submissions ?? []).map(s => s.user_id)).size,
+    [submissions]
+  );
 
   return isDragging ? (
     <div
@@ -129,7 +149,7 @@ export const AssignmentCard = (props: IAssignment) => {
             </div>
             <div className={'flex flex-col gap-2 items-start'}>
               <h6 className={'text-sm font-medium'}>Submissions</h6>
-              <h6>1/20</h6>
+              <h6>{submissionCount}/{users.students?.length?.toString() ?? '0'}</h6>
             </div>
           </div>
         </CardContent>
