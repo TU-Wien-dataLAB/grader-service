@@ -96,6 +96,9 @@ class SubmissionsService(BaseService):
         :param can_view_deleted_submissions: if False, soft-deleted submissions are excluded
         :return: rows of (username, score, assignment name)
         """
+
+        self.get_lecture(session, lecture_id)
+
         if submissions_filter == "latest":
             agg_column: ColumnElement = Submission.date
             order_column = Assignment.id
