@@ -136,7 +136,7 @@ class SubmissionUserHandler(GraderBaseHandler):
                 raise HTTPError(HTTPStatus.FORBIDDEN, reason="Forbidden")
 
         try:
-            submissions = self.services.submissions.get_submissions_of_user(
+            submissions = self.services.submissions.get_all_submissions_of_user(
                 self.session, username, can_view_deleted_submissions=self.user.is_admin
             )
         except ServiceError as e:
@@ -253,7 +253,7 @@ class SubmissionHandler(GraderBaseHandler):
         """
         try:
             self.services.submissions.get_assignment(self.session, lecture_id, assignment_id)
-            submissions = self.services.submissions.get_user_submissions_for_assignment(
+            submissions = self.services.submissions.get_own_submissions(
                 self.session,
                 assignment_id,
                 # users can see their own deleted submissions
@@ -294,7 +294,6 @@ class SubmissionHandler(GraderBaseHandler):
                 username=body.get("username"),
             )
         except FileServiceError as e:
-            self.log.exception(e)
             raise APIError(HTTPStatus.UNPROCESSABLE_ENTITY, message=str(e)) from None
         except ServiceError as e:
             raise self.to_api_error(e)

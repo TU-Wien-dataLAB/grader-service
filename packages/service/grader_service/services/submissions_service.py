@@ -139,7 +139,7 @@ class SubmissionsService(BaseService):
 
         return [tuple(row) for row in session.execute(stmt)]
 
-    def get_submissions_of_user(
+    def get_all_submissions_of_user(
         self, session: Session, username: str, can_view_deleted_submissions: bool
     ) -> list[Submission]:
         """Returns the submissions of a user.
@@ -251,7 +251,7 @@ class SubmissionsService(BaseService):
             total_items_unfiltered=total_items_unfiltered,
         )
 
-    def get_user_submissions_for_assignment(
+    def get_own_submissions(
         self, session: Session, assignment_id: int, user_id: int, can_view_deleted_submissions: bool
     ) -> list[SubmissionListItemStudentDto]:
         """Returns the submissions of a single user for an assignment.
@@ -444,7 +444,7 @@ class SubmissionsService(BaseService):
                 raise
             submission_dto = to_submission_detail_instructor_dto(submission, user.display_name)
         else:
-            await self._create_submission_for_self(
+            await self._create_own_submission(
                 session, submission, assignment, lecture, user, submission_hash
             )
             submission_dto = to_submission_list_item_student_dto(submission)
@@ -469,7 +469,7 @@ class SubmissionsService(BaseService):
         self.get_role(session, lecture_id, s_user)
         submission.user_id = s_user.id
 
-    async def _create_submission_for_self(
+    async def _create_own_submission(
         self,
         session: Session,
         submission: Submission,
