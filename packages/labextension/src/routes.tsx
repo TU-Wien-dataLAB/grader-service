@@ -11,10 +11,11 @@ import {
 } from './services/queries/lectures.queries';
 import { queryClient } from './widget';
 import { getCurrentUserQuery } from './services/queries/users.queries';
-import { assignmentsQuery } from './services/queries/assignments.queries';
+import { assignmentQuery, assignmentsQuery } from './services/queries/assignments.queries';
 import { UserPermissions } from './services/permission.service';
 import { Assignment as StudentAssignment} from './app/pages/student-view/assignment';
 import { Assignment } from './app/pages/instructor-view/assignment';
+import EditSubmission from './app/components/grader-service/submissions/edit-submission';
 
 type Role = 'instructor' | 'student';
 

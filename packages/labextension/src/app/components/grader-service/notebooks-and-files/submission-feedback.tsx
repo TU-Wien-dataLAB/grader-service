@@ -54,12 +54,10 @@ const { handlePullFeedback, isPulling, isSuccess } = useSubmissionFeedback({ onE
     handlePullFeedback(lectureId, assignmentId, submission);
   }, [lectureId, assignmentId, submission.id]);
 
-console.log("isSuccess: ", isSuccess);
-
 const { data: feedbackFiles, isPending: isFilesPending, isError: isFilesError } = useQuery({
     queryKey: ['feedbackFiles', lectureId, assignmentId, submission.id],
     queryFn: async () => (await getFiles(
-      `${lectureBasePath}${lecture?.code}/feedback/${assignmentId}`
+      `${lectureBasePath}${lecture?.code}/feedback/${assignmentId}/${submission.id}`
     )) ?? [],
     enabled: isSuccess && !!lecture?.code,
     gcTime: 0

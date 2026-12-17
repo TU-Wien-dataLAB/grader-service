@@ -28,7 +28,7 @@ interface IAssignmentActions {
 export const AssignmentActions = (props: IAssignmentActions) => {
   const { handleRelease, handleUnrelease } = useAssignmentStatus();
   const params = useParams();
-  const lectureId = Number(params.id);
+  const lectureId = Number(params.lectureId);
   const [openReleaseDialog, setOpenReleaseDialog] = useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   const [openSettingsDialog, setOpenSettingsDialog] = useState(false);
