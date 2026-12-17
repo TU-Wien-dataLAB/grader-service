@@ -25,6 +25,8 @@ import { NoResultsFoundIcon } from '../../../assets/no-results-found-icon';
 import { X } from 'lucide-react';
 import { lectureBasePath, openInFileBrowser } from '../../../services/local-file.service';
 import { AssignmentCardStudent } from '../../components/grader-service/assignments/student/assignment-card-student';
+import { getFinalDeadline, getHasDeadlinePassed } from '../../components/utils/deadline';
+import { useStudentAssignmentStatuses } from '../../hooks/assignment/student-assignment-status-hook';
 
 
 const STATIC_FILTERS_STUDENT: IFilterGroup[] = [
@@ -63,6 +65,8 @@ export const Lecture = () => {
     isPending: isPendingAssignments,
     isRefetching: isRefetchingAssignments
   } = useQuery(assignmentsQuery(lectureId));
+
+  const statuses = useStudentAssignmentStatuses(lectureId, assignments ?? []);
 
   // filtering logic
   const [sortBy, setSortBy] = useState({ key: '', dir: '' });
@@ -105,31 +109,44 @@ export const Lecture = () => {
     }
 
     if (activeFilters) {
-      const currentDate = new Date();
       const activeGroups: Record<string, string[]> = {};
       for (const id of activeFilters) {
         const [key, value] = id.split(':');
         (activeGroups[key] ??= []).push(value);
       }
 
-      if (activeGroups['Status']) {
-        result = result.filter(a => activeGroups['Status'].includes(a.status));
+      if (activeGroups['Status'] && !activeGroups['Status'].includes('All')) {
+        result = result.filter(a => {
+          const status = statuses.get(a.id);
+          if (!status || status === 'loading') return false;
+
+          const option =
+            status === 'feedback' ? 'Feedback'
+            : status === 'changes' ? 'Changes'
+            : status === 'new' ? 'New'
+            : 'In progress'; 
+
+          return activeGroups['Status'].includes(option);
+        });
       }
 
 
       if (activeGroups['Deadline']) {
         result = result.filter(a => {
-          if (activeGroups['Deadline'].includes('No Deadline')) {
-            return !a.settings.deadline;
-          }
-          const deadline = a.settings.deadline
-            ? new Date(a.settings.deadline)
-            : undefined;
-          return activeGroups['Deadline'].some(v =>
-            deadline && v === 'Overdue'
-              ? deadline < currentDate
-              : deadline > currentDate
-          );
+          const hasDeadline = !!getFinalDeadline(a);
+          const hasPassed = getHasDeadlinePassed(a);
+
+          return activeGroups['Deadline'].some(v => {
+            if (v === 'No Deadline') {
+              return !hasDeadline;
+            }
+            if (v === 'Deadline over') {
+              return hasPassed;
+            }
+            if (v === 'Upcoming') {
+              return !hasPassed || !hasDeadline; 
+            }
+          });
         });
       }
 
@@ -154,7 +171,8 @@ export const Lecture = () => {
     isRefetchingAssignments,
     searchQuery,
     sortBy,
-    activeFilters
+    activeFilters,
+    statuses
   ]);
 
     // split assignments based on their group

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Assignment } from '../../../model/assignment';
 import {
   getStudentAssignmentStatus,
@@ -30,4 +30,37 @@ export function useStudentAssignmentStatus(
         hasDeadlinePassed: getHasDeadlinePassed(assignment),
         newChanges: false,
     });
+}
+
+export function useStudentAssignmentStatuses(
+  lectureId: number,
+  assignments: Assignment[]
+): Map<number, StudentAssignmentStatus> {
+  const { data: lecture } = useQuery(lectureQuery(lectureId));
+
+  const files = useQueries({
+    queries: assignments.map(a =>
+      assignmentFilesQuery(lectureId, a.id, lecture?.code)
+    )
+  });
+  const submissions = useQueries({
+    queries: assignments.map(a => submissionsQuery(lectureId, a.id))
+  });
+
+  return new Map(
+    assignments.map((a, i) => [
+      a.id,
+      getStudentAssignmentStatus({
+        isFilesPending: files[i].isPending,
+        isSubmissionsPending: submissions[i].isPending,
+        isFetched: (files[i].data?.length ?? 0) > 0,
+        hasFeedback:
+          submissions[i].data?.some(s => s.feedback_status === 'generated') ??
+          false,
+        hasSubmitted: (submissions[i].data?.length ?? 0) > 0,
+        hasDeadlinePassed: getHasDeadlinePassed(a),
+        newChanges: false
+      })
+    ])
+  );
 }
