@@ -26,8 +26,8 @@ import { StatisticsView } from '../../components/grader-service/statistics/stati
 export const Assignment = () => {
   const params = useParams();
 
-  const lectureId = Number(params.lid);
-  const assignmentId = Number(params.aid);
+  const lectureId = Number(params.lectureId);
+  const assignmentId = Number(params.assignmentId);
 
   const { data: selectedDir } = useQuery(
     selectedDirQuery(lectureId, assignmentId)
@@ -62,7 +62,7 @@ export const Assignment = () => {
     >
       <div className={'flex items-center gap-6 self-stretch'}>
         <div className={'flex items-center gap-4 w-full'}>
-          <Link to={`/lectures/${lectureId}`}>
+          <Link to={`/instructor/lectures/${lectureId}`}>
             <ArrowLeft className={'size-4 cursor-pointer text-primary'} />
           </Link>
           <div

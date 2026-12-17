@@ -1,4 +1,5 @@
 import { createRoutesFromElements, redirect, Route } from 'react-router';
+import type { LoaderFunctionArgs } from 'react-router';
 import { Root } from './app/root';
 import { Dashboard } from './app/pages/instructor-view/dashboard';
 import { Dashboard as StudentDashboard } from './app/pages/student-view/dashboard';
@@ -13,7 +14,8 @@ import { queryClient } from './widget';
 import { getCurrentUserQuery } from './services/queries/users.queries';
 import { assignmentsQuery } from './services/queries/assignments.queries';
 import { UserPermissions } from './services/permission.service';
-import { Assignment } from './app/pages/student-view/assignment';
+import { Assignment as StudentAssignment} from './app/pages/student-view/assignment';
+import { Assignment } from './app/pages/instructor-view/assignment';
 
 type Role = 'instructor' | 'student';
 
@@ -28,70 +30,71 @@ const requireRole = (role: Role) => {
   if (actual !== role) throw redirect(roleHome(actual));
 };
 
+const lectureLoader = async ({ params }: LoaderFunctionArgs): Promise<null> => {
+  const lectureId = Number(params.lectureId);
+  await Promise.all([
+    queryClient.ensureQueryData(lectureQuery(lectureId)),
+    queryClient.ensureQueryData(assignmentsQuery(lectureId))
+  ]);
+  return null;
+};
+
+const roleRoutes = (
+  role: Role,
+  dashboard: React.ReactNode,
+  lecture: React.ReactNode,
+  assignment: React.ReactNode,
+  extraRoutes?: React.ReactNode
+) => (
+  <Route
+    path={role}
+    loader={async () => {
+      requireRole(role);
+      await queryClient.ensureQueryData(getCurrentUserQuery());
+      return null;
+    }}
+  >
+    <Route index element={dashboard} />
+    <Route
+      path="lectures/:lectureId"
+      element={lecture}
+      loader={lectureLoader}
+    />
+    <Route
+      path="lectures/:lectureId/assignments/:assignmentId"
+      element={assignment}
+      loader={lectureLoader}
+    />
+    {extraRoutes}
+  </Route>
+);
+
 export const getRoutes = () => {
   return createRoutesFromElements(
     <Route
-      element={<Root />}
       path={'/'}
+      element={<Root />}
       loader={async () => {
         await queryClient.query(activeInstructorLecturesQuery());
         return null;
       }}
     >
       <Route index loader={() => redirect(roleHome(getRole()))} />
-      <Route
-        index
-        element={<Dashboard />}
-        path={'instructor'}
-        loader={async () => {
-          requireRole('instructor');
-          await queryClient.ensureQueryData(getCurrentUserQuery());
-          return null;
-        }}
-      ></Route>
-      <Route
-        path={'instructor/lectures/:id'}
-        element={<Lecture />}
-        loader={async ({ params }) => {
-          requireRole('instructor');
-          await queryClient.ensureQueryData(lectureQuery(Number(params.id)));
-          await queryClient.ensureQueryData(
-            assignmentsQuery(Number(params.id))
-          );
-          return null;
-        }}
-      ></Route>
-      <Route
-        index
-        element={<StudentDashboard />}
-        path={'student'}
-        loader={async () => {
-          requireRole('student');
-          await queryClient.ensureQueryData(getCurrentUserQuery());
-          return null;
-        }}
-      ></Route>
-      <Route
-        path={'student/lectures/:id'}
-        element={<StudentLecture />}
-        loader={async ({ params }) => {
-          requireRole('student');
-          await queryClient.ensureQueryData(lectureQuery(Number(params.id)));
-          await queryClient.ensureQueryData(assignmentsQuery(Number(params.id)));
-          return null;
-        }}
-      ></Route>
-      <Route
-        path={'student/lectures/:lectureId/assignments/:assignmentId'}
-        element={<Assignment />}
-        loader={async ({ params }) => {
-          requireRole('student');
-          const lectureId = Number(params.lectureId);
-          await queryClient.ensureQueryData(lectureQuery(lectureId));
-          await queryClient.ensureQueryData(assignmentsQuery(lectureId));
-          return null;
-        }}
-      ></Route>
+
+      {roleRoutes(
+        'instructor', 
+        <Dashboard />, 
+        <Lecture />, 
+        <Assignment />
+        )}
+
+      {roleRoutes(
+        'student',
+        <StudentDashboard />,
+        <StudentLecture />,
+        <StudentAssignment />
+      )}
+
     </Route>
   );
 };
