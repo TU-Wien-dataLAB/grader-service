@@ -43,7 +43,7 @@ export const AssignmentCard = (props: IAssignment) => {
   }));
   const params = useParams();
 
-  const lectureId = Number(params.id);
+  const lectureId = Number(params.lectureId);
   /* assignment tabs */
   const navigate = useNavigate();
   const goToAssignment = (tab: string) => {

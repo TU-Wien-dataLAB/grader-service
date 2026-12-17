@@ -26,8 +26,8 @@ import { StatisticsView } from '../../components/grader-service/statistics/stati
 export const Assignment = () => {
   const params = useParams();
 
-  const lectureId = Number(params.lid);
-  const assignmentId = Number(params.aid);
+  const lectureId = Number(params.lectureId);
+  const assignmentId = Number(params.assignmentId);
 
   const { data: selectedDir } = useQuery(
     selectedDirQuery(lectureId, assignmentId)

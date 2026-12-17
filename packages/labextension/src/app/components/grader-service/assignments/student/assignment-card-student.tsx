@@ -24,7 +24,7 @@ export interface IAssignment {
 
 export const AssignmentCardStudent = (props: IAssignment) => {
     const params = useParams();
-    const lectureId = Number(params.id);
+    const lectureId = Number(params.lectureId);
 
     const { data: submissionCount = 0 } = useQuery(submissionsCountQuery(lectureId, props.assignment.id));
 

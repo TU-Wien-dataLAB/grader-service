@@ -47,7 +47,7 @@ const STATIC_FILTERS_STUDENT: IFilterGroup[] = [
 
 export const Lecture = () => {
   const params = useParams();
-  const lectureId = Number(params.id);
+  const lectureId = Number(params.lectureId);
 
   const { data: lecture, isPending: isPendingLecture } = useQuery(
     lectureQuery(lectureId)
