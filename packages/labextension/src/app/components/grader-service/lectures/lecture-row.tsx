@@ -88,7 +88,7 @@ export const LectureRow = (props: ILectureRow) => {
       </TableCell>
 
       <TableCell>
-        <Link to={`/lectures/${lecture.id}`}>
+        <Link to={`/instructor/lectures/${lecture.id}`}>
           <Button className={'w-fit'}>Details</Button>
         </Link>
       </TableCell>

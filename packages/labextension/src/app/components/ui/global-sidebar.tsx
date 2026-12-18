@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { activeInstructorLecturesQuery } from '../../../services/queries/lectures.queries';
+import { activeInstructorLecturesQuery, activeLecturesQuery } from '../../../services/queries/lectures.queries';
 import {
   Sidebar,
   SidebarContent,
@@ -11,7 +11,7 @@ import {
   SidebarMenuItem,
   useSidebar
 } from '../../shadcn-components/ui/sidebar';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import {
   ChevronLeft,
   ChevronRight,
@@ -40,10 +40,14 @@ import {
 } from '../../shadcn-components/ui/toggle-group';
 import { LogoWithText } from '../../../assets/logo-with-text';
 import { Logo } from '../../../assets/logo';
-import { UserPermissions } from '../../../services/permission.service';
+import { getActiveView, isInstructor, Role, switchViewPath } from '../utils/view';
 
 export const GlobalSidebar = () => {
-  const { data: fetchedLectures } = useQuery(activeInstructorLecturesQuery());
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const view = getActiveView(pathname);
+
+  const { data: fetchedLectures } = view === 'instructor' ? useQuery(activeInstructorLecturesQuery()) : useQuery(activeLecturesQuery());
   const location = useLocation();
   const lectures = useMemo(() => {
     return fetchedLectures?.map(lecture => ({
@@ -61,6 +65,7 @@ export const GlobalSidebar = () => {
     },
     { label: state === 'collapsed' ? 'DE' : 'Deustch - DE', value: 'de' }
   ];
+
 
   return (
     <Sidebar collapsible={'icon'} className={'h-full'}>
@@ -105,7 +110,7 @@ export const GlobalSidebar = () => {
                     }
                   >
                     <Link
-                      to={`/lectures/${lecture.id}`}
+                      to={view === 'instructor' ? `/instructor/lectures/${lecture.id}` : `/student/lectures/${lecture.id}`}
                       className="overflow-hidden"
                     >
                       <div
@@ -147,23 +152,31 @@ export const GlobalSidebar = () => {
             </SelectGroup>
           </SelectContent>
         </Select>
-        {UserPermissions.hasElevatedPermissions() && (
-          <ToggleGroup type={'single'} className={'rounded-xs w-fit'}>
+        {isInstructor() && (
+          <ToggleGroup 
+            type={'single'} 
+            value={view} 
+            className={'rounded-xs w-fit'}
+            onValueChange={async (next) => {
+              if (!next || next === view)return;
+              navigate((await switchViewPath(pathname, next as Role)) + search);
+            }}
+          >
             {state === 'collapsed' ? (
               <>
-                <ToggleGroupItem value={'instructor'}>
+                <ToggleGroupItem value={'instructor'} variant={view === 'instructor' ? 'default' : 'outline'}>
                   <Pencil className={'size-4'} />
                 </ToggleGroupItem>
-                <ToggleGroupItem value={'student'} variant={'outline'}>
+                <ToggleGroupItem value={'student'} variant={view === 'student' ? 'default' : 'outline'}>
                   <Eye className={'size-4'} />
                 </ToggleGroupItem>
               </>
             ) : (
               <>
-                <ToggleGroupItem value={'instructor'} variant={'default'}>
+                <ToggleGroupItem value={'instructor'} variant={view === 'instructor' ? 'default' : 'outline'}>
                   Instructor View
                 </ToggleGroupItem>
-                <ToggleGroupItem value={'student'} variant={'outline'}>
+                <ToggleGroupItem value={'student'} variant={view === 'student' ? 'default' : 'outline'}>
                   Student View
                 </ToggleGroupItem>
               </>

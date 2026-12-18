@@ -19,9 +19,9 @@ import type {
   OnChangeFn,
   RowSelectionState
 } from '@tanstack/react-table';
-import { ChevronDown, ChevronRight, CornerDownRight } from 'lucide-react';
-import { Button } from '../../../shadcn-components/ui/button';
-import { Checkbox } from '../../../shadcn-components/ui/checkbox';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { Button } from '../../shadcn-components/ui/button';
+import { Checkbox } from '../../shadcn-components/ui/checkbox';
 import {
   Table,
   TableBody,
@@ -29,9 +29,9 @@ import {
   TableHead,
   TableHeader,
   TableRow
-} from '../../../shadcn-components/ui/table';
-import { NoResultsFoundIcon } from '../../../../assets/no-results-found-icon';
-import { EmptyState } from '../../utils/empty-state';
+} from '../../shadcn-components/ui/table';
+import { NoResultsFoundIcon } from '../../../assets/no-results-found-icon';
+import { EmptyState } from '../utils/empty-state';
 
 // custom function that checks if a cell value is included in the filters' list
 const filterFn_valueInList: FilterFn<any, any> = (
@@ -83,7 +83,11 @@ function ExpandButton<T>({ row }: { row: Row<typeof dataTableFeatures, T> }) {
   );
 }
 
-function RowCheckbox<T>({ row }: { row: Row<typeof dataTableFeatures, T> }) {
+export function RowCheckbox<T>({
+  row
+}: {
+  row: Row<typeof dataTableFeatures, T>;
+}) {
   return (
     <Checkbox
       checked={
@@ -142,17 +146,11 @@ export function selectColumn<T>(): DataTableColumnDef<T> {
               <ExpandButton row={row} />
             </div>
           ) : (
-            <CornerDownRight
-              className="absolute top-0 size-4 text-border"
-              style={{ left: (row.depth - 1) * INDENT_STEP }}
+            <span
+              aria-hidden="true"
+              className="ml-1 block h-2.5 w-2.5 border-b-[1.5px] border-l-[1.5px] border-[#8D8D8D]"
             />
           )}
-          <div
-            className="absolute top-0"
-            style={{ left: row.depth * INDENT_STEP }}
-          >
-            <RowCheckbox row={row} />
-          </div>
         </div>
       )
   };
@@ -218,6 +216,7 @@ export function NestedTable<T>({
   });
 
   const rows = table.getRowModel().rows;
+  const columnCount = table.getAllLeafColumns().length;
 
   return (
     <Table>
@@ -250,14 +249,17 @@ export function NestedTable<T>({
             </TableRow>
           ))
         ) : (
-          <EmptyState
-            icon={<NoResultsFoundIcon />}
-            title={'No results found'}
-            description={
-              'Try adjusting your search or ' +
-              "filter to find what \n you're looking for."
-            }
-          />
+          <TableRow className="hover:bg-transparent">
+            <TableCell colSpan={columnCount} className="p-0">
+              <EmptyState
+                icon={<NoResultsFoundIcon />}
+                title="No results found"
+                description={
+                  "Try adjusting your search or filter to find what you're looking for."
+                }
+              />
+            </TableCell>
+          </TableRow>
         )}
       </TableBody>
     </Table>

@@ -3,21 +3,23 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger
-} from '../../../shadcn-components/ui/dropdown-menu';
+} from '../../../../shadcn-components/ui/dropdown-menu';
 import { EllipsisVertical } from 'lucide-react';
 import React, { useState } from 'react';
-import { AssignmentDetail } from '../../../../model/assignmentDetail';
-import { ReleaseDialog } from './release-dialog/release-dialog';
+import { AssignmentDetail } from '../../../../../model/assignmentDetail';
+import { ReleaseDialog } from '../release-dialog/release-dialog';
 import { useParams } from 'react-router';
-import { DeleteDialog } from './delete-dialog';
-import { useAssignmentStatus } from '../../../hooks/assignment/assignment-status-hook';
-import { AssignmentCreateEditDialog } from './assignment-create-edit-dialog';
+
+import { useAssignmentStatus } from '../../../../hooks/assignment/assignment-status-hook';
+
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
-} from '../../../shadcn-components/ui/tooltip';
+} from '../../../../shadcn-components/ui/tooltip';
 import { CompleteDialog } from './complete-dialog';
+import { AssignmentCreateEditDialog } from './assignment-create-edit-dialog';
+import { DeleteDialog } from './delete-dialog';
 
 interface IAssignmentActions {
   assignment: AssignmentDetail;
@@ -26,7 +28,7 @@ interface IAssignmentActions {
 export const AssignmentActions = (props: IAssignmentActions) => {
   const { handleRelease, handleUnrelease } = useAssignmentStatus();
   const params = useParams();
-  const lectureId = Number(params.id);
+  const lectureId = Number(params.lectureId);
   const [openReleaseDialog, setOpenReleaseDialog] = useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   const [openSettingsDialog, setOpenSettingsDialog] = useState(false);

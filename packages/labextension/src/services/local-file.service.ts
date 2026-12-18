@@ -196,3 +196,16 @@ export const makeDirs = async (path: string, names: string[]) => {
   }
   return p;
 };
+
+
+export const getFileDownloadUrl = async (path: string): Promise<string> =>
+  GlobalObjects.docManager.services.contents.getDownloadUrl(path);
+
+export const triggerDownload = (url: string, filename = "") => {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+};

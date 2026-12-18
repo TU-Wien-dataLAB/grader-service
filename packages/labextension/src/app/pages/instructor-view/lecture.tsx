@@ -17,7 +17,7 @@ import {
 } from '../../components/ui/filter-button';
 import { SortButton } from '../../components/ui/sort-button';
 import { AssignmentDetail } from '../../../model/assignmentDetail';
-import { AssignmentGroup } from '../../components/grader-service/assignments/assignment-group';
+import { AssignmentGroup } from '../../components/grader-service/assignments/instructor/assignment-group';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import withScrolling from 'react-dnd-scrolling';
@@ -32,8 +32,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '../../shadcn-components/ui/dropdown-menu';
-import { AssignmentCreateEditDialog } from '../../components/grader-service/assignments/assignment-create-edit-dialog';
-import { ExportGradesDialog } from '../../components/grader-service/assignments/export-grades-dialog';
+import { AssignmentCreateEditDialog } from '../../components/grader-service/assignments/instructor/assignment-create-edit-dialog';
+import { ExportGradesDialog } from '../../components/grader-service/assignments/instructor/export-grades-dialog';
 import { lectureQuery } from '../../../services/queries/lectures.queries';
 import { assignmentsQuery } from '../../../services/queries/assignments.queries';
 import { useMutationStatus } from '../../../widget';
@@ -140,7 +140,7 @@ const ScrollingComponent = withScrolling('div');
 
 export const Lecture = () => {
   const params = useParams();
-  const lectureId = Number(params.id);
+  const lectureId = Number(params.lectureId);
 
   const { data: lecture, isPending: isPendingLecture } = useQuery(
     lectureQuery(lectureId)
@@ -368,9 +368,13 @@ export const Lecture = () => {
       checkGroupSymbol(groupKey)
     );
 
-  useEffect(() => {
-    openInFileBrowser(`${lectureBasePath}${lecture.code}`);
-  }, []);
+
+    useEffect(() => {
+      if(lecture) {
+      openInFileBrowser(`${lectureBasePath}${lecture.code}`);
+      }
+    }, [lecture]);
+
 
   const { status } = useMutationStatus();
 
@@ -451,7 +455,7 @@ export const Lecture = () => {
                     render={
                       <span className="inline-block">
                         <Button
-                          className={'ml-auto cursor-pointer'}
+                          className={'ml-auto'}
                           disabled={!isAnyAssignmentChecked}
                           onClick={() => setOpenReleaseDialog(true)}
                         >

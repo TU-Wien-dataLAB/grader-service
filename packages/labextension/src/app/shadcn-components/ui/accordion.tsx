@@ -2,12 +2,15 @@ import * as React from 'react';
 import { Accordion as AccordionPrimitive } from '@base-ui/react/accordion';
 import { cn } from '../../lib/utils';
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
+import { Button } from "./button";
+import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
+
 
 function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
   return (
     <AccordionPrimitive.Root
       data-slot="accordion"
-      className={cn('flex w-full flex-col items-start gap-2', className)}
+      className={cn('', className)}
       {...props}
     />
   );
@@ -17,37 +20,87 @@ function AccordionItem({ className, ...props }: AccordionPrimitive.Item.Props) {
   return (
     <AccordionPrimitive.Item
       data-slot="accordion-item"
-      className={cn('not-last:border-b self-stretch', className)}
+      className={cn("mt-2 py-3 px-4 bg-card data-closed:border-l-0 data-open:border-l-2 data-open:border-l-primary", className)}      
       {...props}
     />
   );
 }
 
+type AccordionTriggerProps = React.ComponentProps<typeof AccordionPrimitive.Trigger> & {
+  iconToolTip?: React.ReactNode;
+  actionIcon?: React.ReactNode;
+  onActionClick?: React.MouseEventHandler<HTMLButtonElement>;
+  actionLabel?: string;
+};
+
 function AccordionTrigger({
   className,
   children,
+  actionIcon,
+  iconToolTip,
+  onActionClick,
+  actionLabel = 'Action',
   ...props
-}: AccordionPrimitive.Trigger.Props) {
-  return (
-    <AccordionPrimitive.Header className="flex items-center justify-between bg-[#F5F5F5] text-primary gap-2 px-4">
+}: AccordionTriggerProps) {
+  const icons = (
+    <>
       <ChevronDownIcon
         data-slot="accordion-trigger-icon"
-        className="pointer-events-none size-4 text-primary shrink-0 group-aria-expanded/accordion-trigger:hidden"
+        className="size-4 shrink-0 text-primary group-data-disabled/accordion-trigger:text-border group-aria-expanded/accordion-trigger:hidden"
       />
       <ChevronUpIcon
         data-slot="accordion-trigger-icon"
-        className="pointer-events-none hidden size-4 text-primary shrink-0 group-aria-expanded/accordion-trigger:inline"
+        className="hidden size-4 shrink-0 text-primary group-data-disabled/accordion-trigger:text-border group-aria-expanded/accordion-trigger:inline"
       />
+    </>
+  );
+  return (
+    <AccordionPrimitive.Header className="flex items-center justify-between text-primary gap-2">
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
-          'group/accordion-trigger relative flex flex-1 items-start justify-between rounded-lg border border-transparent py-2.5 text-left text-sm font-medium transition-all outline-none hover:underline focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:after:border-ring aria-disabled:pointer-events-none aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ml-auto **:data-[slot=accordion-trigger-icon]:size-4 **:data-[slot=accordion-trigger-icon]:text-muted-foreground',
+          "group/accordion-trigger flex flex-1 items-start gap-4 rounded-md text-left text-sm text-primary font-medium transition-all outline-none hover:underline focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-disabled:pointer-events-none data-disabled:opacity-50",
           className
         )}
         {...props}
       >
+        {iconToolTip? (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <span className="pointer-events-auto inline-flex shrink-0 items-center" />
+              }
+            >
+              {icons}
+            </TooltipTrigger>
+            <TooltipContent>{iconToolTip}</TooltipContent>
+          </Tooltip>
+        ): (
+          icons
+        )}
         {children}
       </AccordionPrimitive.Trigger>
+
+       {actionIcon && (
+        <Tooltip>
+          <TooltipTrigger>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={actionLabel}
+              onClick={onActionClick}
+              className="size-6 shrink-0 text-primary [&_svg]:size-4"
+            >
+              {actionIcon}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {actionLabel}
+          </TooltipContent>
+        </Tooltip>
+        
+      )}
     </AccordionPrimitive.Header>
   );
 }

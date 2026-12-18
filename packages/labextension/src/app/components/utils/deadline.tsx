@@ -8,6 +8,8 @@ import * as React from 'react';
 import moment from 'moment';
 import { Clock } from 'lucide-react';
 import { Badge } from '../../shadcn-components/ui/badge';
+import { Assignment } from '../../../model/assignment';
+import { SubmissionPeriod } from '../../../model/submissionPeriod';
 
 export interface IDeadlineProps {
   deadline: string | null;
@@ -168,4 +170,68 @@ export const DeadlineComponent = (props: IDeadlineProps) => {
       {displayDate}
     </Badge>
   );
+
 };
+
+export function getDeadlineParts(date?: Date | string | null): {
+  date: string;
+  time: string;
+} | null {
+  if (!date) return null;
+
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return null;
+
+  return {
+    date: d.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      timeZone: "Europe/Vienna",
+    }), // "20 Oct"
+    time: d.toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "Europe/Vienna",
+    }), // "00:00"
+  };
+}
+
+export function getFinalDeadline(
+  assignment?: Assignment | null
+): moment.Moment | null {
+  const deadlineValue = assignment?.settings?.deadline;
+  if (!deadlineValue) return null;
+
+  const longestLateMs = Math.max(
+    0,
+    ...(assignment?.settings?.late_submission ?? []).map(
+      (s: SubmissionPeriod) =>
+        s.period ? moment.duration(s.period).asMilliseconds() : 0
+    )
+  );
+
+  return moment(deadlineValue).add(longestLateMs, 'ms');
+}
+
+export function getHasDeadlinePassed(
+  assignment?: Assignment | null,
+  now: moment.Moment = moment()
+): boolean {
+  const finalDeadline = getFinalDeadline(assignment);
+  return finalDeadline ? now.isAfter(finalDeadline) : false;
+}
+
+export function getIsInLateSubmissionPeriod(
+  assignment?: Assignment | null,
+  now: moment.Moment = moment()
+): boolean {
+  const deadlineValue = assignment?.settings?.deadline;
+  if (!deadlineValue) return false;
+
+  const deadline = moment(deadlineValue);
+  if (!now.isAfter(deadline)) return false;
+
+  return !getHasDeadlinePassed(assignment, now); 
+}
+

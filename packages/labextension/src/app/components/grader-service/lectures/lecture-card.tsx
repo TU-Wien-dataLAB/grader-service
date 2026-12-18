@@ -7,7 +7,7 @@ import {
 } from '../../../shadcn-components/ui/card';
 import { Button } from '../../../shadcn-components/ui/button';
 import { FileText, UserIcon } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import React from 'react';
 import { Lecture } from '../../../../model/lecture';
 import { useQuery } from '@tanstack/react-query';
@@ -22,6 +22,7 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '../../../shadcn-components/ui/tooltip';
+import { getActiveView } from '../../utils/view';
 
 export interface ILectureCard {
   lecture: Lecture;
@@ -30,9 +31,13 @@ export interface ILectureCard {
 
 export const LectureCard = (props: ILectureCard) => {
   const lecture = props.lecture;
+  const { pathname } = useLocation();
+  const view = getActiveView(pathname);
+
   const { data: users, isPending: isPendingUsers } = useQuery({
     queryKey: ['users', lecture.id],
-    queryFn: async () => getLectureUsers(lecture.id, false)
+    queryFn: async () => getLectureUsers(lecture.id, false),
+    enabled: view === 'instructor'
   });
 
   const { data: assignments, isPending: isPendingAssignments } = useQuery({
@@ -41,7 +46,7 @@ export const LectureCard = (props: ILectureCard) => {
   });
 
   let students: User[] = [];
-  if (!isPendingUsers) {
+  if (view === 'instructor' && !isPendingUsers) {
     students = users.students;
   }
   return (
@@ -70,9 +75,11 @@ export const LectureCard = (props: ILectureCard) => {
               </TooltipContent>
             </Tooltip>
           </div>
+          {view === 'instructor' && 
           <CardAction className={'p-2'}>
             <EditLectureDialog lecture={lecture}></EditLectureDialog>
           </CardAction>
+    }
         </CardHeader>
       </div>
       <CardContent className={'flex flex-col gap-0.5 px-0 mb-4'}>
@@ -89,20 +96,22 @@ export const LectureCard = (props: ILectureCard) => {
             })}`}
           />
         )}
-        <IconTextInfo
-          icon={
-            <UserIcon
-              className={'fill-foreground text-card! size-5 self-center'}
-            />
-          }
-          text={`${students.length.toString()} ${pluralize({
-            text: 'Student',
-            data: students
-          })}`}
-        />
+        {view === 'instructor' && (
+          <IconTextInfo
+            icon={
+              <UserIcon
+                className={'fill-foreground text-card! size-5 self-center'}
+              />
+            }
+            text={`${students.length.toString()} ${pluralize({
+              text: 'Student',
+              data: students
+            })}`}
+          />
+        )}
       </CardContent>
-      <Link to={`/lectures/${lecture.id}`}>
-        <Button className={'w-fit'}>Details</Button>
+      <Link to={view === 'instructor' ? `/instructor/lectures/${lecture.id}` : `/student/lectures/${lecture.id}`}>
+        <Button className={'w-full'}>Details</Button>
       </Link>
     </Card>
   );

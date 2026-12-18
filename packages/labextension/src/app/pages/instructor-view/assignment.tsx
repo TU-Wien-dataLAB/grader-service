@@ -16,26 +16,24 @@ import {
 } from '../../components/utils/assignment-metadata';
 import { assignmentQuery } from '../../../services/queries/assignments.queries';
 import {
-  buildFileBasePath,
   lectureBasePath,
   openInFileBrowser
 } from '../../../services/local-file.service';
+import Submissions from '../../components/grader-service/submissions/submissions';
 import { selectedDirQuery } from '../../../services/queries/files.queries';
 import { StatisticsView } from '../../components/grader-service/statistics/statistics-view';
 
 export const Assignment = () => {
   const params = useParams();
 
-  const lectureId = Number(params.lid);
-  const assignmentId = Number(params.aid);
+  const lectureId = Number(params.lectureId);
+  const assignmentId = Number(params.assignmentId);
 
   const { data: selectedDir } = useQuery(
     selectedDirQuery(lectureId, assignmentId)
   );
   const { data: lecture } = useQuery(lectureQuery(lectureId));
-  const { data: assignment } = useQuery(
-    assignmentQuery(lectureId, assignmentId)
-  );
+  const { data: assignment } = useQuery(assignmentQuery(lectureId, assignmentId));
 
   const location = useLocation();
   const { activeTab } = (location.state as { activeTab?: string }) ?? {};
@@ -45,14 +43,16 @@ export const Assignment = () => {
   );
 
   useEffect(() => {
-    openInFileBrowser(
-      `${lectureBasePath}${lecture?.code}/${selectedDir}/${assignmentId}`
-    );
-  }, [assignmentId, lecture?.code, selectedDir]);
-
-  const currentPath = buildFileBasePath(lecture.code, 'source', assignmentId);
-
-  console.log('ggg: ', currentPath);
+    if (activeTab === 'submissions') {
+      openInFileBrowser(
+        `${lectureBasePath}${lecture?.code}/manualgrade/${assignmentId}`
+      );
+    } else {
+      openInFileBrowser(
+        `${lectureBasePath}${lecture?.code}/${selectedDir}/${assignmentId}`
+      );
+    }
+  }, [assignmentId, lecture?.code, selectedDir, activeTab]);
 
   return (
     <div
@@ -62,7 +62,7 @@ export const Assignment = () => {
     >
       <div className={'flex items-center gap-6 self-stretch'}>
         <div className={'flex items-center gap-4 w-full'}>
-          <Link to={`/lectures/${lectureId}`}>
+          <Link to={`/instructor/lectures/${lectureId}`}>
             <ArrowLeft className={'size-4 cursor-pointer text-primary'} />
           </Link>
           <div
@@ -96,12 +96,14 @@ export const Assignment = () => {
         <TabsContent value="notebooks-and-files" className={'min-h-0'}>
           <FilesView lectureId={lectureId} assignmentId={assignmentId} />
         </TabsContent>
-        <TabsContent value="submissions">Submissions</TabsContent>
         <TabsContent value="statistics">
-          <StatisticsView 
+          <StatisticsView
             lectureId={lectureId}
             assignmentId={assignmentId}
           />
+        </TabsContent>
+        <TabsContent value="submissions">
+          <Submissions lectureId={lectureId} assignmentId={assignmentId} />
         </TabsContent>
       </Tabs>
     </div>
