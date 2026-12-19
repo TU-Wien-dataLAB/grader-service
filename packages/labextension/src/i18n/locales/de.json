@@ -1,0 +1,37 @@
+{
+  "sidebar": {
+    "instructorView": "Dozenten",
+    "studentView": "Studierende",
+    "collapse": "Seitenleiste einklappen"
+  },
+  "noResults": "Keine Ergebnisse gefunden",
+  "course": {
+    "hello": "Hallo, {{name}}",
+    "title": "Lehrveranstaltungen",
+    "searchPlaceholder": "Suche nach Lehrveranstaltungen",
+    "results_one": "<bold>{{count, number}}</bold> Ergebnis gefunden für <bold>„{{query}}“</bold>",
+    "results_other": "<bold>{{count, number}}</bold> Ergebnisse gefunden für <bold>„{{query}}“</bold>",
+    "gridView": "Rasteransicht",
+    "listView": "Listenansicht",
+    "editTooltip": "Lehrveranstaltung bearbeiten",
+    "filter": {
+      "status": {
+        "active": "Laufend",
+        "completed": "Abgeschlossen"
+      }
+    },
+    "sort": {
+      "newest": "Neueste zuerst",
+      "oldest": "Älteste zuerst",
+      "titleAsc": "Titel: A–Z",
+      "titleDesc": "Titel: Z–A"
+    },
+    "actions": {
+      "sort": "Sortieren"
+    },
+    "assignments_one": "{{count, number}} Aufgabe",
+    "assignments_other": "{{count, number}} Aufgaben",
+    "students_one": "{{count, number}} Studierende/r",
+    "students_other": "{{count, number}} Studierende"
+  }
+}
