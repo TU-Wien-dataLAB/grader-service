@@ -23,8 +23,7 @@ i18n.on('languageChanged', lng => {
   document.documentElement.lang = lng;
   try {
     localStorage.setItem(STORAGE_KEY, lng);
-  } catch {
-  }
+  } catch {}
 });
 
 i18n.use(initReactI18next).init({
@@ -33,7 +32,7 @@ i18n.use(initReactI18next).init({
     de: { translation: de }
   },
   lng: savedLanguage() ?? 'en', // english by default
-  fallbackLng: 'en', // fallback if the translation is not found in Dutch
+  fallbackLng: 'en', // fallback if the translation is not found in Deutsch
   supportedLngs: LANGUAGES.map(l => l.code),
   interpolation: { escapeValue: false }
 });

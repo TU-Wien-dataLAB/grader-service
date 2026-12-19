@@ -155,22 +155,34 @@ export const GlobalSidebar = () => {
           </SelectContent>
         </Select>
         {UserPermissions.hasElevatedPermissions() && (
-          <ToggleGroup type={'single'} className={'rounded-xs w-fit'}>
+          <ToggleGroup type={'single'} className={'rounded-xs w-full'}>
             {state === 'collapsed' ? (
               <>
-                <ToggleGroupItem value={'instructor'}>
+                <ToggleGroupItem value={'instructor'} className={'flex-1'}>
                   <Pencil className={'size-4'} />
                 </ToggleGroupItem>
-                <ToggleGroupItem value={'student'} variant={'outline'}>
+                <ToggleGroupItem
+                  value={'student'}
+                  variant={'outline'}
+                  className={'flex-1'}
+                >
                   <Eye className={'size-4'} />
                 </ToggleGroupItem>
               </>
             ) : (
               <>
-                <ToggleGroupItem value={'instructor'} variant={'default'}>
+                <ToggleGroupItem
+                  value={'instructor'}
+                  variant={'default'}
+                  className={'flex-1'}
+                >
                   {t('sidebar.instructorView')}
                 </ToggleGroupItem>
-                <ToggleGroupItem value={'student'} variant={'outline'}>
+                <ToggleGroupItem
+                  value={'student'}
+                  variant={'outline'}
+                  className={'flex-1'}
+                >
                   {t('sidebar.studentView')}
                 </ToggleGroupItem>
               </>
