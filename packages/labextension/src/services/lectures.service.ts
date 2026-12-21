@@ -18,7 +18,7 @@ export function getLectures(
   instructor: boolean = false,
   page: number = 1,
   perPage: number = 20,
-  reload = false,
+  reload: boolean = false,
   paginated: boolean = true
 ): Promise<LectureListDto> {
   let url = baseUrl;

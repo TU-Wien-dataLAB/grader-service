@@ -61,7 +61,7 @@ class LecturesService(BaseService):
             if has_elevated_role:
                 stmt = stmt.where(Role.role.in_([Scope.instructor, Scope.tutor]))
 
-        total_items_unfiltered = session.execute(
+        total_items_unfiltered: int = session.execute(
             select(func.count()).select_from(stmt.subquery())
         ).scalar_one()
 
