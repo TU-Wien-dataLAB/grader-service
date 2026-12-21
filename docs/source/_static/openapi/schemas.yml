@@ -30,7 +30,7 @@ components:
   schemas:
     User:
       type: object
-      required: [ "id", "username", "display_name" ]
+      required: [ "id", "name", "display_name" ]
       properties:
         id:
           type: integer
