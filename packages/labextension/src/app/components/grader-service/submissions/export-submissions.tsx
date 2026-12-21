@@ -22,10 +22,7 @@ import { useParams } from 'react-router';
 import { useMutationStatus } from '../../../../widget';
 import { exportSubmissionsData } from '../../../../services/queries/submissions.query';
 import { openInNewTab } from '../../../../services/local-file.service';
-import {
-  SUBMISSION_FILTER_OPTIONS,
-  SUBMISSION_FORMAT_OPTIONS
-} from './constants';
+import { SUBMISSION_FILTER_OPTIONS, SUBMISSION_FORMAT_OPTIONS } from './static';
 
 interface ISynchronizeGradesWithLTIProps {
   openDialog: boolean;

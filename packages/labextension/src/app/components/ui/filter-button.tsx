@@ -50,53 +50,13 @@ export const FilterLecturesButton = (props: IFilterLecturesButtonProps) => {
   );
 };
 
-interface IFilterAssignmentsButtonProps {
+interface IGroupedFilterButtonProps {
   allFilters: IFilterGroup[];
   activeFilters: Set<string>;
   toggle: (key: string, value: string, label: string) => void;
 }
 
-export const FilterAssignmentsButton = (
-  props: IFilterAssignmentsButtonProps
-) => {
-  return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger>
-        <Button variant={'link'} className={'p-1 justify-self-end'}>
-          <ListFilter className={'text-primary size-5 justify-self-center'} />
-          Filter
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align={'end'}>
-        {props.allFilters &&
-          props.allFilters.map(group =>
-            Object.entries(group).map(([category, filterProperties]) => (
-              <DropdownMenuGroup key={category}>
-                <DropdownMenuLabel>{category}</DropdownMenuLabel>
-                {filterProperties.map(filter => (
-                  <DropdownMenuCheckboxItem
-                    key={`${category}:${filter.value}`}
-                    checked={props.activeFilters.has(
-                      `${category}:${filter.value}:${filter.label}`
-                    )}
-                    onCheckedChange={() =>
-                      props.toggle(category, filter.value, filter.label)
-                    }
-                  >
-                    {filter.label}
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuGroup>
-            ))
-          )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-};
-
-export const FilterSubmissionsButton = (
-  props: IFilterAssignmentsButtonProps
-) => {
+export const GroupedFilterButton = (props: IGroupedFilterButtonProps) => {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger>

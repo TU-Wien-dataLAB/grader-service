@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { SearchField } from '../../ui/search';
 import { Button } from '../../../shadcn-components/ui/button';
 import { SubmissionsActions } from './submissions-actions';
-import { FilterSubmissionsButton, IFilterGroup } from '../../ui/filter-button';
+import { GroupedFilterButton, IFilterGroup } from '../../ui/filter-button';
 import { ColumnFiltersState, RowSelectionState } from '@tanstack/react-table';
 import SubmissionsDataTable from './submissions-data-table';
 import {
@@ -223,7 +223,7 @@ export const SubmissionsView = (props: TProps) => {
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
         />
-        <FilterSubmissionsButton
+        <GroupedFilterButton
           allFilters={STATIC_FILTERS}
           activeFilters={activeFilters}
           toggle={toggle}

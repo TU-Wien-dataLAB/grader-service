@@ -22,7 +22,7 @@ import {
   SelectValue
 } from '../../../shadcn-components/ui/select';
 import { RowSelectionState } from '@tanstack/react-table';
-import { SUBMISSION_SYNC_LTI_FILTER_OPTIONS } from './constants';
+import { SUBMISSION_SYNC_LTI_FILTER_OPTIONS } from './static';
 import SubmissionsGroupedCheckboxList from './grouped-submissions-checkbox-list';
 import { Submission } from '../../../../model/submission';
 

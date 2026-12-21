@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../shadcn-components/ui/button';
 import { SearchField } from '../../components/ui/search';
 import {
-  FilterAssignmentsButton,
+  GroupedFilterButton,
   IFilterGroup,
   IFilterOption
 } from '../../components/ui/filter-button';
@@ -465,7 +465,7 @@ export const Lecture = () => {
                   </TooltipContent>
                 </Tooltip>
               )}
-              <FilterAssignmentsButton
+              <GroupedFilterButton
                 allFilters={allFilters}
                 activeFilters={activeFilters}
                 toggle={toggle}

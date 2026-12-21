@@ -9,7 +9,7 @@ import { Separator } from '../../../shadcn-components/ui/separator';
 import { useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getSubmissionLogsData } from '../../../../services/queries/submissions.query';
-import { TIMESTAMP_SPLIT } from './constants';
+import { TIMESTAMP_SPLIT } from './static';
 
 type SubmissionLogsDialogProps = {
   submissionId: number;

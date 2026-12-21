@@ -11,7 +11,7 @@ import { formatSubmittedAt } from './utils';
 import { CustomBadge } from '../../ui/badges';
 import { AutoStatus } from '../../../../model/autoStatus';
 import { Assignment } from '../../../../model/assignment';
-import { FEEDBACK_ENUM, SCORE_OPTIONS } from './constants';
+import { FEEDBACK_ENUM, SCORE_OPTIONS } from './static';
 
 const DetailRow = ({
   label,
