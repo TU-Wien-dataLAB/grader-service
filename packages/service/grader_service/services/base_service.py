@@ -55,7 +55,7 @@ class BaseService:
         )
         return dict(session.execute(stmt).all())
 
-    def get_lecture(self, session: Session, lecture_id: int) -> Lecture | None:
+    def get_lecture(self, session: Session, lecture_id: int) -> Lecture:
         lecture: Optional[Lecture] = session.get(Lecture, lecture_id)
         if lecture is None:
             raise NotFoundError("Lecture not found")
@@ -77,6 +77,26 @@ class BaseService:
                 f"Assignment {assignment_id} does not exist for lecture {lecture_id}"
             )
         return assignment
+
+    def get_submission(
+        self, session: Session, lecture_id: int, assignment_id: int, submission_id: int
+    ) -> Submission:
+        """Returns the submission if it belongs to the lecture and the user.
+
+        :param session: the database session
+        :param lecture_id: id of the lecture
+        :param assignment_id: id of the assignment
+        :param submission_id: id of the submission
+        :return: the submission
+        :raises NotFoundError: if the submission does not exist or does not belong to the assignment
+        """
+
+        submission = session.get(Submission, submission_id)
+        if submission is None or submission.assignid != assignment_id:
+            raise NotFoundError(
+                f"Submission {submission_id} does not exist for assignment {assignment_id}"
+            )
+        return submission
 
     def get_user_from_username(self, session: Session, username: str) -> User | None:
         user = session.execute(select(User).where(User.name == username)).scalar_one_or_none()

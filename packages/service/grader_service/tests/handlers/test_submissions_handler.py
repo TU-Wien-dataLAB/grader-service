@@ -19,6 +19,7 @@ from tornado.httpclient import HTTPClientError
 from grader_service.api.models import (
     AssignmentSettings,
     Submission,
+    SubmissionDetailInstructorDto,
     SubmissionListItemStudentDto,
     UserSubmissionsListDto,
 )
@@ -548,7 +549,7 @@ async def test_get_submission(
     )
     assert response.code == HTTPStatus.OK
     submission_dict = json.loads(response.body.decode())
-    Submission.from_dict(submission_dict)
+    SubmissionDetailInstructorDto.from_dict(submission_dict)
 
 
 async def test_get_submission_assignment_lecture_missmatch(
@@ -689,7 +690,45 @@ async def test_get_submission_admin_from_another_student(
     )
     assert response.code == HTTPStatus.OK
     submission_dict = json.loads(response.body.decode())
-    Submission.from_dict(submission_dict)
+    SubmissionDetailInstructorDto.from_dict(submission_dict)
+
+
+async def test_get_submission_student_own(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+    default_user,
+):
+    """A student can view their own submission, mapped to the student list item dto.
+
+    Scores are hidden until feedback is generated, and instructor-only detail
+    fields are not exposed.
+    """
+    l_id = 1  # user has to be student
+    a_id = 1
+    engine = sql_alchemy_engine
+    insert_submission(engine, a_id, default_user.name, default_user.id)
+
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/1/"
+
+    response = await http_server_client.fetch(
+        url, method="GET", headers={"Authorization": f"Token {default_token}"}
+    )
+    assert response.code == HTTPStatus.OK
+    submission_dict = json.loads(response.body.decode())
+    SubmissionListItemStudentDto.from_dict(submission_dict)
+    assert submission_dict["id"] == 1
+    assert submission_dict["deleted"] is False
+    # scores are hidden before feedback is generated
+    assert "grading_score" not in submission_dict
+    assert "score" not in submission_dict
+    # the student dto does not expose instructor-only detail fields
+    assert "auto_status" not in submission_dict
+    assert "user_display_name" not in submission_dict
 
 
 async def test_put_submission(

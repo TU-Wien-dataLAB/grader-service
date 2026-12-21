@@ -387,17 +387,23 @@ class SubmissionObjectHandler(GraderBaseHandler):
         :type assignment_id: int
         :param submission_id: id of the submission
         :type submission_id: int
+        :raises APIError: throws err if the submission was not found or the requesting
+            user is not allowed to view it
         """
         lecture_id, assignment_id, submission_id = parse_ids(
             lecture_id, assignment_id, submission_id
         )
-        submission = self.get_submission(lecture_id, assignment_id, submission_id)
-        if (
-            not self.user.is_admin
-            and self.get_role(lecture_id).role == Scope.student
-            and submission.user_id != self.user.id
-        ):
-            raise HTTPError(HTTPStatus.NOT_FOUND)
+        try:
+            submission = self.services.submissions.get_submission_by_id(
+                self.session,
+                lecture_id,
+                assignment_id,
+                submission_id,
+                self.user,
+                can_view_deleted_submissions=self.user.is_admin,
+            )
+        except ServiceError as e:
+            raise self.to_api_error(e)
         self.write_json(submission)
 
     @authorize([Scope.tutor, Scope.instructor])

@@ -268,6 +268,50 @@ class SubmissionsService(BaseService):
         submissions = self._get_user_submissions(session, user_id, conditions)
         return [to_submission_list_item_student_dto(s) for s in submissions]
 
+    def get_submission_by_id(
+        self,
+        session: Session,
+        lecture_id: int,
+        assignment_id: int,
+        submission_id: int,
+        user: User,
+        can_view_deleted_submissions: bool,
+    ) -> SubmissionDetailInstructorDto | SubmissionListItemStudentDto:
+        """Returns a specific submission mapped to the DTO the requesting user may see.
+
+        Validates that the submission belongs to the assignment and the lecture and
+        that it is not soft-deleted (unless the caller may view deleted submissions).
+        Students may only view their own submissions; tutors, instructors and admins
+        may view the submissions of any user.
+
+        :param session: the database session
+        :param lecture_id: id of the lecture
+        :param assignment_id: id of the assignment the submission has to belong to
+        :param submission_id: id of the submission
+        :param user: the requesting user
+        :param can_view_deleted_submissions: if True, soft-deleted submissions are returned
+        :return: the submission mapped to the role-appropriate DTO
+        :raises NotFoundError: if the submission does not exist, does not belong to the
+            assignment/lecture, is soft-deleted (when not allowed), or is a student's
+            submission that does not belong to the requesting student
+        """
+        self.get_assignment(session, lecture_id, assignment_id)
+        submission = self.get_submission(session, lecture_id, assignment_id, submission_id)
+        if submission.deleted == DeleteState.deleted and not can_view_deleted_submissions:
+            raise NotFoundError(f"Submission with id {submission_id} was not found")
+
+        # students may only view their own submissions and always receive the student
+        # list item dto; tutors, instructors and admins may view any submission and
+        # receive the instructor detail dto
+        if not user.is_admin:
+            role = self.get_role(session, lecture_id, user)
+            if role.role == Scope.student:
+                if submission.user_id != user.id:
+                    raise NotFoundError(f"Submission with id {submission_id} was not found")
+                return to_submission_list_item_student_dto(submission)
+
+        return to_submission_detail_instructor_dto(submission, user.display_name)
+
     def get_submissions_for_export(
         self,
         session: Session,
