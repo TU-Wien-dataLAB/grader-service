@@ -1,41 +1,45 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMutationStatus } from '../../../widget';
-import { autogradeSubmission } from '../../../services/grading.service';
+import { generateFeedback } from '../../../services/grading.service';
+import { getErrorMessage } from '../../components/utils/error';
 
-interface IUseAutogradeSubmissionProps {
+interface IUseGenerateFeedbackProps {
   lectureId: number;
   assignmentId: number;
   submissionId: number;
 }
 
-export const useAutogradeSubmission = ({
+export const useGenerateFeedback = ({
   lectureId,
   assignmentId,
   submissionId
-}: IUseAutogradeSubmissionProps) => {
+}: IUseGenerateFeedbackProps) => {
   const queryClient = useQueryClient();
   const { setStatus } = useMutationStatus();
 
-  const mutateAutograde = useMutation({
+  const mutateGenerateFeedback = useMutation({
     mutationFn: async () => {
-      await autogradeSubmission(lectureId, assignmentId, submissionId);
+      await generateFeedback(lectureId, assignmentId, submissionId);
     },
     onSuccess: () => {
       setStatus({
-        message: 'You successfully autograded a submission!',
+        message: 'You successfully generated a feedback!',
         status: 'success'
       });
       queryClient.invalidateQueries({
         queryKey: ['submission', lectureId, assignmentId, submissionId]
       });
     },
-    onError: () => {
+    onError: error => {
       setStatus({
-        message: 'Failed to autograde. Please, try again!',
+        message: getErrorMessage(
+          error,
+          'Failed to generate a feedback. Please, try again!'
+        ),
         status: 'error'
       });
     }
   });
 
-  return { mutateAutograde };
+  return { mutateGenerateFeedback };
 };

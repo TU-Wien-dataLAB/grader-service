@@ -44,8 +44,7 @@ export const SubmissionLogsDialog = ({
     >
       <SheetContent
         side="right"
-        className="gap-0 overflow-y-auto bg-[#F5F5F5] pb-6 absolute"
-        style={{ width: '40vw', maxWidth: '100vw' }}
+        className="w-1/2 min-w-[40rem] max-w-full sm:min-w-[100%] sm:max-w-full xl:min-w-[45rem] gap-0 overflow-y-auto bg-neutral-100 pb-6"
       >
         <SheetHeader className="px-6 py-6">
           <SheetTitle className="text-2xl font-bold flex gap-4">

@@ -12,12 +12,11 @@ import {
 } from '../../../shadcn-components/ui/select';
 import { Button } from '../../../shadcn-components/ui/button';
 import { Checkbox } from '../../../shadcn-components/ui/checkbox';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   lectureQuery,
   lectureUsersQuery
 } from '../../../../services/queries/lectures.queries';
-import { createSubmissionFiles } from '../../../../services/git.service';
 import { ErrorBanner } from '../../ui/error-banner';
 import { OctagonAlert } from 'lucide-react';
 import { useMutationStatus } from '../../../../widget';
@@ -26,11 +25,7 @@ import {
   openInFileBrowser
 } from '../../../../services/local-file.service';
 import { useFiles } from '../../../hooks/submissions/get-uploaded-files-hook';
-
-type submissionFields = {
-  student: string;
-  files: string[];
-};
+import { useCreateSubmission } from '../../../hooks/submissions/create-submission-hook';
 
 type TProps = {
   setOpenNewSubmission: (val: boolean) => void;
@@ -42,8 +37,13 @@ const NewSubmission = (props: TProps) => {
   const { lectureId, assignmentId, setOpenNewSubmission } = props;
   const { data: lectureUsers } = useQuery(lectureUsersQuery(lectureId));
   const { data: lecture } = useQuery(lectureQuery(lectureId));
-  const { status, setStatus } = useMutationStatus();
-  const queryClient = useQueryClient();
+  const { status } = useMutationStatus();
+
+  const { createSubmissionMutation } = useCreateSubmission({
+    lectureId,
+    assignmentId,
+    onSuccess: () => setOpenNewSubmission(false)
+  });
 
   const form = useForm({
     defaultValues: {
@@ -69,33 +69,6 @@ const NewSubmission = (props: TProps) => {
       return { label: student.display_name, value: student.name };
     });
   }, [lectureUsers]);
-
-  const createSubmissionMutation = useMutation({
-    mutationFn: async (values: submissionFields) => {
-      await createSubmissionFiles(
-        lectureId,
-        assignmentId,
-        values.student,
-        values.files
-      );
-    },
-    onSuccess: () => {
-      setStatus({
-        message: 'New submission has been successfully created.',
-        status: 'success'
-      });
-      setOpenNewSubmission(false);
-      queryClient.invalidateQueries({
-        queryKey: ['submissions', lectureId, assignmentId]
-      });
-    },
-    onError: () => {
-      setStatus({
-        message: 'Something went wrong. Please try again.',
-        status: 'error'
-      });
-    }
-  });
 
   useEffect(() => {
     openInFileBrowser(path);

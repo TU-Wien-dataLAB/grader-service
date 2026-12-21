@@ -16,14 +16,13 @@ import {
   IFile,
   lectureBasePath
 } from '../../../../services/local-file.service';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   getPulledAutogradedOrOriginalFiles,
   getSubmissionById
 } from '../../../../services/queries/submissions.query';
 import { lectureQuery } from '../../../../services/queries/lectures.queries';
-import { generateFeedback } from '../../../../services/grading.service';
-import { queryClient, useMutationStatus } from '../../../../widget';
+import { useMutationStatus } from '../../../../widget';
 import { ErrorBanner } from '../../ui/error-banner';
 import { SuccessBanner } from '../../ui/success-banner';
 import { assignmentQuery } from '../../../../services/queries/assignments.queries';
@@ -32,7 +31,8 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '../../../shadcn-components/ui/tooltip';
-import { useAutogradeSubmission } from '../../../hooks/submissions/autograde-submission';
+import { useAutogradeSubmission } from '../../../hooks/submissions/autograde-submission-hook';
+import { useGenerateFeedback } from '../../../hooks/submissions/generate-feedback-hook';
 
 type SubmissionDetailsDialogProps = {
   submissionId: number;
@@ -49,7 +49,7 @@ export const SubmissionDetailsDialog = ({
   const lectureId = Number(params.lid);
   const assignmentId = Number(params.aid);
   const navigate = useNavigate();
-  const { status, setStatus } = useMutationStatus();
+  const { status } = useMutationStatus();
   const { data: lecture } = useQuery(lectureQuery(lectureId));
   const { data: assignment } = useQuery(
     assignmentQuery(lectureId, assignmentId)
@@ -84,25 +84,10 @@ export const SubmissionDetailsDialog = ({
     getSubmissionById(lectureId, assignmentId, submissionId)
   );
 
-  const generateFeedbackMutation = useMutation({
-    mutationFn: async () => {
-      await generateFeedback(lectureId, assignmentId, submissionId);
-    },
-    onSuccess: () => {
-      setStatus({
-        message: 'You successfully generated a feedback!',
-        status: 'success'
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['submission', lectureId, assignmentId, submissionId]
-      });
-    },
-    onError: () => {
-      setStatus({
-        message: 'Failed to generate a feedback. Please, try again!',
-        status: 'error'
-      });
-    }
+  const { mutateGenerateFeedback } = useGenerateFeedback({
+    lectureId,
+    assignmentId,
+    submissionId
   });
 
   return (
@@ -112,8 +97,7 @@ export const SubmissionDetailsDialog = ({
     >
       <SheetContent
         side="right"
-        className="gap-0 overflow-y-auto bg-[#F5F5F5] pb-6"
-        style={{ width: '40%', maxWidth: '100%' }}
+        className="w-1/2 min-w-[40rem] max-w-full sm:min-w-[100%] sm:max-w-full xl:min-w-[45rem] gap-0 overflow-y-auto bg-neutral-100 pb-6"
       >
         {submission && (
           <>
@@ -162,7 +146,7 @@ export const SubmissionDetailsDialog = ({
                           disabled={
                             submission.auto_status !== 'automatically_graded'
                           }
-                          onClick={() => generateFeedbackMutation.mutate()}
+                          onClick={() => mutateGenerateFeedback.mutate()}
                           variant="default"
                         >
                           Generate feedback
