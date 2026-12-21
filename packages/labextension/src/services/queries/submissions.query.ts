@@ -10,7 +10,7 @@ import { pullAutogradedOrOriginalFiles } from '../grading.service';
 
 export const getAllSubmissions = (lectureId: number, assignmentId: number) =>
   queryOptions({
-    queryKey: ['submissions'],
+    queryKey: ['submissions', lectureId, assignmentId],
     queryFn: async () => getSubmissions(lectureId, assignmentId)
   });
 
@@ -20,7 +20,7 @@ export const getSubmissionById = (
   submissionId: number
 ) =>
   queryOptions({
-    queryKey: ['submissionById', submissionId],
+    queryKey: ['submission', lectureId, assignmentId, submissionId],
     queryFn: async () =>
       getSubmission(lectureId, assignmentId, submissionId, true)
   });
@@ -31,7 +31,7 @@ export const getPulledSubmissionFiles = (
   submissionId: number
 ) =>
   queryOptions({
-    queryKey: ['submissionFiles', submissionId],
+    queryKey: ['submissionFiles', lectureId, assignmentId, submissionId],
     queryFn: async () =>
       pullSubmissionFiles(lectureId, assignmentId, submissionId)
   });
@@ -42,7 +42,7 @@ export const getSubmissionLogsData = (
   submissionId: number
 ) =>
   queryOptions({
-    queryKey: ['submissionLogs', submissionId],
+    queryKey: ['submissionLogs', lectureId, assignmentId, submissionId],
     queryFn: async () =>
       getSubmissionLogs(lectureId, assignmentId, submissionId)
   });
@@ -53,7 +53,7 @@ export const restoreLatestSubmission = (
   commitHash: string
 ) =>
   queryOptions({
-    queryKey: ['latestSubmission', commitHash],
+    queryKey: ['latestSubmission', lectureId, assignmentId, commitHash],
     queryFn: async () => restoreSubmission(lectureId, assignmentId, commitHash),
     enabled: false
   });
@@ -64,7 +64,7 @@ export const exportSubmissionsData = (
   format: 'json' | 'csv' = 'csv'
 ) =>
   queryOptions({
-    queryKey: ['exportSubmissions'],
+    queryKey: ['exportSubmissions', lectureId],
     queryFn: async () => exportGrades(lectureId, filter, format)
   });
 
@@ -74,7 +74,12 @@ export const getPulledAutogradedOrOriginalFiles = (
   submissionId: number
 ) =>
   queryOptions({
-    queryKey: ['autogradedOrOriginalFiles', submissionId],
+    queryKey: [
+      'autogradedOrOriginalFiles',
+      lectureId,
+      assignmentId,
+      submissionId
+    ],
     queryFn: async () =>
       pullAutogradedOrOriginalFiles(lectureId, assignmentId, submissionId)
   });

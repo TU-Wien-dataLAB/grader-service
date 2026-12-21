@@ -139,7 +139,7 @@ export const SubmissionsView = (props: TProps) => {
         status: 'success'
       });
       queryClient.invalidateQueries({
-        queryKey: ['submissions']
+        queryKey: ['submissions', lectureId, assignmentId]
       });
       setRowSelection({});
     },
@@ -165,7 +165,7 @@ export const SubmissionsView = (props: TProps) => {
         status: 'success'
       });
       queryClient.invalidateQueries({
-        queryKey: ['submissions']
+        queryKey: ['submissions', lectureId, assignmentId]
       });
       setRowSelection({});
     },

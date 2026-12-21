@@ -96,7 +96,9 @@ export const SynchronizeGradesWithLTIDialog = (
         });
       });
       props.setOpenDialog(false);
-      queryClient.invalidateQueries({ queryKey: ['submissions'] });
+      queryClient.invalidateQueries({
+        queryKey: ['submissions', lectureId, assignmentId]
+      });
     },
     onError: () => {
       setStatus({

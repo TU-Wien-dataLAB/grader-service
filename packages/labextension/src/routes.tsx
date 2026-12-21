@@ -62,12 +62,6 @@ export const getRoutes = () => {
       <Route
         path={'lectures/:lid/assignments/:aid/submissions/:sid/edit'}
         element={<EditSubmission />}
-        loader={async ({ params }) => {
-          await queryClient.query(
-            assignmentQuery(Number(params.lid), Number(params.aid))
-          );
-          return null;
-        }}
       />
     </Route>
   );

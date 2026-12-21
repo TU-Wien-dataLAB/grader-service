@@ -54,10 +54,14 @@ export const SubmissionDetailsDialog = ({
   const { data: assignment } = useQuery(
     assignmentQuery(lectureId, assignmentId)
   );
-  const { mutateAutograde } = useAutogradeSubmission();
- const isSubmissionFilesPulled = useQuery(
-   getPulledAutogradedOrOriginalFiles(lectureId, assignmentId, submissionId)
- );
+  const { mutateAutograde } = useAutogradeSubmission({
+    lectureId,
+    assignmentId,
+    submissionId
+  });
+  const isSubmissionFilesPulled = useQuery(
+    getPulledAutogradedOrOriginalFiles(lectureId, assignmentId, submissionId)
+  );
 
   const goToEditSubmission = () => {
     navigate(
@@ -90,7 +94,7 @@ export const SubmissionDetailsDialog = ({
         status: 'success'
       });
       queryClient.invalidateQueries({
-        queryKey: ['submissionById', submissionId]
+        queryKey: ['submission', lectureId, assignmentId, submissionId]
       });
     },
     onError: () => {

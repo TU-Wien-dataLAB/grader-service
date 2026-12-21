@@ -43,7 +43,11 @@ const EditSubmission = () => {
   const submissionId = Number(params.sid);
   const navigate = useNavigate();
   const { status, setStatus } = useMutationStatus();
-  const { mutateAutograde } = useAutogradeSubmission();
+  const { mutateAutograde } = useAutogradeSubmission({
+    lectureId,
+    assignmentId,
+    submissionId
+  });
 
   const { data: assignment } = useQuery(
     assignmentQuery(lectureId, assignmentId)
@@ -58,7 +62,7 @@ const EditSubmission = () => {
   const path = useMemo(
     () =>
       `${lectureBasePath}${lecture?.code}/edit/${assignmentId}/${submissionId}`,
-    [lecture, assignmentId]
+    [lecture, assignmentId, submissionId]
   );
 
   const { data: files = [], refetch: refetchFiles } = useFiles(path);
@@ -90,12 +94,14 @@ const EditSubmission = () => {
       });
       mutateAutograde.mutate();
       resetBaselines();
-      queryClient.invalidateQueries({ queryKey: ['submissions'] });
       queryClient.invalidateQueries({
-        queryKey: ['submissionsById', submissionId]
+        queryKey: ['submissions', lectureId, assignmentId]
       });
       queryClient.invalidateQueries({
-        queryKey: ['submissionFiles', submissionId]
+        queryKey: ['submission', lectureId, assignmentId, submissionId]
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['submissionFiles', lectureId, assignmentId, submissionId]
       });
     },
     onError: () => {
@@ -116,7 +122,7 @@ const EditSubmission = () => {
     },
     onSuccess() {
       queryClient.invalidateQueries({
-        queryKey: ['submissionById', submissionId]
+        queryKey: ['submission', lectureId, assignmentId, submissionId]
       });
       refetchPullFiles().then(() => refetchFiles());
     }

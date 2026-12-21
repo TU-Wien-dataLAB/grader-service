@@ -85,7 +85,9 @@ const NewSubmission = (props: TProps) => {
         status: 'success'
       });
       setOpenNewSubmission(false);
-      queryClient.invalidateQueries({ queryKey: ['submissions'] });
+      queryClient.invalidateQueries({
+        queryKey: ['submissions', lectureId, assignmentId]
+      });
     },
     onError: () => {
       setStatus({

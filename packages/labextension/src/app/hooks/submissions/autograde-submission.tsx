@@ -1,14 +1,18 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-
 import { useMutationStatus } from '../../../widget';
-import { useParams } from 'react-router';
 import { autogradeSubmission } from '../../../services/grading.service';
 
-export const useAutogradeSubmission = () => {
-  const params = useParams();
-  const lectureId = Number(params.lid);
-  const assignmentId = Number(params.aid);
-  const submissionId = Number(params.sid);
+interface IUseAutogradeSubmissionProps {
+  lectureId: number;
+  assignmentId: number;
+  submissionId: number;
+}
+
+export const useAutogradeSubmission = ({
+  lectureId,
+  assignmentId,
+  submissionId
+}: IUseAutogradeSubmissionProps) => {
   const queryClient = useQueryClient();
   const { setStatus } = useMutationStatus();
 
@@ -22,7 +26,7 @@ export const useAutogradeSubmission = () => {
         status: 'success'
       });
       queryClient.invalidateQueries({
-        queryKey: ['submissionById', submissionId]
+        queryKey: ['submission', lectureId, assignmentId, submissionId]
       });
     },
     onError: () => {
