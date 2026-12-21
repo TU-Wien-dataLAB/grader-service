@@ -109,8 +109,6 @@ class LectureListDto(Model):
         :param page: The page of this LectureListDto.
         :type page: int
         """
-        if page is None:
-            raise ValueError("Invalid value for `page`, must not be `None`")  # noqa: E501
 
         self._page = page
 
@@ -134,8 +132,6 @@ class LectureListDto(Model):
         :param per_page: The per_page of this LectureListDto.
         :type per_page: int
         """
-        if per_page is None:
-            raise ValueError("Invalid value for `per_page`, must not be `None`")  # noqa: E501
 
         self._per_page = per_page
 
@@ -184,8 +180,6 @@ class LectureListDto(Model):
         :param total_pages: The total_pages of this LectureListDto.
         :type total_pages: int
         """
-        if total_pages is None:
-            raise ValueError("Invalid value for `total_pages`, must not be `None`")  # noqa: E501
 
         self._total_pages = total_pages
 
@@ -193,7 +187,7 @@ class LectureListDto(Model):
     def total_items_unfiltered(self) -> int:
         """Gets the total_items_unfiltered of this LectureListDto.
 
-        Total number of pages (unfiltered results)  # noqa: E501
+        Total number of items (unfiltered results)  # noqa: E501
 
         :return: The total_items_unfiltered of this LectureListDto.
         :rtype: int
@@ -204,7 +198,7 @@ class LectureListDto(Model):
     def total_items_unfiltered(self, total_items_unfiltered: int):
         """Sets the total_items_unfiltered of this LectureListDto.
 
-        Total number of pages (unfiltered results)  # noqa: E501
+        Total number of items (unfiltered results)  # noqa: E501
 
         :param total_items_unfiltered: The total_items_unfiltered of this LectureListDto.
         :type total_items_unfiltered: int

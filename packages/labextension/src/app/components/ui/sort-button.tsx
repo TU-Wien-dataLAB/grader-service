@@ -8,7 +8,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger
 } from '../../shadcn-components/ui/dropdown-menu';
-import { SortBy } from '../../stores/lecture-filter-store';
+import type { SortBy } from '../../stores/lecture-filter-store';
 
 interface ISortButtonProps {
   className?: string;

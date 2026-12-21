@@ -13,6 +13,6 @@ export interface LectureListItemDto {
   name: string;
   code: string;
   complete: boolean;
-  assignment_count: number;
+  assignment_count?: number;
   student_count?: number;
 }

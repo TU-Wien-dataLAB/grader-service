@@ -115,6 +115,14 @@ lectures:
         example: "ivs"
         schema:
           type: string
+      - name: paginated
+        in: query
+        description: Whether to return a paginated list (true, default) or the full accessible set at once (false). When false, the complete/search/sort_by/order filters are ignored and the result is always the complete list the user can access, ordered by name.
+        required: false
+        default: true
+        schema:
+          type: boolean
+          default: true
     responses:
       200:
         description: OK

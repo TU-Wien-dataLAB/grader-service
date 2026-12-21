@@ -61,7 +61,7 @@ export const Dashboard = () => {
   const setPerPage = useLectureFilters(s => s.setPerPage);
   const setSearchQuery = useLectureFilters(s => s.setSearchQuery);
   const { data: lecturesData, isPending: isPendingLectures } = useQuery(
-    lecturesQuery(true)
+    lecturesQuery({ filterBy, sortBy, page, perPage, searchQuery }, true)
   );
 
   useEffect(() => {

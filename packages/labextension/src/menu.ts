@@ -2,7 +2,7 @@ import { GlobalObjects, GraderServiceCommandIDs } from './index';
 import { Lecture } from './model/lecture';
 import { AssignmentDetail } from './model/assignmentDetail';
 import { Menu } from '@lumino/widgets';
-import { getLectures } from './services/lectures.service';
+import { allLecturesQuery } from './services/queries/lectures.queries';
 import { queryClient } from './widget';
 import { UserPermissions } from './services/permission.service';
 import hasElevatedPermissions = UserPermissions.hasElevatedPermissions;
@@ -17,12 +17,9 @@ const getPath = (lecture: Lecture, assignment: AssignmentDetail | null) => {
 
 export const updateMenus = async (reload: boolean = false) => {
   const menu = GlobalObjects.graderServiceMenu;
-  const lectures = (
-    await queryClient.query({
-      queryKey: ['lectures'],
-      queryFn: () => getLectures({ sort_by: 'name' }, hasElevatedPermissions())
-    })
-  ).lectures;
+  const { lectures } = await queryClient.query(
+    allLecturesQuery(hasElevatedPermissions())
+  );
 
   menu.clearItems();
   lectures.forEach(v => {

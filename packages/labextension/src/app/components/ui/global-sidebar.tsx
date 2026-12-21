@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { lecturesQuery } from '../../../services/queries/lectures.queries';
+import { allLecturesQuery } from '../../../services/queries/lectures.queries';
 import {
   Sidebar,
   SidebarContent,
@@ -48,7 +48,7 @@ export const GlobalSidebar = () => {
     'instructor'
   );
   const { data: fetchedLectures } = useQuery(
-    lecturesQuery(view === 'instructor')
+    allLecturesQuery(view === 'instructor')
   );
   const location = useLocation();
   const lectures = useMemo(() => {
@@ -99,7 +99,7 @@ export const GlobalSidebar = () => {
                     lecture.isActive
                       ? 'bg-[#FAE2D5] dark:bg-[#E46E2E]'
                       : 'bg-input'
-                  } h-17`}
+                  } h-17 ${lecture.complete ? 'opacity-50' : ''}`}
                 >
                   <CollapsibleTrigger
                     render={
