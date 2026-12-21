@@ -54,11 +54,12 @@ def to_submission_list_item_student_dto(submission: Submission) -> SubmissionLis
 
 
 def to_submission_list_item_instructor_dto(
-    submission: Submission,
+    submission: Submission, display_name: str
 ) -> SubmissionListItemInstructorDto:
     """Maps a submission ORM entity to an instructor submission list item dto.
 
     :param submission: the submission ORM entity (with the user relationship loaded)
+    :param display_name: the display name of the user
     :return: the submission list item dto
     """
     return SubmissionListItemInstructorDto(
@@ -67,7 +68,7 @@ def to_submission_list_item_instructor_dto(
         commit_hash=submission.commit_hash,
         grading_score=submission.grading_score,
         score=submission.score,
-        user_display_name=submission.user_display_name,
+        user_display_name=display_name,
         auto_status=submission.auto_status,
         manual_status=submission.manual_status,
     )
@@ -82,5 +83,7 @@ def to_user_submissions_dto(user: User, submissions: list[Submission]) -> UserSu
     """
     return UserSubmissions(
         user=to_user_dto(user),
-        submissions=[to_submission_list_item_instructor_dto(s) for s in submissions],
+        submissions=[
+            to_submission_list_item_instructor_dto(s, user.display_name) for s in submissions
+        ],
     )
