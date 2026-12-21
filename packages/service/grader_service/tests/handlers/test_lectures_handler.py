@@ -55,6 +55,7 @@ async def test_get_lectures(
     assert data["page"] == 1
     assert data["per_page"] == 20
     assert data["total_items"] == 3
+    assert data["total_items_unfiltered"] == 3
     assert data["total_pages"] == 1
 
 
@@ -100,6 +101,11 @@ async def test_get_lectures_complete(
     assert lectures
     [Lecture.from_dict(lec) for lec in lectures]  # assert no errors
     assert len(lectures) == 1
+    # the complete filter narrows the results, but the unfiltered total
+    # still counts all lectures visible to the user (1, 2, 3 and 10;
+    # 11 is deleted and therefore not visible)
+    assert data["total_items"] == 1
+    assert data["total_items_unfiltered"] == 4
 
 
 async def test_get_lectures_instructor(
@@ -394,6 +400,15 @@ async def test_get_lectures_sort_by_name(
     sql_alchemy_session.add(
         orm.Lecture(
             id=10,
+            name="B_lecture",
+            code="b_lecture",
+            state=LectureState.active,
+            deleted=DeleteState.active,
+        )
+    )
+    sql_alchemy_session.add(
+        orm.Lecture(
+            id=11,
             name="a_lecture",
             code="a_lecture",
             state=LectureState.active,
@@ -402,6 +417,7 @@ async def test_get_lectures_sort_by_name(
     )
     sql_alchemy_session.commit()
     add_role(sql_alchemy_engine, default_user.id, 10, Scope.student)
+    add_role(sql_alchemy_engine, default_user.id, 11, Scope.student)
 
     response = await http_server_client.fetch(
         service_base_url + "lectures?sort_by=name&order=asc",
@@ -412,6 +428,7 @@ async def test_get_lectures_sort_by_name(
     data = json.loads(response.body.decode())
     assert [lec["name"] for lec in data["lectures"]] == [
         "a_lecture",
+        "B_lecture",
         "lecture1",
         "lecture2",
         "lecture3",
@@ -428,6 +445,7 @@ async def test_get_lectures_sort_by_name(
         "lecture3",
         "lecture2",
         "lecture1",
+        "B_lecture",
         "a_lecture",
     ]
 
@@ -528,6 +546,8 @@ async def test_get_lectures_sort_by_created_at(
         "complete=yes",
         "instructor=1",
         "instructor=TRUE",
+        "paginated=1",
+        "paginated=yes",
     ],
 )
 async def test_get_lectures_invalid_query_params(
@@ -1541,6 +1561,7 @@ async def test_get_lectures_search_case_insensitive(
     data = json.loads(response.body.decode())
     assert [lec["id"] for lec in data["lectures"]] == [1, 3]
     assert data["total_items"] == 2
+    assert data["total_items_unfiltered"] == 3
 
 
 async def test_get_lectures_search_no_matches(
@@ -1563,6 +1584,8 @@ async def test_get_lectures_search_no_matches(
     assert data["per_page"] == 20
     assert data["total_items"] == 0
     assert data["total_pages"] == 0
+    # no lecture matches the search, but the user still has lectures at all
+    assert data["total_items_unfiltered"] == 3
 
 
 async def test_get_lectures_search_escapes_like_wildcards(
@@ -1731,3 +1754,197 @@ async def test_get_lectures_search_with_complete_filter(
     assert data["per_page"] == 20
     assert data["total_items"] == 1
     assert data["total_pages"] == 1
+
+
+async def test_get_lectures_unpaginated(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_token,
+    default_roles,
+    default_user_login,
+):
+    # default user sees lectures 1, 2 and 3
+    headers = {"Authorization": f"Token {default_token}"}
+
+    response = await http_server_client.fetch(
+        service_base_url + "lectures?paginated=false", method="GET", headers=headers
+    )
+    assert response.code == HTTPStatus.OK
+    data = json.loads(response.body.decode())
+    # every accessible lecture is returned, regardless of the default per_page
+    assert [lec["id"] for lec in data["lectures"]] == [1, 2, 3]
+    assert data["total_items"] == 3
+
+
+async def test_get_lectures_unpaginated_ignores_page_per_page(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_token,
+    default_roles,
+    default_user_login,
+    default_user,
+    sql_alchemy_engine,
+    sql_alchemy_session,
+):
+    # add a fourth lecture visible to the default user
+    sql_alchemy_session.add(
+        orm.Lecture(
+            id=60,
+            name="lecture60",
+            code="c60",
+            state=LectureState.active,
+            deleted=DeleteState.active,
+        )
+    )
+    sql_alchemy_session.commit()
+    add_role(sql_alchemy_engine, default_user.id, 60, Scope.instructor)
+
+    headers = {"Authorization": f"Token {default_token}"}
+
+    # per_page and page are parsed but ignored when paginated=false
+    response = await http_server_client.fetch(
+        service_base_url + "lectures?paginated=false&per_page=2&page=2",
+        method="GET",
+        headers=headers,
+    )
+    assert response.code == HTTPStatus.OK
+    data = json.loads(response.body.decode())
+    assert [lec["id"] for lec in data["lectures"]] == [1, 2, 3, 60]
+    assert data["total_items"] == 4
+
+
+async def test_get_lectures_unpaginated_ignores_filters(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_token,
+    default_roles,
+    default_user_login,
+    default_user,
+    sql_alchemy_engine,
+    sql_alchemy_session,
+):
+    sql_alchemy_session.add(
+        orm.Lecture(
+            id=70,
+            name="complete70",
+            code="c70",
+            state=LectureState.complete,
+            deleted=DeleteState.active,
+        )
+    )
+    sql_alchemy_session.add(
+        orm.Lecture(
+            id=71,
+            name="active71",
+            code="c71",
+            state=LectureState.active,
+            deleted=DeleteState.active,
+        )
+    )
+    sql_alchemy_session.commit()
+
+    add_role(sql_alchemy_engine, default_user.id, 70, Scope.instructor)
+    add_role(sql_alchemy_engine, default_user.id, 71, Scope.instructor)
+
+    headers = {"Authorization": f"Token {default_token}"}
+
+    # complete and search are deliberately ignored when pagination is disabled:
+    # the "all" view is a navigation list and always returns the full accessible
+    # set, regardless of any filter state.
+    response = await http_server_client.fetch(
+        service_base_url + "lectures?paginated=false&complete=true&search=complete70",
+        method="GET",
+        headers=headers,
+    )
+    assert response.code == HTTPStatus.OK
+    data = json.loads(response.body.decode())
+    # every accessible lecture is returned (complete and search are ignored),
+    # ordered by name
+    assert [lec["id"] for lec in data["lectures"]] == [71, 70, 1, 2, 3]
+    assert data["total_items"] == 5
+
+
+async def test_get_lectures_unpaginated_orders_by_name(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_token,
+    default_roles,
+    default_user_login,
+    default_user,
+    sql_alchemy_engine,
+    sql_alchemy_session,
+):
+    sql_alchemy_session.add(
+        orm.Lecture(
+            id=80, name="b_name", code="c80", state=LectureState.active, deleted=DeleteState.active
+        )
+    )
+    sql_alchemy_session.add(
+        orm.Lecture(
+            id=81, name="a_name", code="c81", state=LectureState.active, deleted=DeleteState.active
+        )
+    )
+    sql_alchemy_session.commit()
+
+    add_role(sql_alchemy_engine, default_user.id, 80, Scope.student)
+    add_role(sql_alchemy_engine, default_user.id, 81, Scope.student)
+
+    headers = {"Authorization": f"Token {default_token}"}
+
+    # sort_by is deliberately ignored when pagination is disabled: the "all"
+    # view always returns the full accessible set ordered by name ascending.
+    # Here we request a descending name sort (and a different sort key) to
+    # prove the ordering stays a fixed, deterministic alphabetical order.
+    response = await http_server_client.fetch(
+        service_base_url + "lectures?paginated=false&sort_by=name&order=desc",
+        method="GET",
+        headers=headers,
+    )
+    assert response.code == HTTPStatus.OK
+    data = json.loads(response.body.decode())
+    assert [lec["name"] for lec in data["lectures"]] == [
+        "a_name",
+        "b_name",
+        "lecture1",
+        "lecture2",
+        "lecture3",
+    ]
+
+    # a different sort key (created_at, descending) is ignored too
+    response = await http_server_client.fetch(
+        service_base_url + "lectures?paginated=false&sort_by=created_at&order=desc",
+        method="GET",
+        headers=headers,
+    )
+    assert response.code == HTTPStatus.OK
+    data = json.loads(response.body.decode())
+    assert [lec["name"] for lec in data["lectures"]] == [
+        "a_name",
+        "b_name",
+        "lecture1",
+        "lecture2",
+        "lecture3",
+    ]
+
+
+async def test_get_lectures_unpaginated_admin(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_token,
+    default_roles,
+    default_admin_login,
+):
+    # admins see all lectures (including soft-deleted ones), unpaginated
+    headers = {"Authorization": f"Token {default_token}"}
+
+    response = await http_server_client.fetch(
+        service_base_url + "lectures?paginated=false", method="GET", headers=headers
+    )
+    assert response.code == HTTPStatus.OK
+    data = json.loads(response.body.decode())
+    assert len(data["lectures"]) == data["total_items"] == 4

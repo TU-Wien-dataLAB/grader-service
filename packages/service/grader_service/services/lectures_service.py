@@ -21,6 +21,7 @@ from grader_service.orm import User, Lecture, Role
 from grader_service.services.mappers.lectures_mapper import (
     to_lecture_list_item_dto,
     to_lecture_detail_dto,
+    to_lecture_list_dto,
 )
 from grader_service.services.mappers.users_mapper import to_user_dto
 
@@ -49,8 +50,28 @@ class LecturesService(BaseService):
         sort_by: str = "created_at",
         order: str = "asc",
         search: str | None = None,
+        paginated: bool = True,
     ) -> LectureListDto:
         stmt = select(Lecture)
+        if not user.is_admin:
+            stmt = stmt.join(Role).where(
+                Role.user_id == user.id, Lecture.deleted == DeleteState.active
+            )
+
+            if has_elevated_role:
+                stmt = stmt.where(Role.role.in_([Scope.instructor, Scope.tutor]))
+
+        total_items_unfiltered: int = session.execute(
+            select(func.count()).select_from(stmt.subquery())
+        ).scalar_one()
+
+        if not paginated:
+            stmt = stmt.order_by(func.lower(Lecture.name).asc(), Lecture.id.asc())
+            lectures = session.scalars(stmt).all()
+            total_items = len(lectures)
+            lecture_dtos = [to_lecture_list_item_dto(lec) for lec in lectures]
+            return to_lecture_list_dto(lectures=lecture_dtos, total_items=total_items)
+
         if complete is not None:
             state = LectureState.complete if complete else LectureState.active
             stmt = stmt.where(Lecture.state == state)
@@ -63,14 +84,6 @@ class LecturesService(BaseService):
                 Lecture.name.ilike(term, escape="\\") | Lecture.code.ilike(term, escape="\\")
             )
 
-        if not user.is_admin:
-            stmt = stmt.join(Role).where(
-                Role.user_id == user.id, Lecture.deleted == DeleteState.active
-            )
-
-            if has_elevated_role:
-                stmt = stmt.where(Role.role.in_([Scope.instructor, Scope.tutor]))
-
         # total count under the same filters the user can see,
         # so pagination metadata is consistent with the page contents
         total_items = session.execute(
@@ -78,18 +91,19 @@ class LecturesService(BaseService):
         ).scalar_one()
 
         sort_column = LECTURE_SORTABLE_COLUMNS[sort_by]
+        sort_expr = func.lower(sort_column) if sort_by == "name" else sort_column
         is_ascending = order == "asc"
-        ordering = [sort_column.asc() if is_ascending else sort_column.desc()]
+        ordering = [sort_expr.asc() if is_ascending else sort_expr.desc()]
         if sort_by != "id":
             # deterministic tiebreaker so pages are stable when sort values repeat
             ordering.append(Lecture.id.asc() if is_ascending else Lecture.id.desc())
 
         stmt = stmt.order_by(*ordering).offset((page - 1) * per_page).limit(per_page)
         lectures = session.scalars(stmt).all()
+        # get the assignment and student counts for each lecture
         ids = [lec.id for lec in lectures]
         a_counts = self.get_assignment_counts(session, ids)
         s_counts = self.get_student_counts(session, ids)
-
         lecture_dtos = [
             to_lecture_list_item_dto(
                 lec, a_counts.get(lec.id, 0), s_counts.get(lec.id, 0) if has_elevated_role else None
@@ -98,12 +112,8 @@ class LecturesService(BaseService):
         ]
 
         total_pages = math.ceil(total_items / per_page) if total_items > 0 else 0
-        return LectureListDto(
-            lectures=lecture_dtos,
-            page=page,
-            per_page=per_page,
-            total_items=total_items,
-            total_pages=total_pages,
+        return to_lecture_list_dto(
+            lecture_dtos, total_items, page, per_page, total_pages, total_items_unfiltered
         )
 
     def get_lecture_by_id(

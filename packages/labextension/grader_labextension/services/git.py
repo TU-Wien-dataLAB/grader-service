@@ -1,18 +1,17 @@
 # Copyright (c) 2022, TU Wien
 # All rights reserved.
 #
-import enum
 import logging
 import os
-import posixpath
 import shlex
 import shutil
 import subprocess
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Dict, List, Optional, Tuple, Union
 from urllib.parse import urlparse
 
+from grader_labextension.api.models.remote_file_status import RemoteFileStatus
 from grader_service.artifact_types import ArtifactType
 from traitlets.config.configurable import Configurable
 from traitlets.traitlets import Unicode
@@ -23,14 +22,6 @@ class GitError(Exception):
         self.code = code
         self.error = error
         super().__init__(error)
-
-
-class RemoteFileStatus(enum.Enum):
-    UP_TO_DATE = 1
-    PULL_NEEDED = 2
-    PUSH_NEEDED = 3
-    DIVERGENT = 4
-    NO_REMOTE_REPO = 5
 
 
 class GitService(Configurable):
@@ -68,43 +59,50 @@ class GitService(Configurable):
         self.artifact_type = artifact_type
 
         self.path = self._determine_repo_path(force_user_artifact, sub_id, username)
-        os.makedirs(self.path, exist_ok=True)
+        self.path.mkdir(parents=True, exist_ok=True)
 
         self._initialize_git_logging()
 
     def _determine_repo_path(
         self, force_user_artifact: bool, sub_id: Optional[int], username: Optional[str]
-    ) -> str:
+    ) -> Path:
         """Determine the path for the git repository based on the type."""
         if self.artifact_type == ArtifactType.USER or force_user_artifact:
             # For artifact type USER, the subdirectory is called `assignments` (for historical reasons).
-            return os.path.join(
-                self.git_root_dir, self.lecture_code, "assignments", str(self.assignment_id)
+            return (
+                Path(self.git_root_dir)
+                / self.lecture_code
+                / "assignments"
+                / str(self.assignment_id)
             )
         elif self.artifact_type == ArtifactType.EDIT:
             if username is not None:
-                return os.path.join(
-                    self.git_root_dir,
-                    self.lecture_code,
-                    "create",
-                    str(self.assignment_id),
-                    username,
+                return (
+                    Path(self.git_root_dir)
+                    / self.lecture_code
+                    / "create"
+                    / str(self.assignment_id)
+                    / username
                 )
             else:
-                return os.path.join(
-                    self.git_root_dir,
-                    self.lecture_code,
-                    self.artifact_type,
-                    str(self.assignment_id),
-                    str(sub_id),
+                return (
+                    Path(self.git_root_dir)
+                    / self.lecture_code
+                    / self.artifact_type
+                    / str(self.assignment_id)
+                    / str(sub_id)
                 )
-        return os.path.join(
-            self.git_root_dir, self.lecture_code, self.artifact_type, str(self.assignment_id)
+
+        return (
+            Path(self.git_root_dir)
+            / self.lecture_code
+            / self.artifact_type
+            / str(self.assignment_id)
         )
 
     def _initialize_git_logging(self):
         """Initialize logging related to git configuration."""
-        self.log.info(f"New git service working in {self.path}")
+        self.log.info(f"New git service working in {str(self.path)}")
         self.git_http_scheme, self.git_remote_url = self._parse_git_service_url()
         self.log.info(f"git_service_url: {self.git_service_url}")
 
@@ -120,7 +118,7 @@ class GitService(Configurable):
             origin (str): The remote repository.
             force (bool): Whether to force push. Defaults to False.
         """
-        self.log.info(f"Pushing to remote {origin} at {self.path}")
+        self.log.info(f"Pushing to remote {origin} at {str(self.path)}")
         self._run_command(f"git push {origin} main" + (" --force" if force else ""), cwd=self.path)
 
     def set_remote(self, origin: str, additional_path: str = ""):
@@ -130,13 +128,13 @@ class GitService(Configurable):
             origin (str): The remote name.
             additional_path (str): Optional additional path for the remote.
         """
-        url_path = posixpath.join(
-            self.git_remote_url, self.lecture_code, str(self.assignment_id), self.artifact_type
+        url_path = (
+            Path(self.git_remote_url)
+            / self.lecture_code
+            / str(self.assignment_id)
+            / self.artifact_type
         )
-        url = (
-            f"{self.git_http_scheme}://oauth:{self.git_access_token}@"
-            f"{posixpath.join(url_path, additional_path)}"
-        )
+        url = f"{self.git_http_scheme}://oauth:{self.git_access_token}@{url_path / additional_path}"
         self.log.info(f"Setting remote {origin} for {self.path} to {url}")
         try:
             self._run_command(f"git remote add {origin} {url}", cwd=self.path)
@@ -150,13 +148,13 @@ class GitService(Configurable):
         Args:
             branch (str): The branch name.
         """
-        self.log.info(f"Fetching all branches at {self.path}")
+        self.log.info(f"Fetching all branches at {str(self.path)}")
         self._run_command("git fetch --all", cwd=self.path)
-        self.log.info(f"Switching to branch {branch} at {self.path}")
+        self.log.info(f"Switching to branch {branch} at {str(self.path)}")
         self._run_command(f"git checkout {branch}", cwd=self.path)
 
     def fetch_all(self):
-        self.log.info(f"Fetching all at path {self.path}")
+        self.log.info(f"Fetching all at path {str(self.path)}")
         self._run_command("git fetch --all", cwd=self.path)
 
     def pull(self, origin: str, branch: str = "main", force: bool = False):
@@ -167,7 +165,7 @@ class GitService(Configurable):
             branch (str): The branch to pull from. Defaults to "main".
             force (bool): Whether to force the pull. Defaults to False.
         """
-        self.log.info(f"Pulling from {origin}/{branch} at {self.path}")
+        self.log.info(f"Pulling from {origin}/{branch} at {str(self.path)}")
         if not self.remote_branch_exists(origin, branch):
             raise GitError(
                 code=404,
@@ -197,7 +195,7 @@ class GitService(Configurable):
             force (bool): Whether to force initialization. Defaults to False.
         """
         if not self.is_git() or force:
-            self.log.info(f"Initializing git repository at {self.path}")
+            self.log.info(f"Initializing git repository at {str(self.path)}")
             command = "git init -b main" if self.git_version >= (2, 28) else "git init"
             self._run_command(command, cwd=self.path)
 
@@ -235,7 +233,7 @@ class GitService(Configurable):
         Returns:
             bool: True if it's a git repository, False otherwise.
         """
-        return Path(self.path).joinpath(".git").exists()
+        return (self.path / ".git").exists()
 
     def set_author(self, author):
         # TODO: maybe ask user to specify their own choices
@@ -261,12 +259,12 @@ class GitService(Configurable):
         """
         for root, dirs, files in os.walk(self.path):
             for f in files:
-                os.unlink(os.path.join(root, f))
-                self.log.info(f"Deleted {os.path.join(root, f)} from {self.git_root_dir}")
+                (Path(root) / f).unlink()
+                self.log.info(f"Deleted {str(Path(root) / f)} from {self.git_root_dir}")
             for d in dirs:
                 if d != ".git" or include_git:
-                    shutil.rmtree(os.path.join(root, d))
-                    self.log.info(f"Deleted {os.path.join(root, d)} from {self.git_root_dir}")
+                    shutil.rmtree(Path(root) / d)
+                    self.log.info(f"Deleted {str(Path(root) / d)} from {self.git_root_dir}")
 
     # Note: dirs_exist_ok was only added in Python 3.8
     def copy_repo_contents(self, src: str, selected_files: List[str] = None):
@@ -278,20 +276,20 @@ class GitService(Configurable):
         """
         ignore = shutil.ignore_patterns(".git", "__pycache__")
         if selected_files:
-            self.log.info(f"Copying only selected files from {src} to {self.path}")
-            for item in os.listdir(src):
-                if item in selected_files:
-                    s = os.path.join(src, item)
-                    d = os.path.join(self.path, item)
-                    if os.path.isdir(s):
+            self.log.info(f"Copying only selected files from {src} to {str(self.path)}")
+            for item in Path(src).iterdir():
+                if item.name in selected_files:
+                    s = item
+                    d = self.path / item.name
+                    if s.is_dir():
                         shutil.copytree(s, d, ignore=ignore)
                     else:
                         shutil.copy2(s, d)
         else:
-            self.log.info(f"Copying repository contents from {src} to {self.path}")
+            self.log.info(f"Copying repository contents from {src} to {str(self.path)}")
             shutil.copytree(src, self.path, ignore=ignore, dirs_exist_ok=True)
 
-    def check_remote_status(self, origin: str, branch: str) -> RemoteFileStatus:
+    def check_remote_status(self, origin: str, branch: str) -> str:
         untracked, added, modified, deleted = self.git_status(hidden_files=False)
         local_changes = any([untracked, added, modified, deleted])
 
@@ -302,16 +300,16 @@ class GitService(Configurable):
         if self.remote_branch_exists(origin, branch):
             remote = self._run_command(f"git rev-parse {origin}/{branch}", cwd=self.path).strip()
         else:
-            return RemoteFileStatus.NO_REMOTE_REPO
+            return RemoteFileStatus.NO_BACKUP
 
         if local is None and remote:
             if local_changes:
                 return RemoteFileStatus.DIVERGENT
-            return RemoteFileStatus.PULL_NEEDED
+            return RemoteFileStatus.UPDATE_NEEDED
 
         if local == remote:
             if local_changes:
-                return RemoteFileStatus.PUSH_NEEDED
+                return RemoteFileStatus.UNSAVED_CHANGES
             return RemoteFileStatus.UP_TO_DATE
 
         base = self._run_command(
@@ -319,9 +317,9 @@ class GitService(Configurable):
         ).strip()
 
         if local == base:
-            return RemoteFileStatus.PULL_NEEDED
+            return RemoteFileStatus.UPDATE_NEEDED
         elif remote == base:
-            return RemoteFileStatus.PUSH_NEEDED
+            return RemoteFileStatus.UNSAVED_CHANGES
         else:
             return RemoteFileStatus.DIVERGENT
 
@@ -344,7 +342,7 @@ class GitService(Configurable):
                 deleted.append(v)
         return untracked, added, modified, deleted
 
-    def check_remote_file_status(self, file_path: str) -> RemoteFileStatus:
+    def check_remote_file_status(self, file_path: str) -> str:
         file_status_list = self._run_command(
             f"git status --porcelain {file_path}", cwd=self.path
         ).split(maxsplit=1)
@@ -356,7 +354,7 @@ class GitService(Configurable):
             return RemoteFileStatus.UP_TO_DATE
         # Convert the file status to the corresponding enum value
         if file_status in {"??", "M", "A", "D"}:
-            return RemoteFileStatus.PUSH_NEEDED
+            return RemoteFileStatus.UNSAVED_CHANGES
         else:
             return RemoteFileStatus.DIVERGENT
 
@@ -439,7 +437,7 @@ class GitService(Configurable):
         self.log.info(f"Committing changes with message: {message}")
         self._run_command(f'git commit --allow-empty -m "{message}"', cwd=self.path)
 
-    def _run_command(self, command: str, cwd: str) -> Union[str, None]:
+    def _run_command(self, command: str, cwd: PurePath) -> Union[str, None]:
         """Run a shell command and return the output.
 
         Args:
@@ -447,7 +445,7 @@ class GitService(Configurable):
             cwd (str): The working directory for the command.
         """
 
-        self.log.debug(f"Executing command: {command} in {cwd}")
+        self.log.debug(f"Executing command: {command} in {str(cwd)}")
         try:
             result = subprocess.run(
                 command, shell=True, check=True, cwd=cwd, text=True, capture_output=True
