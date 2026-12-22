@@ -10,6 +10,7 @@ from .constants import (
     _grading_status_condition,
 )
 from .create import SubmissionCreateService
+from .delete import SubmissionDeleteService
 from .read import SubmissionReadService
 from .update import SubmissionUpdateService
 
@@ -18,6 +19,7 @@ __all__ = [
     "SubmissionReadService",
     "SubmissionCreateService",
     "SubmissionUpdateService",
+    "SubmissionDeleteService",
     "INSTRUCTOR_SUBMISSION_HASH",
     "FEEDBACK_STATUS_FILTER_VALUES",
     "GRADING_STATUS_FILTER_VALUES",
@@ -35,6 +37,7 @@ class SubmissionsService(BaseService):
     * ``self.services.submissions.read`` - the read/query operations
     * ``self.services.submissions.create`` - the create operations
     * ``self.services.submissions.update`` - the update operations
+    * ``self.services.submissions.delete`` - the delete operations
     """
 
     def __init__(self, file_service: FileService):
@@ -42,3 +45,4 @@ class SubmissionsService(BaseService):
         self.read = SubmissionReadService(file_service)
         self.create = SubmissionCreateService(file_service)
         self.update = SubmissionUpdateService(file_service)
+        self.delete = SubmissionDeleteService(file_service)

@@ -4,14 +4,12 @@
 # This source code is licensed under the BSD-style license found in the
 # LICENSE file in the root directory of this source tree.
 # grader_s/grader_s/handlers
-import datetime
 import json
 from http import HTTPStatus
 from typing import List
 
 import pandas as pd
 import tornado
-from sqlalchemy.orm.exc import ObjectDeletedError
 from tornado.web import HTTPError
 
 from grader_service.api.models import UserSubmissionsListDto
@@ -440,7 +438,7 @@ class SubmissionObjectHandler(GraderBaseHandler):
         :type assignment_id: int
         :param submission_id: id of the submission
         :type submission_id: int
-        :raises HTTPError: for soft-delete if submission has feedback, or the deadline has passed,
+        :raises APIError: for soft-delete if submission has feedback, or the deadline has passed,
             or it has already been (soft-)deleted, or it belongs to another student,
             or it was not found in the given lecture and assignment.
             for hard-delete if user is not an admin,
@@ -450,52 +448,23 @@ class SubmissionObjectHandler(GraderBaseHandler):
             lecture_id, assignment_id, submission_id
         )
         self.validate_parameters("hard_delete")
-        hard_delete = self.get_argument("hard_delete", "false") == "true"
+        hard_delete = self.get_bool_argument("hard_delete", default=False)
 
         try:
-            submission = self.get_submission(lecture_id, assignment_id, submission_id)
-            if submission is None:
-                raise HTTPError(HTTPStatus.NOT_FOUND, reason="Submission was not found")
-
             if hard_delete:
                 if not self.user.is_admin:
-                    raise HTTPError(
-                        HTTPStatus.FORBIDDEN, reason="Only Admins can hard-delete submission."
+                    raise APIError(
+                        HTTPStatus.FORBIDDEN, message="Only admins can hard-delete submissions."
                     )
-
-                self.session.delete(submission)
-                self.session.commit()
-                await self.file_service.delete_submission_files(submission)
+                await self.services.submissions.delete.hard_delete_submission(
+                    self.session, lecture_id, assignment_id, submission_id
+                )
             else:
-                # Do not allow students to delete other users' submissions
-                if (
-                    not self.user.is_admin
-                    and self.get_role(lecture_id).role < Scope.instructor
-                    and submission.user_id != self.user.id
-                ):
-                    raise HTTPError(HTTPStatus.NOT_FOUND, reason="Submission to delete not found.")
-
-                if submission.feedback_status != FeedbackStatus.NOT_GENERATED:
-                    raise HTTPError(
-                        HTTPStatus.FORBIDDEN,
-                        reason="Only submissions without feedback can be deleted.",
-                    )
-
-                # if assignment has deadline and it has already passed
-                if (
-                    submission.assignment.settings.deadline
-                    and submission.assignment.settings.deadline
-                    < datetime.datetime.now(datetime.timezone.utc)
-                ):
-                    raise HTTPError(
-                        HTTPStatus.FORBIDDEN,
-                        reason="Submission can't be deleted, due date of assigment has passed.",
-                    )
-
-                submission.deleted = DeleteState.deleted
-                self.session.commit()
-        except ObjectDeletedError:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Submission was not found")
+                await self.services.submissions.delete.soft_delete_submission(
+                    self.session, self.user, lecture_id, assignment_id, submission_id
+                )
+        except ServiceError as e:
+            raise self.to_api_error(e)
         self.write("OK")
 
 

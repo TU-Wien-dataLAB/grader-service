@@ -832,7 +832,7 @@ class GraderErrorMixin:
             raise ValueError(
                 f"No HTTP status mapping for service error {type(e).__name__}. "
             ) from e
-        return APIError(status, message=str(e))
+        return APIError(status, message=str(e), reason=str(e))
 
     def write_error(self, status_code, **kwargs):
         self.log.error("Error %s: %s", status_code, self._reason)
