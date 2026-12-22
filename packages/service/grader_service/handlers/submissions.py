@@ -15,7 +15,7 @@ from sqlalchemy.orm.exc import ObjectDeletedError
 from tornado.web import HTTPError
 
 from grader_service.api.models import UserSubmissionsListDto
-from grader_service.api.models.submission import Submission as SubmissionModel
+from grader_service.api.models import SubmissionUpdateDto
 from grader_service.api.models.submission_list_item_student_dto import SubmissionListItemStudentDto
 from grader_service.convert.gradebook.models import GradeBookModel
 from grader_service.errors import APIError, ServiceError
@@ -421,25 +421,14 @@ class SubmissionObjectHandler(GraderBaseHandler):
             lecture_id, assignment_id, submission_id
         )
         body = tornado.escape.json_decode(self.request.body)
-        sub_model = SubmissionModel.from_dict(body)
-        sub = self.get_submission(lecture_id, assignment_id, submission_id)
-        # sub.date = sub_model.submitted_at
-        # sub.assignid = assignment_id
-
-        role = self.get_role(lecture_id)
-        if role.role >= Scope.instructor:
-            sub.user_id = sub_model.user_id
-        sub.auto_status = sub_model.auto_status
-        sub.manual_status = sub_model.manual_status
-        sub.edited = sub_model.edited
-        sub.feedback_status = sub_model.feedback_status
-        if sub_model.score_scaling is not None and sub.score_scaling != sub_model.score_scaling:
-            sub.score_scaling = sub_model.score_scaling
-            if sub.grading_score is not None:
-                # recalculate score based on new scaling factor
-                sub.score = sub_model.score_scaling * sub.grading_score
-        self.session.commit()
-        self.write_json(sub)
+        update = SubmissionUpdateDto.from_dict(body)
+        try:
+            submission = self.services.submissions.update.update_submission(
+                self.session, self.user, lecture_id, assignment_id, submission_id, update
+            )
+        except ServiceError as e:
+            raise self.to_api_error(e)
+        self.write_json(submission)
 
     @authorize([Scope.student, Scope.tutor, Scope.instructor, Scope.admin])
     async def delete(self, lecture_id: int, assignment_id: int, submission_id: int):

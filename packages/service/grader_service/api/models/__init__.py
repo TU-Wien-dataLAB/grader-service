@@ -28,6 +28,7 @@ from grader_service.api.models.submission_list_item_base_dto import SubmissionLi
 from grader_service.api.models.submission_list_item_instructor_dto import SubmissionListItemInstructorDto
 from grader_service.api.models.submission_list_item_student_dto import SubmissionListItemStudentDto
 from grader_service.api.models.submission_period import SubmissionPeriod
+from grader_service.api.models.submission_update_dto import SubmissionUpdateDto
 from grader_service.api.models.user import User
 from grader_service.api.models.user_submissions import UserSubmissions
 from grader_service.api.models.user_submissions_list_dto import UserSubmissionsListDto

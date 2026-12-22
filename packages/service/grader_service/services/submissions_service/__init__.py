@@ -11,11 +11,13 @@ from .constants import (
 )
 from .create import SubmissionCreateService
 from .read import SubmissionReadService
+from .update import SubmissionUpdateService
 
 __all__ = [
     "SubmissionsService",
     "SubmissionReadService",
     "SubmissionCreateService",
+    "SubmissionUpdateService",
     "INSTRUCTOR_SUBMISSION_HASH",
     "FEEDBACK_STATUS_FILTER_VALUES",
     "GRADING_STATUS_FILTER_VALUES",
@@ -32,9 +34,11 @@ class SubmissionsService(BaseService):
 
     * ``self.services.submissions.read`` - the read/query operations
     * ``self.services.submissions.create`` - the create operations
+    * ``self.services.submissions.update`` - the update operations
     """
 
     def __init__(self, file_service: FileService):
         super().__init__(file_service)
         self.read = SubmissionReadService(file_service)
         self.create = SubmissionCreateService(file_service)
+        self.update = SubmissionUpdateService(file_service)

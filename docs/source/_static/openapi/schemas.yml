@@ -425,6 +425,34 @@ components:
               type: string
               format: date-time
               example: "2023-07-21T11:53:07Z"
+    SubmissionUpdateDto:
+      type: object
+      properties:
+        user_id:
+          type: integer
+          format: int64
+          example: 1
+          description: Transfer the submission to another user (requires instructor privileges)
+        auto_status:
+          $ref: "#/components/schemas/AutoStatus"
+        manual_status:
+          $ref: "#/components/schemas/ManualStatus"
+        feedback_status:
+          $ref: "#/components/schemas/FeedbackStatus"
+        edited:
+          type: boolean
+        score_scaling:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+      example:
+        user_id: 1
+        auto_status: "automatically_graded"
+        manual_status: "being_edited"
+        feedback_status: "not_generated"
+        edited: false
+        score_scaling: 0.5
     SubmissionPeriod:
       type: object
       properties:

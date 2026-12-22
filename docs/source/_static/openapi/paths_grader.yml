@@ -710,32 +710,7 @@ submissionsById:
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              auto_status:
-                $ref: "./schemas.yml#/components/schemas/AutoStatus"
-              manual_status:
-                $ref: "./schemas.yml#/components/schemas/ManualStatus"
-              feedback_status:
-                $ref: "./schemas.yml#/components/schemas/FeedbackStatus"
-              edited:
-                type: boolean
-              score_scaling:
-                type: number
-                format: float
-                minimum: 0.0
-                maximum: 1.0
-              user_id:
-                type: integer
-                format: int64
-                description: Transfer the submission to another user (requires instructor privileges)
-            example:
-              auto_status: "automatically_graded"
-              manual_status: "being_edited"
-              score_scaling: 0.5
-              feedback_status: "not_generated"
-              edited: false
-              user_id: 1
+            $ref: "./schemas.yml#/components/schemas/SubmissionUpdateDto"
     parameters:
       - name: lect_id
         in: path
