@@ -79,7 +79,7 @@ class SubmissionLectureHandler(GraderBaseHandler):
             )
 
         try:
-            submissions = self.services.submissions.get_submissions_of_lecture(
+            submissions = self.services.submissions.read.get_submissions_of_lecture(
                 self.session,
                 lecture_id,
                 submission_filter,
@@ -136,7 +136,7 @@ class SubmissionUserHandler(GraderBaseHandler):
                 raise HTTPError(HTTPStatus.FORBIDDEN, reason="Forbidden")
 
         try:
-            submissions = self.services.submissions.get_all_submissions_of_user(
+            submissions = self.services.submissions.read.get_all_submissions_of_user(
                 self.session, username, can_view_deleted_submissions=self.user.is_admin
             )
         except ServiceError as e:
@@ -227,7 +227,7 @@ class SubmissionHandler(GraderBaseHandler):
         grading_statuses = self.get_list_argument("grading-status")
 
         try:
-            submissions = self.services.submissions.get_submissions_of_assignment(
+            submissions = self.services.submissions.read.get_submissions_of_assignment(
                 self.session,
                 assignment_id,
                 lecture_id=lecture_id,
@@ -253,7 +253,7 @@ class SubmissionHandler(GraderBaseHandler):
         """
         try:
             self.services.submissions.get_assignment(self.session, lecture_id, assignment_id)
-            submissions = self.services.submissions.get_own_submissions(
+            submissions = self.services.submissions.read.get_own_submissions(
                 self.session,
                 assignment_id,
                 # users can see their own deleted submissions
@@ -350,7 +350,7 @@ class SubmissionExportHandler(GraderBaseHandler):
             )
 
         try:
-            submissions = self.services.submissions.get_submissions_for_export(
+            submissions = self.services.submissions.read.get_submissions_for_export(
                 self.session,
                 assignment_id,
                 lecture_id=lecture_id,
@@ -394,7 +394,7 @@ class SubmissionObjectHandler(GraderBaseHandler):
             lecture_id, assignment_id, submission_id
         )
         try:
-            submission = self.services.submissions.get_submission_by_id(
+            submission = self.services.submissions.read.get_submission_by_id(
                 self.session,
                 lecture_id,
                 assignment_id,
@@ -700,7 +700,7 @@ class LtiSyncHandler(GraderBaseHandler):
 
         # get all latest submissions with feedback
         if lti_option == "latest":
-            submissions = self.services.submissions.get_latest_submissions(
+            submissions = self.services.submissions.read.get_latest_submissions(
                 self.session,
                 assignment_id,
                 can_view_deleted_submissions=self.user.is_admin,
@@ -708,7 +708,7 @@ class LtiSyncHandler(GraderBaseHandler):
             )
         # get all best submissions with feedback
         elif lti_option == "best":
-            submissions = self.services.submissions.get_best_submissions(
+            submissions = self.services.submissions.read.get_best_submissions(
                 self.session,
                 assignment_id,
                 can_view_deleted_submissions=self.user.is_admin,
