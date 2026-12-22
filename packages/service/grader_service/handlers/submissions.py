@@ -285,7 +285,7 @@ class SubmissionHandler(GraderBaseHandler):
             raise APIError(HTTPStatus.BAD_REQUEST, message="Commit hash not found in body")
 
         try:
-            submission, auto_status = await self.services.submissions.create_submission(
+            submission, auto_status = await self.services.submissions.create.create_submission(
                 self.session,
                 self.user,
                 lecture_id,

@@ -24,7 +24,7 @@ from grader_service.api.models import (
     UserSubmissionsListDto,
 )
 from grader_service.services.file_services import GitFileService
-from grader_service.services.submissions_service import SubmissionsService
+from grader_service.services.submissions_service import SubmissionCreateService
 from grader_service.errors import ConflictError
 from grader_service.artifact_types import ArtifactType
 from grader_service.handlers.submissions import INSTRUCTOR_SUBMISSION_HASH
@@ -189,7 +189,10 @@ def test_calculate_late_submission_scaling(period, expected):
     a.settings = settings
 
     submission_ts = now - isodate.parse_duration("PT1S") + isodate.parse_duration(period)
-    assert SubmissionsService.calculate_late_submission_scaling(a, submission_ts, role) == expected
+    assert (
+        SubmissionCreateService.calculate_late_submission_scaling(a, submission_ts, role)
+        == expected
+    )
 
 
 def test_calculate_late_submission_scaling_error():
@@ -204,7 +207,7 @@ def test_calculate_late_submission_scaling_error():
     submission_ts = now + isodate.parse_duration("P1M")
 
     with pytest.raises(ConflictError):
-        SubmissionsService.calculate_late_submission_scaling(a, submission_ts, role)
+        SubmissionCreateService.calculate_late_submission_scaling(a, submission_ts, role)
 
 
 async def test_get_submissions(
@@ -1295,7 +1298,9 @@ async def test_post_submission_by_student(
         patch("subprocess.run"),
         patch.object(GitFileService, "validate_submission_exists", return_value=None),
         patch("grader_service.autograding.celery.tasks.CeleryApp", autospec=True),
-        patch("grader_service.services.submissions_service.chain", autospec=True) as mock_chain,
+        patch(
+            "grader_service.services.submissions_service.create.chain", autospec=True
+        ) as mock_chain,
     ):
         resp = await http_server_client.fetch(
             url,
@@ -1330,7 +1335,9 @@ async def test_post_submission_by_instructor(
     with (
         patch("subprocess.run"),
         patch.object(GitFileService, "validate_submission_exists", return_value=None),
-        patch("grader_service.services.submissions_service.chain", autospec=True) as mock_chain,
+        patch(
+            "grader_service.services.submissions_service.create.chain", autospec=True
+        ) as mock_chain,
     ):
         response = await http_server_client.fetch(
             url,
@@ -1880,7 +1887,7 @@ async def test_submission_cannot_edit_submission_created_by_instructor(
     with (
         patch("subprocess.run"),
         patch.object(GitFileService, "validate_submission_exists", return_value=None),
-        patch("grader_service.services.submissions_service.chain", autospec=True),
+        patch("grader_service.services.submissions_service.create.chain", autospec=True),
     ):
         response = await http_server_client.fetch(
             post_url,

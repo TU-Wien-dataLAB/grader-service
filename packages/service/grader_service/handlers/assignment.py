@@ -243,7 +243,7 @@ class AssignmentObjectHandler(GraderBaseHandler):
             role.role = Scope.instructor
             for sub in submissions:
                 late_submission_scaling = (
-                    self.services.submissions.calculate_late_submission_scaling(
+                    self.services.submissions.create.calculate_late_submission_scaling(
                         assignment, sub.date, role
                     )
                 )
