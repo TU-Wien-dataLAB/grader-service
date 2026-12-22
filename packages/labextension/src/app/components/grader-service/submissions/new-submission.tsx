@@ -22,6 +22,7 @@ import { OctagonAlert } from 'lucide-react';
 import { useMutationStatus } from '../../../../widget';
 import {
   lectureBasePath,
+  makeDirs,
   openInFileBrowser
 } from '../../../../services/local-file.service';
 import { useFiles } from '../../../hooks/submissions/get-uploaded-files-hook';
@@ -71,8 +72,19 @@ const NewSubmission = (props: TProps) => {
   }, [lectureUsers]);
 
   useEffect(() => {
-    openInFileBrowser(path);
-  }, [path]);
+    if (!lecture?.code) {
+      return;
+    }
+    const directoryNames = [lecture.code, 'create', String(assignmentId)];
+    if (userDir) {
+      directoryNames.push(userDir);
+    }
+    const openDirectory = async () => {
+      await makeDirs(lectureBasePath, directoryNames);
+      openInFileBrowser(path);
+    };
+    openDirectory();
+  }, [lecture, assignmentId, userDir, path]);
 
   return (
     <div className={'flex flex-col items-start gap-4 self-stretch'}>

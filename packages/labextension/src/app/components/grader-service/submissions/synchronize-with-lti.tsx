@@ -7,10 +7,7 @@ import {
   DialogTitle
 } from '../../../shadcn-components/ui/dialog';
 import { Button } from '../../../shadcn-components/ui/button';
-import { useMutation } from '@tanstack/react-query';
-import { ltiSyncSubmissions } from '../../../../services/submissions.service';
 import { useParams } from 'react-router';
-import { queryClient, useMutationStatus } from '../../../../widget';
 import { Field } from '../../../shadcn-components/ui/field';
 import { Label } from '../../../shadcn-components/ui/label';
 import {
@@ -23,8 +20,9 @@ import {
 } from '../../../shadcn-components/ui/select';
 import { RowSelectionState } from '@tanstack/react-table';
 import { SUBMISSION_SYNC_LTI_FILTER_OPTIONS } from './static';
-import SubmissionsGroupedCheckboxList from './grouped-submissions-checkbox-list';
+import SubmissionGroupedCheckboxList from './grouped-submissions-checkbox-list';
 import { Submission } from '../../../../model/submission';
+import { useSyncGradesWithLTI } from '../../../hooks/submissions/sync-with-lti-hook';
 
 interface ISynchronizeGradesWithLTIProps {
   openDialog: boolean;
@@ -40,76 +38,20 @@ export const SynchronizeGradesWithLTIDialog = (
   const params = useParams();
   const lectureId = Number(params.lid);
   const assignmentId = Number(params.aid);
-  const { setStatus } = useMutationStatus();
   const [filter, setFilter] = useState<'latest' | 'best' | 'selection'>('best');
+  // Ids that were selected at the moment the dialog opened.
+  // The list is frozen so an unchecked item stays visible and can be re-checked.
+  const [snapshotIds, setSnapshotIds] = useState<Set<string>>(new Set());
+  const { synchronizeMutation } = useSyncGradesWithLTI({
+    lectureId,
+    assignmentId,
+    onSettled: () => props.onRowSelectionChange
+  });
 
   const selectedCount = Object.values(props.selectedSubmissions).filter(
     Boolean
   ).length;
   const hasSelection = selectedCount > 0;
-
-  // Ids that were selected at the moment the dialog opened.
-  // The list is frozen so an unchecked item stays visible and can be re-checked.
-  const [snapshotIds, setSnapshotIds] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    if (props.openDialog) {
-      setSnapshotIds(
-        new Set(
-          Object.keys(props.selectedSubmissions).filter(
-            k => props.selectedSubmissions[k]
-          )
-        )
-      );
-    }
-  }, [props.openDialog]);
-
-  const synchronizeMutation = useMutation({
-    mutationFn: async ({
-      option,
-      selected
-    }: {
-      option: string;
-      selected?: number[];
-    }) => {
-      return await ltiSyncSubmissions(
-        lectureId,
-        assignmentId,
-        option,
-        selected
-      );
-    },
-    onSuccess: response => {
-      const syncedPlatforms = response.synced_platforms;
-      if (!syncedPlatforms.length) {
-        setStatus({
-          message:
-            'No connected learning platform was available for grade sync',
-          status: 'error'
-        });
-        return;
-      }
-      syncedPlatforms.forEach(platformResult => {
-        setStatus({
-          message: `${platformResult.platform}: Synced ${platformResult.synced_user}/${platformResult.syncable_users} users`,
-          status: 'success'
-        });
-      });
-      props.setOpenDialog(false);
-      queryClient.invalidateQueries({
-        queryKey: ['submissions', lectureId, assignmentId]
-      });
-    },
-    onError: () => {
-      setStatus({
-        message: 'Something went wrong. Please, try again!',
-        status: 'error'
-      });
-    },
-    onSettled: () => {
-      props.onRowSelectionChange({});
-    }
-  });
 
   const handleSynchronize = () => {
     if (filter === 'selection') {
@@ -155,6 +97,18 @@ export const SynchronizeGradesWithLTIDialog = (
 
   const syncDisabled = filter === 'selection' && !hasSelection;
 
+  useEffect(() => {
+    if (props.openDialog) {
+      setSnapshotIds(
+        new Set(
+          Object.keys(props.selectedSubmissions).filter(
+            k => props.selectedSubmissions[k]
+          )
+        )
+      );
+    }
+  }, [props.openDialog]);
+
   return (
     <Dialog open={props.openDialog} onOpenChange={props.setOpenDialog}>
       <DialogContent>
@@ -171,7 +125,7 @@ export const SynchronizeGradesWithLTIDialog = (
                 <p className="text-sm text-border">No submissions selected.</p>
               )}
               {groups.map(([groupName, items]) => (
-                <SubmissionsGroupedCheckboxList
+                <SubmissionGroupedCheckboxList
                   key={groupName}
                   groupName={groupName}
                   submissions={items}

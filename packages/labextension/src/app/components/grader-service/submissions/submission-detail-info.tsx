@@ -59,7 +59,7 @@ const SubmissionDetailInfo = ({
           {formatSubmittedAt(submission?.submitted_at)}
         </DetailRow>
         <DetailRow label="Achieved points">
-          {(submission?.grading_score ?? 0).toFixed(2)}/5
+          {(submission?.grading_score ?? 0).toFixed(2)}
         </DetailRow>
         <DetailRow label="Extra credit"> ? </DetailRow>
         <DetailRow label="Final score">{submission.score ?? '—'}</DetailRow>
@@ -69,7 +69,7 @@ const SubmissionDetailInfo = ({
               value={scoreScaling}
               onValueChange={opt => setScoreScaling(opt)}
             >
-              <SelectTrigger className="w-64 rounded-none border-[#b5b5b5] bg-white">
+              <SelectTrigger className="w-2/5 rounded-none border-[#b5b5b5] bg-white">
                 <SelectValue placeholder="Choose option" />
               </SelectTrigger>
               <SelectContent>

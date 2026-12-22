@@ -277,7 +277,8 @@ export const SubmissionsView = (props: TProps) => {
 
           <div className="flex items-center justify-between gap-4 mt-2">
             <p className="whitespace-nowrap">
-              10 out of {submissionsList?.length || 0}
+              {submissionsList?.length || 0} out of{' '}
+              {submissionsList?.length || 0}
             </p>
             <Pagination>
               <PaginationContent>

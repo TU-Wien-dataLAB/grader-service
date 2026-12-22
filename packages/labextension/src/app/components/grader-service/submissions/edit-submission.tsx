@@ -6,7 +6,11 @@ import { EmptyState } from '../../utils/empty-state';
 import { EmptyIcon } from '../../../../assets/empty-icon';
 import { Button } from '../../../shadcn-components/ui/button';
 import { useNavigate, useParams } from 'react-router';
-import { openInFileBrowser } from '../../../../services/local-file.service';
+import {
+  lectureBasePath,
+  makeDirs,
+  openInFileBrowser
+} from '../../../../services/local-file.service';
 import { useQuery } from '@tanstack/react-query';
 import { useMutationStatus } from '../../../../widget';
 import { SuccessBanner } from '../../ui/success-banner';
@@ -19,6 +23,7 @@ import {
   TooltipTrigger
 } from '../../../shadcn-components/ui/tooltip';
 import { useEditSubmission } from '../../../hooks/submissions/edit-submission-hook';
+import { lectureQuery } from '../../../../services/queries/lectures.queries';
 
 const EditSubmission = () => {
   const params = useParams();
@@ -26,12 +31,12 @@ const EditSubmission = () => {
   const assignmentId = Number(params.aid);
   const submissionId = Number(params.sid);
   const navigate = useNavigate();
+  const { data: lecture } = useQuery(lectureQuery(lectureId));
   const { status } = useMutationStatus();
 
   const {
     submission,
     path,
-    isPathReady,
     files,
     anyChanged,
     refetchRestoreSubmission,
@@ -52,10 +57,21 @@ const EditSubmission = () => {
   };
 
   useEffect(() => {
-    if (isPathReady) {
-      openInFileBrowser(path);
+    if (!lecture?.code) {
+      return;
     }
-  }, [path, isPathReady]);
+    const directoryNames = [
+      lecture.code,
+      'edit',
+      String(assignmentId),
+      String(submissionId)
+    ];
+    const openDirectory = async () => {
+      await makeDirs(lectureBasePath, directoryNames);
+      openInFileBrowser(path);
+    };
+    openDirectory();
+  }, [lecture, assignmentId, submissionId, path]);
 
   return (
     <>

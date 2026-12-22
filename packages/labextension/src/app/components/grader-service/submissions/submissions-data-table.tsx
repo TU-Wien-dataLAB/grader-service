@@ -2,9 +2,12 @@ import React, { useMemo, useState } from 'react';
 import {
   CircleAlert,
   CircleCheck,
+  CircleDashed,
+  Clock,
   Eye,
   History,
-  OctagonAlert,
+  LoaderCircle,
+  LucideIcon,
   TriangleAlert
 } from 'lucide-react';
 import type {
@@ -40,54 +43,87 @@ export type SubmissionRow = {
   subRows?: Array<SubmissionRow>;
 };
 
+const StatusLabel = ({
+  icon: Icon,
+  className,
+  label
+}: {
+  icon: LucideIcon;
+  className: string;
+  label: string;
+}) => (
+  <span className="flex items-center gap-2">
+    <Icon className={`size-4 ${className}`} />
+    {label}
+  </span>
+);
+
+const tone = {
+  success: 'text-[#6A9816]',
+  warning: 'text-[#C77700]',
+  error: 'text-[#DC182C]',
+  neutral: 'text-gray-500',
+  progress: 'text-[#006699] animate-spin'
+};
+
 const gradingLabel: Record<AutoStatus, React.ReactNode> = {
   pending: (
-    <span className="flex items-center gap-2">
-      <CircleCheck color="#6A9816" className="size-4" /> Pending
-    </span>
+    <StatusLabel icon={Clock} className={tone.neutral} label="Pending" />
   ),
   grading_failed: (
-    <span className="flex items-center gap-2">
-      <CircleAlert color="#DC182C" className="size-4" /> Grading failed
-    </span>
+    <StatusLabel
+      icon={CircleAlert}
+      className={tone.error}
+      label="Grading failed"
+    />
   ),
   automatically_graded: (
-    <span className="flex items-center gap-2">
-      <TriangleAlert color="green" className="size-4" /> Graded
-    </span>
+    <StatusLabel icon={CircleCheck} className={tone.success} label="Graded" />
   ),
   not_graded: (
-    <span className="flex items-center gap-2">
-      <TriangleAlert color="#C77700" className="size-4" /> Not graded
-    </span>
+    <StatusLabel
+      icon={CircleDashed}
+      className={tone.neutral}
+      label="Not graded"
+    />
   )
 };
 
 const feedbackLabel: Record<FeedbackStatus, React.ReactNode> = {
   not_generated: (
-    <span className="flex items-center gap-2">
-      <OctagonAlert color="#DC182C" className="size-4" /> Not Feedback
-    </span>
+    <StatusLabel
+      icon={CircleDashed}
+      className={tone.neutral}
+      label="No Feedback"
+    />
   ),
   generated: (
-    <span className="flex items-center gap-2">
-      <CircleCheck color="#6A9816" className="size-4" /> Generated
-    </span>
+    <StatusLabel
+      icon={CircleCheck}
+      className={tone.success}
+      label="Generated"
+    />
   ),
   generating: (
-    <span className="flex items-center gap-2">
-      <CircleAlert color="#DC182C" className="size-4" /> Generating
-    </span>
+    <StatusLabel
+      icon={LoaderCircle}
+      className={tone.progress}
+      label="Generating"
+    />
   ),
   generation_failed: (
-    <span className="flex items-center gap-2">
-      <TriangleAlert color="#C77700" className="size-4" /> Generation failed
-    </span>
+    <StatusLabel
+      icon={CircleAlert}
+      className={tone.error}
+      label="Generation failed"
+    />
   ),
   feedback_outdated: (
-    <span className="flex items-center gap-2">
-      <TriangleAlert color="#C77700" className="size-4" /> Feedback outdated
-    </span>
+    <StatusLabel
+      icon={TriangleAlert}
+      className={tone.warning}
+      label="Feedback outdated"
+    />
   )
 };
 
@@ -119,9 +155,10 @@ const getColumns = ({
     accessorKey: 'score',
     header: 'Final score',
     enableGlobalFilter: false,
-    cell: ({ getValue }) => {
+    cell: ({ row, getValue }) => {
+      if (row.original.submission === undefined) return null;
       const score = getValue<number | undefined>() || 0;
-      return score === undefined ? null : `${score.toFixed(2)} / 800`;
+      return score === undefined ? null : `${score.toFixed(2)}`;
     }
   },
   {

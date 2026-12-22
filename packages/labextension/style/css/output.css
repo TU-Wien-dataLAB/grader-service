@@ -22,6 +22,7 @@
     --color-blue-500: oklch(62.3% 0.214 259.815);
     --color-slate-600: oklch(44.6% 0.043 257.281);
     --color-gray-400: oklch(70.7% 0.022 261.325);
+    --color-gray-500: oklch(55.1% 0.027 264.364);
     --color-neutral-100: oklch(97% 0 none);
     --color-black: #000;
     --color-white: #fff;
@@ -54,6 +55,7 @@
     --radius-xs: 0.125rem;
     --radius-md: calc(var(--radius) - 2px);
     --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+    --animate-spin: spin 1s linear infinite;
     --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     --blur-xs: 4px;
     --aspect-video: 16 / 9;
@@ -724,6 +726,9 @@
   .w-2\.5 {
     width: calc(var(--spacing) * 2.5);
   }
+  .w-2\/5 {
+    width: calc(2 / 5 * 100%);
+  }
   .w-4 {
     width: calc(var(--spacing) * 4);
   }
@@ -733,8 +738,17 @@
   .w-8 {
     width: calc(var(--spacing) * 8);
   }
+  .w-9\/12 {
+    width: calc(9 / 12 * 100%);
+  }
+  .w-10\/12 {
+    width: calc(10 / 12 * 100%);
+  }
   .w-20 {
     width: calc(var(--spacing) * 20);
+  }
+  .w-50 {
+    width: calc(var(--spacing) * 50);
   }
   .w-64 {
     width: calc(var(--spacing) * 64);
@@ -799,23 +813,8 @@
   .min-w-37\.5 {
     min-width: calc(var(--spacing) * 37.5);
   }
-  .min-w-\[32rem\] {
-    min-width: 32rem;
-  }
-  .min-w-\[40\%\] {
-    min-width: 40%;
-  }
-  .min-w-\[40r\%\] {
-    min-width: 40r%;
-  }
   .min-w-\[40rem\] {
     min-width: 40rem;
-  }
-  .min-w-\[45rem\] {
-    min-width: 45rem;
-  }
-  .min-w-\[50rem\] {
-    min-width: 50rem;
   }
   .min-w-\[calc\(var\(--anchor-width\)\+--spacing\(7\)\)\] {
     min-width: calc(var(--anchor-width) + calc(var(--spacing) * 7));
@@ -879,6 +878,9 @@
   }
   .animate-pulse {
     animation: var(--animate-pulse);
+  }
+  .animate-spin {
+    animation: var(--animate-spin);
   }
   .cursor-default {
     cursor: default;
@@ -1731,8 +1733,14 @@
   .whitespace-pre-wrap {
     white-space: pre-wrap;
   }
+  .text-\[\#6A9816\] {
+    color: #6A9816;
+  }
   .text-\[\#006699\] {
     color: #006699;
+  }
+  .text-\[\#C77700\] {
+    color: #C77700;
   }
   .text-\[\#DC182C\] {
     color: #DC182C;
@@ -1763,6 +1771,9 @@
   }
   .text-foreground\! {
     color: var(--foreground) !important;
+  }
+  .text-gray-500 {
+    color: var(--color-gray-500);
   }
   .text-green-700 {
     color: var(--color-green-700);
@@ -3598,21 +3609,6 @@
     .sm\:max-w-full {
       max-width: 100%;
     }
-    .sm\:max-w-none {
-      max-width: none;
-    }
-    .sm\:min-w-\[50\%\] {
-      min-width: 50%;
-    }
-    .sm\:min-w-\[60\%\] {
-      min-width: 60%;
-    }
-    .sm\:min-w-\[80\%\] {
-      min-width: 80%;
-    }
-    .sm\:min-w-\[90\%\] {
-      min-width: 90%;
-    }
     .sm\:min-w-\[100\%\] {
       min-width: 100%;
     }
@@ -3671,26 +3667,9 @@
       display: none;
     }
   }
-  @media (width >= 64rem) {
-    .lg\:min-w-\[50\%\] {
-      min-width: 50%;
-    }
-    .lg\:min-w-\[60\%\] {
-      min-width: 60%;
-    }
-    .lg\:min-w-\[100\%\] {
-      min-width: 100%;
-    }
-  }
   @media (width >= 80rem) {
-    .xl\:min-w-\[40rem\] {
-      min-width: 40rem;
-    }
     .xl\:min-w-\[45rem\] {
       min-width: 45rem;
-    }
-    .xl\:min-w-\[50\%\] {
-      min-width: 50%;
     }
   }
   @container field-group (width >= 28rem) {
@@ -4784,6 +4763,11 @@
 @property --tw-backdrop-sepia {
   syntax: "*";
   inherits: false;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 @keyframes pulse {
   50% {

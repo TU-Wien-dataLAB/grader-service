@@ -13,7 +13,7 @@ interface IAssignmentGroupedCheckboxList {
   onToggleGroup: (ids: number[], checked: boolean) => void;
 }
 
-const AssignmentGroupedCheckboxList = ({
+const SubmissionGroupedCheckboxList = ({
   submissions,
   groupName,
   rowSelection,
@@ -64,4 +64,4 @@ const AssignmentGroupedCheckboxList = ({
   );
 };
 
-export default AssignmentGroupedCheckboxList;
+export default SubmissionGroupedCheckboxList;
