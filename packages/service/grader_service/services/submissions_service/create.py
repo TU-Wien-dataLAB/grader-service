@@ -32,8 +32,7 @@ class SubmissionCreateService(BaseService):
     """Operations that create new submissions.
 
     Groups validation, persistence and the side effects (grading chain, properties)
-    involved in creating a submission so the create path stays isolated from the
-    read and mutate operations.
+    involved in creating a submission.
     """
 
     async def create_submission(

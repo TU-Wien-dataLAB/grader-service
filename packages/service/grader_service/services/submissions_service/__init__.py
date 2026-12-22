@@ -32,11 +32,6 @@ class SubmissionsService(BaseService):
 
     * ``self.services.submissions.read`` - the read/query operations
     * ``self.services.submissions.create`` - the create operations
-
-    The class itself only wires up and holds the sub-services; it no longer
-    implements the operations. Because it extends ``BaseService`` it still
-    exposes the shared database helpers (``get_assignment``, ``get_lecture``,
-    ``get_submission``, ``get_role``, ``get_user_from_username``, ...).
     """
 
     def __init__(self, file_service: FileService):

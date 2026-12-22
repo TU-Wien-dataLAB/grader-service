@@ -230,8 +230,6 @@ class SubmissionReadService(BaseService):
     ) -> SubmissionDetailInstructorDto | SubmissionListItemStudentDto:
         """Returns a specific submission mapped to the DTO the requesting user may see.
 
-        Validates that the submission belongs to the assignment and the lecture and
-        that it is not soft-deleted (unless the caller may view deleted submissions).
         Students may only view their own submissions; tutors, instructors and admins
         may view the submissions of any user.
 
@@ -251,9 +249,6 @@ class SubmissionReadService(BaseService):
         if submission.deleted == DeleteState.deleted and not can_view_deleted_submissions:
             raise NotFoundError(f"Submission with id {submission_id} was not found")
 
-        # students may only view their own submissions and always receive the student
-        # list item dto; tutors, instructors and admins may view any submission and
-        # receive the instructor detail dto
         if not user.is_admin:
             role = self.get_role(session, lecture_id, user)
             if role.role == Scope.student:
