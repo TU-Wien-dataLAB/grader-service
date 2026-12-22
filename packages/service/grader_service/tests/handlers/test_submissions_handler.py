@@ -1351,17 +1351,11 @@ async def test_post_submission_by_instructor(
     assert response.code == HTTPStatus.CREATED
     # When an instructor creates a submission, it should not be automatically graded
     mock_chain.assert_not_called()
+    submission_dict = json.loads(response.body.decode())
+    created_submission = SubmissionDetailInstructorDto.from_dict(submission_dict)
 
-    s_url = url + "1"
-    s_resp = await http_server_client.fetch(
-        s_url, method="GET", headers={"Authorization": f"Token {default_token}"}
-    )
-    assert s_resp.code == HTTPStatus.OK
-    submission_dict = json.loads(s_resp.body.decode())
-    submission = Submission.from_dict(submission_dict)
-
-    assert submission.user_display_name == student_username
-    assert submission.auto_status == AutoStatus.NOT_GRADED
+    assert created_submission.user_display_name == student_username
+    assert created_submission.auto_status == AutoStatus.NOT_GRADED
 
 
 async def test_post_submission_artifact_not_found(

@@ -86,7 +86,9 @@ class SubmissionCreateService(BaseService):
         submission.feedback_status = FeedbackStatus.NOT_GENERATED
 
         if username is not None and role.role >= Scope.tutor:
-            self._create_submission_for_another_user(session, submission, lecture_id, username)
+            s_user = self._create_submission_for_another_user(
+                session, submission, lecture_id, username
+            )
             session.add(submission)
             try:
                 session.commit()
@@ -94,7 +96,7 @@ class SubmissionCreateService(BaseService):
                 if session.in_transaction():
                     session.rollback()
                 raise
-            submission_dto = to_submission_detail_instructor_dto(submission, user.display_name)
+            submission_dto = to_submission_detail_instructor_dto(submission, s_user.display_name)
         else:
             await self._create_own_submission(
                 session, submission, assignment, lecture, user, submission_hash
@@ -115,11 +117,13 @@ class SubmissionCreateService(BaseService):
 
     def _create_submission_for_another_user(
         self, session: Session, submission: Submission, lecture_id: int, username: str
-    ):
+    ) -> User:
         """Creates a new submission for an assignment for another user."""
         s_user = self.get_user_from_username(session, username)
         self.get_role(session, lecture_id, s_user)
         submission.user_id = s_user.id
+
+        return s_user
 
     async def _create_own_submission(
         self,
