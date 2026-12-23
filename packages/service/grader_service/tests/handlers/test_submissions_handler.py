@@ -2086,3 +2086,112 @@ async def test_get_submissions_username_filter_wrong(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.BAD_REQUEST
+
+
+async def test_get_submission_logs(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor
+    a_id = 4
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+    submission = insert_submission(engine, a_id, default_user.name, default_user.id, with_logs=True)
+
+    session = sessionmaker(engine)()
+    logs_row = session.get(SubmissionLogs, submission.id)
+    logs_row.logs = "Grading logs"
+    session.commit()
+    session.close()
+
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/{submission.id}/logs"
+    response = await http_server_client.fetch(
+        url, method="GET", headers={"Authorization": f"Token {default_token}"}
+    )
+    assert response.code == HTTPStatus.OK
+    assert json.loads(response.body.decode()) == "Grading logs"
+
+
+async def test_get_submission_logs_returns_null_when_not_populated(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor
+    a_id = 4
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+    submission = insert_submission(engine, a_id, default_user.name, default_user.id, with_logs=True)
+
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/{submission.id}/logs"
+    response = await http_server_client.fetch(
+        url, method="GET", headers={"Authorization": f"Token {default_token}"}
+    )
+    assert response.code == HTTPStatus.OK
+    assert json.loads(response.body.decode()) is None
+
+
+async def test_get_submission_logs_not_found_when_no_logs_row(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor
+    a_id = 4
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+    submission = insert_submission(
+        engine, a_id, default_user.name, default_user.id, with_properties=False, with_logs=False
+    )
+
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/{submission.id}/logs"
+    with pytest.raises(HTTPClientError) as exc_info:
+        await http_server_client.fetch(
+            url, method="GET", headers={"Authorization": f"Token {default_token}"}
+        )
+    e = exc_info.value
+    assert e.code == HTTPStatus.NOT_FOUND
+    assert e.message == "Logs of submission were not found"
+
+
+async def test_get_submission_logs_submission_in_other_lecture_assignment(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor
+    a_id = 3  # an assignment in lecture 3
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+
+    # This submission belongs to assignment 1 (lecture 1), not to lecture 3.
+    submission = insert_submission(engine, 1, default_user.name, default_user.id, with_logs=True)
+
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/{submission.id}/logs"
+    with pytest.raises(HTTPClientError) as exc_info:
+        await http_server_client.fetch(
+            url, method="GET", headers={"Authorization": f"Token {default_token}"}
+        )
+    e = exc_info.value
+    assert e.code == HTTPStatus.NOT_FOUND

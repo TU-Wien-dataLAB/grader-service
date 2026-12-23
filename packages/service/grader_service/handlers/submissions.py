@@ -29,7 +29,6 @@ from grader_service.orm.assignment import Assignment
 from grader_service.orm.base import DeleteState
 from grader_service.orm.lecture import Lecture
 from grader_service.orm.submission import AutoStatus, FeedbackStatus, ManualStatus, Submission
-from grader_service.orm.submission_logs import SubmissionLogs
 from grader_service.orm.submission_properties import SubmissionProperties
 from grader_service.orm.takepart import Role, Scope
 from grader_service.plugins.lti import LTISyncGrades
@@ -484,16 +483,19 @@ class SubmissionLogsHandler(GraderBaseHandler):
         :type assignment_id: int
         :param submission_id: id of the submission
         :type submission_id: int
-        :raises HTTPError: throws err if the submission logs are not found
+        :raises APIError: if the submission does not exist in the given lecture and
+            assignment, or the submission has no logs
         """
         lecture_id, assignment_id, submission_id = parse_ids(
             lecture_id, assignment_id, submission_id
         )
-        logs = self.session.query(SubmissionLogs).get(submission_id)
-        if logs is not None:
-            self.write_json(logs.logs)
-        else:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Logs of submission were not found")
+        try:
+            logs = self.services.submissions.read.get_submission_logs(
+                self.session, lecture_id, assignment_id, submission_id
+            )
+        except ServiceError as e:
+            raise self.to_api_error(e)
+        self.write_json(logs)
 
 
 @register_handler(

@@ -9,7 +9,7 @@ from grader_service.api.models import (
     SubmissionDetailInstructorDto,
 )
 from grader_service.errors import InvalidInputError, NotFoundError
-from grader_service.orm import Submission, Assignment, User
+from grader_service.orm import Submission, Assignment, User, SubmissionLogs
 from grader_service.orm.base import DeleteState
 from grader_service.orm.takepart import Scope
 from grader_service.services.base_service import BaseService
@@ -257,6 +257,29 @@ class SubmissionReadService(BaseService):
                 return to_submission_list_item_student_dto(submission)
 
         return to_submission_detail_instructor_dto(submission, user.display_name)
+
+    def get_submission_logs(
+        self, session: Session, lecture_id: int, assignment_id: int, submission_id: int
+    ) -> str | None:
+        """Returns the logs of a submission.
+
+        :param session: the database session
+        :param lecture_id: id of the lecture
+        :param assignment_id: id of the assignment the submission has to belong to
+        :param submission_id: id of the submission
+        :return: the logs of the submission, or None if the logs row exists but has
+            not been populated yet (the submission is awaiting grading)
+        :raises NotFoundError: if the assignment does not belong to the lecture, the
+            submission does not belong to the assignment, or the submission has no
+            logs row
+        """
+        self.get_assignment(session, lecture_id, assignment_id)
+        submission_orm = self.get_submission(session, lecture_id, assignment_id, submission_id)
+
+        logs = session.get(SubmissionLogs, submission_id)
+        if logs is None or submission_orm.deleted == DeleteState.deleted:
+            raise NotFoundError("Logs of submission were not found")
+        return logs.logs
 
     def get_submissions_for_export(
         self,
