@@ -7,9 +7,9 @@ from grader_service.api.models import SubmissionDetailInstructorDto
 from grader_service.api.models import SubmissionUpdateDto
 from grader_service.convert.gradebook.models import GradeBookModel
 from grader_service.errors import InvalidInputError, NotFoundError
-from grader_service.orm import SubmissionProperties, User
+from grader_service.orm import Submission, SubmissionProperties, User
 from grader_service.orm.base import DeleteState
-from grader_service.orm.submission import FeedbackStatus, ManualStatus
+from grader_service.orm.submission import AutoStatus, FeedbackStatus, ManualStatus
 from grader_service.orm.takepart import Scope
 from grader_service.services.base_service import BaseService
 from grader_service.services.mappers.submissions_mapper import to_submission_detail_instructor_dto
@@ -168,3 +168,97 @@ class SubmissionUpdateService(BaseService):
         submission_orm.edited = True
         session.commit()
         return to_submission_detail_instructor_dto(submission_orm, user_display_name)
+
+    def update_submissions_lti(
+        self,
+        session: Session,
+        user: User,
+        lecture_id: int,
+        assignment_id: int,
+        lti_option: str,
+        body_string: str,
+    ) -> tuple[dict, dict, list[dict]]:
+        """Resolves, selects and serializes the submissions to sync to LTI.
+
+        Validates the assignment, selects the
+        submissions based on ``lti_option`` and serializes them for the plugin.
+
+        ``lti_option`` is one of:
+
+        * ``"latest"`` - the latest submission with feedback of every user
+        * ``"best"`` - the best (highest scoring) submission with feedback of
+          every user
+        * otherwise - the submissions listed in ``body_string`` under the
+          ``submission_ids`` key (default when no option is set)
+
+        :param session: the database session
+        :param user: the requesting user (used for deleted-submission visibility)
+        :param lecture_id: id of the lecture the assignment has to belong to
+        :param assignment_id: id of the assignment
+        :param lti_option: ``"latest"``, ``"best"`` or the selection-body option
+        :param body_string: the raw JSON request body (used for the selection
+            option)
+        :return: ``(lecture_model, assignment_model, submissions_model)`` where
+            the first two are the serialized lecture and assignment and the last
+            is the list of serialized submissions (each with a ``"user"`` key)
+        :raises NotFoundError: if the assignment does not exist, does not belong
+            to the lecture, or is soft-deleted (when the requester is not an admin)
+        :raises InvalidInputError: if ``body_string`` cannot be parsed, no
+            ``submission_ids`` are provided, or some IDs are invalid or do not
+            belong to the assignment
+        """
+        assignment = self.get_assignment(session, lecture_id, assignment_id)
+        if assignment.deleted == DeleteState.deleted and not user.is_admin:
+            raise NotFoundError(f"Assignment with id {assignment_id} was not found")
+
+        if lti_option == "latest":
+            submissions = self._get_greatest_n_submissions(
+                session,
+                assignment_id,
+                Submission.date,
+                can_view_deleted_submissions=user.is_admin,
+                must_have_feedback=True,
+            )
+        elif lti_option == "best":
+            submissions = self._get_greatest_n_submissions(
+                session,
+                assignment_id,
+                Submission.score,
+                can_view_deleted_submissions=user.is_admin,
+                must_have_feedback=True,
+            )
+        else:
+            try:
+                body = json.loads(body_string)
+                submission_ids: list[int] = body.get("submission_ids", [])
+
+                if not submission_ids:
+                    raise InvalidInputError(
+                        "Could not process submission IDs: No submission IDs provided"
+                    )
+
+                # Fetch and validate submissions
+                submissions = (
+                    session.query(Submission)
+                    .filter(
+                        Submission.id.in_(submission_ids),
+                        Submission.auto_status == AutoStatus.AUTOMATICALLY_GRADED,
+                        Submission.assignid == assignment_id,
+                    )
+                    .all()
+                )
+                if len(submissions) != len(submission_ids):
+                    raise InvalidInputError(
+                        "Some submission IDs are invalid or do not belong to this assignment."
+                    )
+            except InvalidInputError:
+                raise
+            except Exception as e:
+                raise InvalidInputError(f"Could not process submission IDs: {e}") from e
+
+        lecture = assignment.lecture
+        return (
+            lecture.serialize(),
+            assignment.serialize(),
+            [sub.serialize_with_user() for sub in submissions],
+        )

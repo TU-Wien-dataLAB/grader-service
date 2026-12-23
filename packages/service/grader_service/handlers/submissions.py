@@ -5,7 +5,6 @@
 # LICENSE file in the root directory of this source tree.
 # grader_s/grader_s/handlers
 from http import HTTPStatus
-from typing import List
 
 import pandas as pd
 import tornado
@@ -19,9 +18,6 @@ from grader_service.services.file_services import FileServiceError
 from grader_service.services.submissions_service import DEFAULT_PER_PAGE, MAX_PER_PAGE
 from grader_service.handlers.base_handler import GraderBaseHandler, authorize
 from grader_service.handlers.handler_utils import parse_ids
-from grader_service.orm.assignment import Assignment
-from grader_service.orm.base import DeleteState
-from grader_service.orm.lecture import Lecture
 from grader_service.orm.submission import AutoStatus, Submission
 from grader_service.orm.takepart import Role, Scope
 from grader_service.plugins.lti import LTISyncGrades
@@ -627,74 +623,28 @@ class LtiSyncHandler(GraderBaseHandler):
         :type lecture_id: int
         :param assignment_id: id of the assignment
         :type assignment_id: int
+        :raises APIError: if the assignment does not exist in the given lecture, or the
+            submission IDs are invalid/do not belong to the assignment, or LTI plugin is not loaded
+            or not enabled
         """
         lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
         self.validate_parameters("option")
         lti_option = self.get_argument("option", "latest")
+        body_string = self.request.body.decode("utf-8")
 
-        assignment: Assignment = self.session.get(Assignment, assignment_id)
-        if (
-            (assignment is None)
-            or (assignment.deleted == DeleteState.deleted)
-            or (int(assignment.lectid) != int(lecture_id))
-        ):
-            self.log.error("Assignment with id " + str(assignment_id) + " was not found")
-            return None
-        lecture: Lecture = assignment.lecture
-
-        # get all latest submissions with feedback
-        if lti_option == "latest":
-            submissions = self.services.submissions.read.get_latest_submissions(
-                self.session,
-                assignment_id,
-                can_view_deleted_submissions=self.user.is_admin,
-                must_have_feedback=True,
-            )
-        # get all best submissions with feedback
-        elif lti_option == "best":
-            submissions = self.services.submissions.read.get_best_submissions(
-                self.session,
-                assignment_id,
-                can_view_deleted_submissions=self.user.is_admin,
-                must_have_feedback=True,
-            )
-        else:
-            # get submissions with given submission ids
-            try:
-                body = tornado.escape.json_decode(self.request.body)
-                submission_ids: List[int] = body.get("submission_ids", [])
-
-                if not submission_ids:
-                    raise ValueError("No submission IDs provided")
-
-                # Fetch and validate submissions
-                submissions = (
-                    self.session.query(Submission)
-                    .filter(
-                        Submission.id.in_(submission_ids),
-                        Submission.auto_status == AutoStatus.AUTOMATICALLY_GRADED,
-                        Submission.assignid == assignment_id,
-                    )
-                    .all()
+        try:
+            lecture_model, assignment_model, submissions_model = (
+                self.services.submissions.update.update_submissions_lti(
+                    self.session, self.user, lecture_id, assignment_id, lti_option, body_string
                 )
-                if len(submissions) != len(submission_ids):
-                    raise HTTPError(
-                        HTTPStatus.BAD_REQUEST,
-                        reason="Some submission IDs are invalid or do not belong to this assignment.",
-                    )
-
-            except Exception as e:
-                err_msg = f"Could not process submission IDs: {e}"
-                self.log.error(err_msg)
-                raise APIError(HTTPStatus.BAD_REQUEST, message=err_msg)
+            )
+        except ServiceError as e:
+            raise self.to_api_error(e)
 
         lti_plugin: LTISyncGrades | None = self.application.plugin_manager.get("lti")
         if lti_plugin is None:
             self.log.error("LTI plugin not loaded")
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="LTI plugin not loaded")
-        lecture_model = lecture.serialize()
-        assignment_model = assignment.serialize()
-        submissions_model = [sub.serialize_with_user() for sub in submissions]
+            raise APIError(HTTPStatus.NOT_FOUND, message="LTI plugin not loaded")
 
         # check if the lti plugin is enabled
         if lti_plugin.check_if_lti_enabled(
@@ -711,7 +661,7 @@ class LtiSyncHandler(GraderBaseHandler):
                 self.log.error("Could not sync grades: " + str(e))
                 raise HTTPError(500, reason="An unexpected error occurred.")
         else:
-            raise HTTPError(403, reason="LTI plugin is not enabled by administrator.")
+            raise APIError(403, message="LTI plugin is not enabled by administrator.")
 
 
 @register_handler(
