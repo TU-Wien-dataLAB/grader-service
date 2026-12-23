@@ -1,3 +1,4 @@
+import json
 import math
 
 from sqlalchemy import ColumnElement, func, or_, select
@@ -8,8 +9,9 @@ from grader_service.api.models import (
     SubmissionListItemStudentDto,
     SubmissionDetailInstructorDto,
 )
+from grader_service.convert.gradebook.models import GradeBookModel
 from grader_service.errors import InvalidInputError, NotFoundError
-from grader_service.orm import Submission, Assignment, User, SubmissionLogs
+from grader_service.orm import Submission, Assignment, User, SubmissionLogs, SubmissionProperties
 from grader_service.orm.base import DeleteState
 from grader_service.orm.takepart import Scope
 from grader_service.services.base_service import BaseService
@@ -230,9 +232,6 @@ class SubmissionReadService(BaseService):
     ) -> SubmissionDetailInstructorDto | SubmissionListItemStudentDto:
         """Returns a specific submission mapped to the DTO the requesting user may see.
 
-        Students may only view their own submissions; tutors, instructors and admins
-        may view the submissions of any user.
-
         :param session: the database session
         :param lecture_id: id of the lecture
         :param assignment_id: id of the assignment the submission has to belong to
@@ -257,6 +256,54 @@ class SubmissionReadService(BaseService):
                 return to_submission_list_item_student_dto(submission)
 
         return to_submission_detail_instructor_dto(submission, user.display_name)
+
+    def get_submission_properties(
+        self,
+        session: Session,
+        lecture_id: int,
+        assignment_id: int,
+        submission_id: int,
+        user: User,
+        can_view_deleted_submissions: bool,
+    ) -> str:
+        """Returns the properties of a submission.
+
+        :param session: the database session
+        :param lecture_id: id of the lecture
+        :param assignment_id: id of the assignment the submission has to belong to
+        :param submission_id: id of the submission
+        :param user: the requesting user
+        :param can_view_deleted_submissions: if True, soft-deleted submissions are returned
+        :return: the submission properties as a JSON string
+        :raises NotFoundError: if the assignment does not belong to the lecture, the
+            submission does not belong to the assignment, the submission is soft-deleted
+            (when not allowed), a student requests a submission they do not own, or the
+            submission has no properties row
+        """
+        self.get_assignment(session, lecture_id, assignment_id)
+        submission = self.get_submission(session, lecture_id, assignment_id, submission_id)
+
+        if submission.deleted == DeleteState.deleted and not can_view_deleted_submissions:
+            raise NotFoundError(f"Submission with id {submission_id} was not found")
+
+        is_student = False
+        if not user.is_admin:
+            role = self.get_role(session, lecture_id, user)
+            is_student = role.role == Scope.student
+            if is_student and submission.user_id != user.id:
+                raise NotFoundError(f"Submission with id {submission_id} was not found")
+
+        properties = session.get(SubmissionProperties, submission_id)
+        if properties is None or properties.properties is None:
+            raise NotFoundError("Properties of submission were not found")
+
+        if is_student:
+            model = GradeBookModel.from_dict(json.loads(properties.properties))
+            for notebook in model.notebooks.values():
+                notebook.source_cells_dict = {}
+            return json.dumps(model.to_dict())
+
+        return properties.properties
 
     def get_submission_logs(
         self,

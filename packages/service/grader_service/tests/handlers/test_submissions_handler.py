@@ -1638,6 +1638,48 @@ async def test_submission_properties_student(
     }
 
 
+async def test_submission_properties_student_other_students_submission(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+    sql_alchemy_sessionmaker,
+):
+    l_id = 1  # default user is a student
+    a_id = 3
+    s_id = 1
+
+    assignment = AssignmentORM(
+        id=a_id,
+        lectid=l_id,
+        name="assignment",
+        points=10,
+        status="released",
+        deleted=DeleteState.active,
+    )
+    with sql_alchemy_sessionmaker() as session:
+        session.add(assignment)
+        session.commit()
+
+    # the submission belongs to a different student than the requesting (default) user
+    student = insert_student(sql_alchemy_engine, "student1", l_id)
+    insert_submission(sql_alchemy_engine, a_id, student.name, student.id)
+
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/{s_id}/properties"
+
+    with pytest.raises(HTTPClientError) as exc_info:
+        await http_server_client.fetch(
+            url, method="GET", headers={"Authorization": f"Token {default_token}"}
+        )
+    e = exc_info.value
+    assert e.code == HTTPStatus.NOT_FOUND
+    assert e.message == f"Submission with id {s_id} was not found"
+
+
 async def test_submission_properties_not_correct(
     app: GraderServer,
     service_base_url,
@@ -1786,7 +1828,7 @@ async def test_submission_properties_wrong_submission(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.NOT_FOUND
-    assert e.message == "Properties of submission were not found"
+    assert e.message == "Assignment 1 does not exist for lecture 3"
 
 
 async def test_submission_properties_not_found(

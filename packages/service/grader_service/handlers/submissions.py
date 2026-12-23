@@ -516,7 +516,7 @@ class SubmissionPropertiesHandler(GraderBaseHandler):
 
     @authorize([Scope.student, Scope.tutor, Scope.instructor])
     async def get(self, lecture_id: int, assignment_id: int, submission_id: int):
-        """Returns the properties of a submission,
+        """Returns the properties of a submission.
 
         :param lecture_id: id of the lecture
         :type lecture_id: int
@@ -524,24 +524,25 @@ class SubmissionPropertiesHandler(GraderBaseHandler):
         :type assignment_id: int
         :param submission_id: id of the submission
         :type submission_id: int
-        :raises HTTPError: throws err if the submission or
-        their properties are not found
+        :raises APIError: if the submission does not exist in the given lecture and
+            assignment, is soft-deleted (when not allowed), or the submission has no
+            properties
         """
         lecture_id, assignment_id, submission_id = parse_ids(
             lecture_id, assignment_id, submission_id
         )
-        properties = self.session.get(SubmissionProperties, submission_id)
-        if properties is not None and properties.properties is not None:
-            # delete source cells from properties if user is student
-            if self.get_role(lecture_id).role == Scope.student:
-                model = GradeBookModel.from_dict(json.loads(properties.properties))
-                for notebook in model.notebooks.values():
-                    notebook.source_cells_dict = {}
-                self.write(json.dumps(model.to_dict()))
-            else:
-                self.write(properties.properties)
-        else:
-            raise HTTPError(HTTPStatus.NOT_FOUND, reason="Properties of submission were not found")
+        try:
+            properties = self.services.submissions.read.get_submission_properties(
+                self.session,
+                lecture_id,
+                assignment_id,
+                submission_id,
+                self.user,
+                can_view_deleted_submissions=self.user.is_admin,
+            )
+        except ServiceError as e:
+            raise self.to_api_error(e)
+        self.write(properties)
 
     @authorize([Scope.tutor, Scope.instructor])
     async def put(self, lecture_id: int, assignment_id: int, submission_id: int):
