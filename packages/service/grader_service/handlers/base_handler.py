@@ -13,9 +13,9 @@ import uuid
 from _decimal import Decimal
 from http import HTTPStatus
 from typing import Any, Awaitable, List, Optional, Union
+from collections.abc import Collection, Iterable
 from urllib.parse import parse_qsl, urljoin, urlparse
 
-from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.exc import MultipleResultsFound
@@ -39,7 +39,6 @@ from grader_service.services.file_services import GitFileService
 from grader_service.orm import APIToken, Assignment, Submission
 from grader_service.orm.base import DeleteState, Serializable
 from grader_service.orm.lecture import Lecture
-from grader_service.orm.submission import FeedbackStatus
 from grader_service.orm.takepart import Role, Scope
 from grader_service.orm.user import User
 from grader_service.registry import VersionSpecifier, register_handler
@@ -908,6 +907,17 @@ class GraderBaseHandler(GraderErrorMixin, BaseHandler):
             return False
         raise HTTPError(HTTPStatus.BAD_REQUEST, reason=f"Invalid {name}: must be 'true' or 'false'")
 
+    def get_list_argument(self, name: str) -> list[str] | None:
+        """Parses a comma-separated query argument into a list of values.
+
+        :param name: name of the query argument
+        :return: the list of values, or None if the argument is absent or empty
+        """
+        raw = self.get_argument(name, None)
+        if not raw:
+            return None
+        return [value for value in raw.split(",") if value]
+
     def parse_json_dto(self, dto_cls):
         """
         Decodes the JSON request body into the given DTO class.
@@ -965,44 +975,6 @@ class GraderBaseHandler(GraderErrorMixin, BaseHandler):
             raise HTTPError(HTTPStatus.NOT_FOUND, reason=msg)
         return submission
 
-    def get_latest_submissions(
-        self, assignment_id, must_have_feedback=False, user_id=None
-    ) -> List[Submission]:
-        query = (
-            self.session.query(Submission.user_id, func.max(Submission.date).label("max_date"))
-            .filter(Submission.assignid == assignment_id)
-            .group_by(Submission.user_id)
-        )
-
-        if not self.user.is_admin:
-            query = query.filter(Submission.deleted == DeleteState.active)
-
-        if must_have_feedback:
-            query = query.filter(Submission.feedback_status != FeedbackStatus.NOT_GENERATED)
-
-        if user_id:
-            query = query.filter(Submission.user_id == user_id)
-
-        subquery = query.subquery()
-
-        # Build the main query
-        submissions_query = (
-            self.session.query(Submission)
-            .options(joinedload(Submission.user))
-            .join(
-                subquery,
-                (Submission.user_id == subquery.c.user_id)
-                & (Submission.date == subquery.c.max_date)
-                & (Submission.assignid == assignment_id),
-            )
-            .order_by(Submission.id)
-        )
-
-        if not self.user.is_admin:
-            submissions_query = submissions_query.filter(Submission.deleted == DeleteState.active)
-
-        return submissions_query.all()
-
     def get_all_submissions(self, assignment_id) -> List[Submission]:
         query = (
             self.session.query(Submission)
@@ -1014,44 +986,6 @@ class GraderBaseHandler(GraderErrorMixin, BaseHandler):
             query = query.filter(Submission.deleted == DeleteState.active)
 
         return query.all()
-
-    def get_best_submissions(
-        self, assignment_id, must_have_feedback=False, user_id=None
-    ) -> List[Submission]:
-        query = (
-            self.session.query(Submission.user_id, func.max(Submission.score).label("max_score"))
-            .filter(Submission.assignid == assignment_id)
-            .group_by(Submission.user_id)
-        )
-
-        if not self.user.is_admin:
-            query = query.filter(Submission.deleted == DeleteState.active)
-
-        if must_have_feedback:
-            query = query.filter(Submission.feedback_status != FeedbackStatus.NOT_GENERATED)
-
-        if user_id:
-            query = query.filter(Submission.user_id == user_id)
-
-        subquery = query.subquery()
-
-        # Build the main query
-        submissions_query = (
-            self.session.query(Submission)
-            .options(joinedload(Submission.user))
-            .join(
-                subquery,
-                (Submission.user_id == subquery.c.user_id)
-                & (Submission.score == subquery.c.max_score)
-                & (Submission.assignid == assignment_id),
-            )
-            .order_by(Submission.id)
-        )
-
-        if not self.user.is_admin:
-            submissions_query = submissions_query.filter(Submission.deleted == DeleteState.active)
-
-        return submissions_query.all()
 
     def validate_assignment_for_soft_delete(self, assignment: Assignment):
         """Validates that an assignment can be soft-deleted.
@@ -1106,6 +1040,21 @@ class GraderBaseHandler(GraderErrorMixin, BaseHandler):
         self.set_header("Content-Type", "application/json")
         chunk = GraderBaseHandler._serialize(obj)
         self.write(json_encode(chunk))
+
+    def write_csv(self, rows: Iterable[dict], exclude: Collection[str] = ("logs",)) -> None:
+        """Writes the given rows as comma separated values.
+
+        The header is generated from the keys of the first row.
+        Columns whose key is in exclude are not written.
+
+        :param rows: the rows to write as dictionaries
+        :param exclude: keys of columns to exclude from the output
+        """
+        self.set_header("Content-Type", "text/csv")
+        for i, d in enumerate(rows):
+            if i == 0:
+                self.write(",".join(k for k in d.keys() if k not in exclude) + "\n")
+            self.write(",".join(str(v) for k, v in d.items() if k not in exclude) + "\n")
 
     @classmethod
     def _serialize(cls, obj: object):

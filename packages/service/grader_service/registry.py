@@ -11,6 +11,7 @@ from tornado.web import RequestHandler
 
 from grader_service.services.file_services.base_file_service import FileService
 from grader_service.services.lectures_service import LecturesService
+from grader_service.services.submissions_service import SubmissionsService
 
 
 class Singleton(type):
@@ -97,3 +98,4 @@ class ServiceRegistry:
 
     def __init__(self, file_service: FileService):
         self.lectures = LecturesService(file_service)
+        self.submissions = SubmissionsService(file_service)

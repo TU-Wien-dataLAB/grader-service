@@ -14,7 +14,6 @@ from grader_service.api.models.assignment_settings import AssignmentSettings
 from grader_service.convert.gradebook.models import GradeBookModel
 from grader_service.errors import APIError
 from grader_service.handlers.base_handler import GraderBaseHandler, authorize
-from grader_service.handlers.submissions import SubmissionHandler
 from grader_service.orm.assignment import Assignment
 from grader_service.orm.base import DeleteState
 from grader_service.orm.submission import Submission
@@ -243,8 +242,10 @@ class AssignmentObjectHandler(GraderBaseHandler):
             role = Role()
             role.role = Scope.instructor
             for sub in submissions:
-                late_submission_scaling = SubmissionHandler.calculate_late_submission_scaling(
-                    assignment, sub.date, role
+                late_submission_scaling = (
+                    self.services.submissions.calculate_late_submission_scaling(
+                        assignment, sub.date, role
+                    )
                 )
                 # change score if the scaling changed
                 if sub.score_scaling != late_submission_scaling:
