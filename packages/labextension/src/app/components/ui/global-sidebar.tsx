@@ -41,6 +41,8 @@ import {
 import { LogoWithText } from '../../../assets/logo-with-text';
 import { Logo } from '../../../assets/logo';
 import { UserPermissions } from '../../../services/permission.service';
+import { LANGUAGES } from '../../../i18n';
+import { useTranslation } from 'react-i18next';
 
 export const GlobalSidebar = () => {
   const { data: fetchedLectures } = useQuery(activeInstructorLecturesQuery());
@@ -53,14 +55,15 @@ export const GlobalSidebar = () => {
   }, [fetchedLectures, location.pathname]);
 
   const { state, toggleSidebar } = useSidebar();
+  const { t, i18n } = useTranslation();
 
-  const languages = [
-    {
-      label: state === 'collapsed' ? 'EN' : 'English - EN',
-      value: 'en'
-    },
-    { label: state === 'collapsed' ? 'DE' : 'Deustch - DE', value: 'de' }
-  ];
+  const languages = LANGUAGES.map(({ code, label }) => ({
+    value: code,
+    label:
+      state === 'collapsed'
+        ? code.toUpperCase()
+        : `${label} - ${code.toUpperCase()}`
+  }));
 
   return (
     <Sidebar collapsible={'icon'} className={'h-full'}>
@@ -133,14 +136,18 @@ export const GlobalSidebar = () => {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className={'items-center'}>
-        <Select defaultValue={'en'} items={languages}>
+        <Select value={i18n.resolvedLanguage} items={languages}>
           <SelectTrigger className={'w-full'}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
               {languages.map(({ label, value }) => (
-                <SelectItem key={value} value={value}>
+                <SelectItem
+                  key={value}
+                  value={value}
+                  onClick={() => i18n.changeLanguage(value)}
+                >
                   {label}
                 </SelectItem>
               ))}
@@ -148,23 +155,35 @@ export const GlobalSidebar = () => {
           </SelectContent>
         </Select>
         {UserPermissions.hasElevatedPermissions() && (
-          <ToggleGroup type={'single'} className={'rounded-xs w-fit'}>
+          <ToggleGroup type={'single'} className={'rounded-xs w-full'}>
             {state === 'collapsed' ? (
               <>
-                <ToggleGroupItem value={'instructor'}>
+                <ToggleGroupItem value={'instructor'} className={'flex-1'}>
                   <Pencil className={'size-4'} />
                 </ToggleGroupItem>
-                <ToggleGroupItem value={'student'} variant={'outline'}>
+                <ToggleGroupItem
+                  value={'student'}
+                  variant={'outline'}
+                  className={'flex-1'}
+                >
                   <Eye className={'size-4'} />
                 </ToggleGroupItem>
               </>
             ) : (
               <>
-                <ToggleGroupItem value={'instructor'} variant={'default'}>
-                  Instructor View
+                <ToggleGroupItem
+                  value={'instructor'}
+                  variant={'default'}
+                  className={'flex-1'}
+                >
+                  {t('sidebar.instructorView')}
                 </ToggleGroupItem>
-                <ToggleGroupItem value={'student'} variant={'outline'}>
-                  Student View
+                <ToggleGroupItem
+                  value={'student'}
+                  variant={'outline'}
+                  className={'flex-1'}
+                >
+                  {t('sidebar.studentView')}
                 </ToggleGroupItem>
               </>
             )}
@@ -180,7 +199,7 @@ export const GlobalSidebar = () => {
             <ChevronRight className="size-4" />
           ) : (
             <>
-              Collapse Sidebar <ChevronLeft className="size-4" />
+              {t('sidebar.collapse')} <ChevronLeft className="size-4" />
             </>
           )}
         </Button>

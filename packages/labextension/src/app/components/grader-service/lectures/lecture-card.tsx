@@ -14,7 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getLectureUsers } from '../../../../services/lectures.service';
 import { getAllAssignments } from '../../../../services/assignments.service';
 import { IconTextInfo } from '../../ui/icon-text-info';
-import { pluralize, highlightText } from '../../utils/utils';
+import { highlightText } from '../../utils/utils';
 import { User } from '../../../../model/user';
 import { EditLectureDialog } from './edit-lecture-dialog';
 import {
@@ -22,6 +22,7 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '../../../shadcn-components/ui/tooltip';
+import { useTranslation } from 'react-i18next';
 
 export interface ILectureCard {
   lecture: Lecture;
@@ -30,6 +31,7 @@ export interface ILectureCard {
 
 export const LectureCard = (props: ILectureCard) => {
   const lecture = props.lecture;
+  const { t } = useTranslation();
   const { data: users, isPending: isPendingUsers } = useQuery({
     queryKey: ['users', lecture.id],
     queryFn: async () => getLectureUsers(lecture.id, false)
@@ -83,10 +85,7 @@ export const LectureCard = (props: ILectureCard) => {
                 className={'fill-foreground size-5 text-card! self-center'}
               />
             }
-            text={`${assignments.length.toString()} ${pluralize({
-              text: 'Assignment',
-              data: assignments
-            })}`}
+            text={t('course.assignments', { count: assignments.length })}
           />
         )}
         <IconTextInfo
@@ -95,10 +94,7 @@ export const LectureCard = (props: ILectureCard) => {
               className={'fill-foreground text-card! size-5 self-center'}
             />
           }
-          text={`${students.length.toString()} ${pluralize({
-            text: 'Student',
-            data: students
-          })}`}
+          text={t('course.students', { count: students.length })}
         />
       </CardContent>
       <Link to={`/lectures/${lecture.id}`}>
