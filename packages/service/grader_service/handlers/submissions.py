@@ -473,7 +473,7 @@ class SubmissionObjectHandler(GraderBaseHandler):
     version_specifier=VersionSpecifier.ALL,
 )
 class SubmissionLogsHandler(GraderBaseHandler):
-    @authorize([Scope.tutor, Scope.instructor])
+    @authorize([Scope.tutor, Scope.instructor, Scope.admin])
     async def get(self, lecture_id: int, assignment_id: int, submission_id: int):
         """Returns logs of a submission.
 
@@ -491,7 +491,11 @@ class SubmissionLogsHandler(GraderBaseHandler):
         )
         try:
             logs = self.services.submissions.read.get_submission_logs(
-                self.session, lecture_id, assignment_id, submission_id
+                self.session,
+                lecture_id,
+                assignment_id,
+                submission_id,
+                can_view_deleted_submissions=self.user.is_admin,
             )
         except ServiceError as e:
             raise self.to_api_error(e)

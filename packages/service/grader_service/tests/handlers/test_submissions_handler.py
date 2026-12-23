@@ -2195,3 +2195,96 @@ async def test_get_submission_logs_submission_in_other_lecture_assignment(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.NOT_FOUND
+
+
+async def test_get_submission_logs_admin(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_admin_login,
+):
+    l_id = 1  # admin authorizes via Scope.admin regardless of the lecture
+    a_id = 1
+    engine = sql_alchemy_engine
+    submission = insert_submission(engine, a_id, default_user.name, default_user.id, with_logs=True)
+
+    session = sessionmaker(engine)()
+    logs_row = session.get(SubmissionLogs, submission.id)
+    logs_row.logs = "Admin logs"
+    session.commit()
+    session.close()
+
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/{submission.id}/logs"
+    response = await http_server_client.fetch(
+        url, method="GET", headers={"Authorization": f"Token {default_token}"}
+    )
+    assert response.code == HTTPStatus.OK
+    assert json.loads(response.body.decode()) == "Admin logs"
+
+
+async def test_get_submission_logs_admin_soft_deleted(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_admin_login,
+):
+    l_id = 1  # admin authorizes via Scope.admin regardless of the lecture
+    a_id = 1
+    engine = sql_alchemy_engine
+    submission = insert_submission(engine, a_id, default_user.name, default_user.id, with_logs=True)
+
+    session = sessionmaker(engine)()
+    sub = session.get(SubmissionORM, submission.id)
+    sub.deleted = DeleteState.deleted
+    logs_row = session.get(SubmissionLogs, submission.id)
+    logs_row.logs = "Admin logs for deleted submission"
+    session.commit()
+    session.close()
+
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/{submission.id}/logs"
+    response = await http_server_client.fetch(
+        url, method="GET", headers={"Authorization": f"Token {default_token}"}
+    )
+    assert response.code == HTTPStatus.OK
+    assert json.loads(response.body.decode()) == "Admin logs for deleted submission"
+
+
+async def test_get_submission_logs_soft_deleted_hidden_for_non_admin(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor
+    a_id = 4
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+    submission = insert_submission(engine, a_id, default_user.name, default_user.id, with_logs=True)
+
+    session = sessionmaker(engine)()
+    sub = session.get(SubmissionORM, submission.id)
+    sub.deleted = DeleteState.deleted
+    logs_row = session.get(SubmissionLogs, submission.id)
+    logs_row.logs = "hidden logs"
+    session.commit()
+    session.close()
+
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/{submission.id}/logs"
+    with pytest.raises(HTTPClientError) as exc_info:
+        await http_server_client.fetch(
+            url, method="GET", headers={"Authorization": f"Token {default_token}"}
+        )
+    e = exc_info.value
+    assert e.code == HTTPStatus.NOT_FOUND

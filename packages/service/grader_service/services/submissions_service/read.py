@@ -259,7 +259,12 @@ class SubmissionReadService(BaseService):
         return to_submission_detail_instructor_dto(submission, user.display_name)
 
     def get_submission_logs(
-        self, session: Session, lecture_id: int, assignment_id: int, submission_id: int
+        self,
+        session: Session,
+        lecture_id: int,
+        assignment_id: int,
+        submission_id: int,
+        can_view_deleted_submissions: bool,
     ) -> str | None:
         """Returns the logs of a submission.
 
@@ -267,17 +272,21 @@ class SubmissionReadService(BaseService):
         :param lecture_id: id of the lecture
         :param assignment_id: id of the assignment the submission has to belong to
         :param submission_id: id of the submission
+        :param can_view_deleted_submissions: if True, soft-deleted submissions are allowed
         :return: the logs of the submission, or None if the logs row exists but has
             not been populated yet (the submission is awaiting grading)
         :raises NotFoundError: if the assignment does not belong to the lecture, the
-            submission does not belong to the assignment, or the submission has no
-            logs row
+            submission does not belong to the assignment, the submission is soft-deleted
+            (when not allowed), or the submission has no logs row
         """
         self.get_assignment(session, lecture_id, assignment_id)
         submission_orm = self.get_submission(session, lecture_id, assignment_id, submission_id)
 
+        if submission_orm.deleted == DeleteState.deleted and not can_view_deleted_submissions:
+            raise NotFoundError("Logs of submission were not found")
+
         logs = session.get(SubmissionLogs, submission_id)
-        if logs is None or submission_orm.deleted == DeleteState.deleted:
+        if logs is None:
             raise NotFoundError("Logs of submission were not found")
         return logs.logs
 
