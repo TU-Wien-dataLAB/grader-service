@@ -4,7 +4,6 @@
 # This source code is licensed under the BSD-style license found in the
 # LICENSE file in the root directory of this source tree.
 # grader_s/grader_s/handlers
-import json
 from http import HTTPStatus
 from typing import List
 
@@ -15,7 +14,6 @@ from tornado.web import HTTPError
 from grader_service.api.models import UserSubmissionsListDto
 from grader_service.api.models import SubmissionUpdateDto
 from grader_service.api.models.submission_list_item_student_dto import SubmissionListItemStudentDto
-from grader_service.convert.gradebook.models import GradeBookModel
 from grader_service.errors import APIError, ServiceError
 from grader_service.services.file_services import FileServiceError
 from grader_service.services.submissions_service import (
@@ -28,8 +26,7 @@ from grader_service.handlers.handler_utils import parse_ids
 from grader_service.orm.assignment import Assignment
 from grader_service.orm.base import DeleteState
 from grader_service.orm.lecture import Lecture
-from grader_service.orm.submission import AutoStatus, FeedbackStatus, ManualStatus, Submission
-from grader_service.orm.submission_properties import SubmissionProperties
+from grader_service.orm.submission import AutoStatus, Submission
 from grader_service.orm.takepart import Role, Scope
 from grader_service.plugins.lti import LTISyncGrades
 from grader_service.registry import VersionSpecifier, register_handler
@@ -554,35 +551,21 @@ class SubmissionPropertiesHandler(GraderBaseHandler):
         :type assignment_id: int
         :param submission_id: id of the submission
         :type submission_id: int
-        :raises HTTPError: throws err if the submission are not found
+        :raises APIError: if the submission does not exist in the given lecture and
+            assignment, is soft-deleted (when not allowed), or the properties cannot
+            be parsed
         """
         lecture_id, assignment_id, submission_id = parse_ids(
             lecture_id, assignment_id, submission_id
         )
-        submission = self.get_submission(lecture_id, assignment_id, submission_id)
         properties_string: str = self.request.body.decode("utf-8")
 
         try:
-            gradebook = GradeBookModel.from_dict(json.loads(properties_string))
-        except Exception as e:
-            self.log.info(e)
-            raise HTTPError(HTTPStatus.BAD_REQUEST, reason="Cannot parse properties file!")
-
-        score = gradebook.score
-        submission.grading_score = score
-        submission.score = submission.score_scaling * score
-
-        properties = SubmissionProperties(properties=properties_string, sub_id=submission.id)
-
-        self.session.merge(properties)
-
-        if submission.feedback_status == FeedbackStatus.GENERATED:
-            submission.feedback_status = FeedbackStatus.FEEDBACK_OUTDATED
-
-        if submission.manual_status == ManualStatus.MANUALLY_GRADED:
-            submission.manually_graded = ManualStatus.BEING_EDITED
-
-        self.session.commit()
+            submission = self.services.submissions.update.update_submission_properties(
+                self.session, self.user, lecture_id, assignment_id, submission_id, properties_string
+            )
+        except ServiceError as e:
+            raise self.to_api_error(e)
         self.write_json(submission)
 
     # TODO: not used, remove?

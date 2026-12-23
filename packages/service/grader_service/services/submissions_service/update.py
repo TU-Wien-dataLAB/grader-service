@@ -1,13 +1,20 @@
+import json
+import logging
+
 from sqlalchemy.orm import Session
 
 from grader_service.api.models import SubmissionDetailInstructorDto
 from grader_service.api.models import SubmissionUpdateDto
-from grader_service.errors import NotFoundError
-from grader_service.orm import User
+from grader_service.convert.gradebook.models import GradeBookModel
+from grader_service.errors import InvalidInputError, NotFoundError
+from grader_service.orm import SubmissionProperties, User
 from grader_service.orm.base import DeleteState
+from grader_service.orm.submission import FeedbackStatus, ManualStatus
 from grader_service.orm.takepart import Scope
 from grader_service.services.base_service import BaseService
 from grader_service.services.mappers.submissions_mapper import to_submission_detail_instructor_dto
+
+log = logging.getLogger(__name__)
 
 
 class SubmissionUpdateService(BaseService):
@@ -65,6 +72,60 @@ class SubmissionUpdateService(BaseService):
             if submission_orm.grading_score is not None:
                 # recalculate score based on new scaling factor
                 submission_orm.score = submission.score_scaling * submission_orm.grading_score
+
+        session.commit()
+        return to_submission_detail_instructor_dto(submission_orm, submission_orm.user_display_name)
+
+    def update_submission_properties(
+        self,
+        session: Session,
+        user: User,
+        lecture_id: int,
+        assignment_id: int,
+        submission_id: int,
+        properties_string: str,
+    ) -> SubmissionDetailInstructorDto:
+        """Updates the properties of a submission.
+
+        The incoming properties are parsed into a gradebook, the submission score
+        is recalculated from the gradebook score, the properties row is replaced
+        and any already generated feedback is marked as outdated.
+
+        :param session: the database session
+        :param user: the requesting user
+        :param lecture_id: id of the lecture the submission has to belong to
+        :param assignment_id: id of the assignment the submission has to belong to
+        :param submission_id: id of the submission
+        :param properties_string: the raw properties JSON string from the request body
+        :return: the updated submission mapped to the instructor detail dto
+        :raises InvalidInputError: if the properties cannot be parsed
+        :raises NotFoundError: if the submission does not exist, does not belong to
+            the assignment/lecture, or is soft-deleted (when the requester is not an
+            admin)
+        """
+        self.get_assignment(session, lecture_id, assignment_id)
+        submission_orm = self.get_submission(session, lecture_id, assignment_id, submission_id)
+        if submission_orm.deleted == DeleteState.deleted and not user.is_admin:
+            raise NotFoundError(f"Submission with id {submission_id} was not found")
+
+        try:
+            gradebook = GradeBookModel.from_dict(json.loads(properties_string))
+        except Exception as e:
+            log.info(e)
+            raise InvalidInputError("Cannot parse properties file!") from e
+
+        score = gradebook.score
+        submission_orm.grading_score = score
+        submission_orm.score = submission_orm.score_scaling * score
+
+        properties = SubmissionProperties(properties=properties_string, sub_id=submission_orm.id)
+        session.merge(properties)
+
+        if submission_orm.feedback_status == FeedbackStatus.GENERATED:
+            submission_orm.feedback_status = FeedbackStatus.FEEDBACK_OUTDATED
+
+        if submission_orm.manual_status == ManualStatus.MANUALLY_GRADED:
+            submission_orm.manually_graded = ManualStatus.BEING_EDITED
 
         session.commit()
         return to_submission_detail_instructor_dto(submission_orm, submission_orm.user_display_name)

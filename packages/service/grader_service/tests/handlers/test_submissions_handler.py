@@ -1820,7 +1820,7 @@ async def test_submission_properties_wrong_submission(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.NOT_FOUND
-    assert e.message == f"Submission with id {sub_id} was not found"
+    assert e.message == "Assignment 1 does not exist for lecture 3"
 
     with pytest.raises(HTTPClientError) as exc_info:
         await http_server_client.fetch(
