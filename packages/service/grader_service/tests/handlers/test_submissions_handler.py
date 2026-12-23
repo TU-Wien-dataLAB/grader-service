@@ -9,7 +9,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import isodate
 import pytest
@@ -2332,3 +2332,129 @@ async def test_get_submission_logs_soft_deleted_hidden_for_non_admin(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.NOT_FOUND
+
+
+# -- LTI sync --------------------------------------------------------------
+
+
+async def test_put_submissions_lti_assignment_missing(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor of lecture 3
+    a_id = 1  # assignment 1 belongs to lecture 1, not lecture 3
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/lti"
+
+    with pytest.raises(HTTPClientError) as exc_info:
+        await http_server_client.fetch(
+            url, method="PUT", headers={"Authorization": f"Token {default_token}"}, body="{}"
+        )
+    e = exc_info.value
+    assert e.code == HTTPStatus.NOT_FOUND
+    assert e.message == "Assignment 1 does not exist for lecture 3"
+
+
+async def test_put_submissions_lti_plugin_not_loaded(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor of lecture 3
+    a_id = 3
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/lti"
+
+    with patch.object(app.plugin_manager, "get", return_value=None):
+        with pytest.raises(HTTPClientError) as exc_info:
+            await http_server_client.fetch(
+                url, method="PUT", headers={"Authorization": f"Token {default_token}"}, body="{}"
+            )
+    e = exc_info.value
+    assert e.code == HTTPStatus.NOT_FOUND
+    assert e.message == "LTI plugin not loaded"
+
+
+async def test_put_submissions_lti_plugin_disabled(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor of lecture 3
+    a_id = 3
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+
+    mock_plugin = MagicMock()
+    mock_plugin.check_if_lti_enabled.return_value = False
+
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/lti"
+
+    with patch.object(app.plugin_manager, "get", return_value=mock_plugin):
+        with pytest.raises(HTTPClientError) as exc_info:
+            await http_server_client.fetch(
+                url, method="PUT", headers={"Authorization": f"Token {default_token}"}, body="{}"
+            )
+    e = exc_info.value
+    assert e.code == HTTPStatus.FORBIDDEN
+    assert e.message == "LTI plugin is not enabled by administrator."
+
+
+async def test_put_submissions_lti_success(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor of lecture 3
+    a_id = 3
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+    submission = insert_submission(
+        engine, a_id, default_user.name, default_user.id, feedback=FeedbackStatus.GENERATED
+    )
+
+    mock_plugin = MagicMock()
+    mock_plugin.check_if_lti_enabled.return_value = True
+    mock_plugin.start = AsyncMock(return_value={"synced_platforms": []})
+
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/lti"
+
+    with patch.object(app.plugin_manager, "get", return_value=mock_plugin):
+        response = await http_server_client.fetch(
+            url, method="PUT", headers={"Authorization": f"Token {default_token}"}, body="{}"
+        )
+
+    assert response.code == HTTPStatus.OK
+    assert json.loads(response.body.decode()) == {"synced_platforms": []}
+
+    check_call = mock_plugin.check_if_lti_enabled.call_args
+    lecture_model, assignment_model, submissions_model = check_call.args
+    assert lecture_model["id"] == l_id
+    assert assignment_model["id"] == a_id
+    assert [s["id"] for s in submissions_model] == [submission.id]
+    assert check_call.kwargs["feedback_sync"] is False
+
+    start_call = mock_plugin.start.await_args
+    assert start_call.args == (lecture_model, assignment_model, submissions_model)
