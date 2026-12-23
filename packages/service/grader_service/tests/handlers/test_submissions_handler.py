@@ -2458,3 +2458,75 @@ async def test_put_submissions_lti_success(
 
     start_call = mock_plugin.start.await_args
     assert start_call.args == (lecture_model, assignment_model, submissions_model)
+
+
+# -- submission count ------------------------------------------------------
+
+
+async def test_get_submission_count_student_own(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 1  # default user is a student in lecture 1
+    a_id = 1
+    engine = sql_alchemy_engine
+    insert_submission(engine, a_id, default_user.name, default_user.id)
+    insert_submission(engine, a_id, default_user.name, default_user.id, with_properties=False)
+
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/count"
+    response = await http_server_client.fetch(
+        url, method="GET", headers={"Authorization": f"Token {default_token}"}
+    )
+    assert response.code == HTTPStatus.OK
+    assert json.loads(response.body.decode()) == {"submission_count": 2}
+
+
+async def test_get_submission_count_lecture_assignment_missmatch(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor in lecture 3
+    a_id = 1  # assignment 1 belongs to lecture 1, not lecture 3
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/count"
+
+    with pytest.raises(HTTPClientError) as exc_info:
+        await http_server_client.fetch(
+            url, method="GET", headers={"Authorization": f"Token {default_token}"}
+        )
+    e = exc_info.value
+    assert e.code == HTTPStatus.NOT_FOUND
+    assert e.message == "Assignment 1 does not exist for lecture 3"
+
+
+async def test_get_submission_count_no_role(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 4  # default user (ubuntu) has no role in lecture 4
+    a_id = 1
+    url = service_base_url + f"lectures/{l_id}/assignments/{a_id}/submissions/count"
+
+    with pytest.raises(HTTPClientError) as exc_info:
+        await http_server_client.fetch(
+            url, method="GET", headers={"Authorization": f"Token {default_token}"}
+        )
+    e = exc_info.value
+    assert e.code == HTTPStatus.FORBIDDEN
