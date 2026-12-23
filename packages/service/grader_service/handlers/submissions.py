@@ -182,6 +182,8 @@ class SubmissionHandler(GraderBaseHandler):
           filter by (instructor version only)
         - grading-status: comma-separated list of combined grading statuses
           to filter by (instructor version only)
+        - search: case-insensitive substring matched against the user's
+          display name (instructor version only)
 
         :param lecture_id: id of the lecture
         :type lecture_id: int
@@ -192,7 +194,7 @@ class SubmissionHandler(GraderBaseHandler):
         """
         lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
         self.validate_parameters(
-            "instructor-version", "page", "per_page", "feedback-status", "grading-status"
+            "instructor-version", "page", "per_page", "feedback-status", "grading-status", "search"
         )
         instructor_version = self.get_bool_argument("instructor-version", default=False)
 
@@ -225,6 +227,7 @@ class SubmissionHandler(GraderBaseHandler):
         )
         feedback_statuses = self.get_list_argument("feedback-status")
         grading_statuses = self.get_list_argument("grading-status")
+        search = self.get_argument("search", None)
 
         try:
             submissions = self.services.submissions.get_submissions_of_assignment(
@@ -234,6 +237,7 @@ class SubmissionHandler(GraderBaseHandler):
                 can_view_deleted_submissions=self.user.is_admin,
                 feedback_statuses=feedback_statuses,
                 grading_statuses=grading_statuses,
+                search=search,
                 page=page,
                 per_page=per_page,
             )

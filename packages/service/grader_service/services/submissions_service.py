@@ -168,6 +168,7 @@ class SubmissionsService(BaseService):
         can_view_deleted_submissions: bool,
         feedback_statuses: list[str] | None = None,
         grading_statuses: list[str] | None = None,
+        search: str | None = None,
         page: int = 1,
         per_page: int = DEFAULT_PER_PAGE,
     ) -> UserSubmissionsListDto:
@@ -185,6 +186,8 @@ class SubmissionsService(BaseService):
             "feedback_outdated"]); None or empty for no filter
         :param grading_statuses: combined grading statuses to filter by (e.g.
             ["failed", "graded"]); None or empty for no filter
+        :param search: case-insensitive substring matched against the user's
+            display name; None or empty for no filter
         :param page: the page number (1-based)
         :param per_page: the number of users per page
         :return: the user submissions list dto, users ordered by display name
@@ -219,17 +222,23 @@ class SubmissionsService(BaseService):
                 )
             conditions.append(or_(*[_grading_status_condition(g) for g in grading_statuses]))
 
+        user_conditions: list[ColumnElement] = []
+        if search:
+            # escape LIKE wildcards so user input matches literally
+            escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            user_conditions.append(User.display_name.ilike(f"%{escaped}%", escape="\\"))
+
         self.get_assignment(session, lecture_id, assignment_id)
 
         # total_items_unfiltered counts users under visibility conditions only,
         # so the pagination metadata is consistent with the page contents
         total_items_unfiltered = self._count_users(session, visibility_conditions)
-        total_items = self._count_users(session, conditions)
+        total_items = self._count_users(session, conditions, user_conditions)
 
         users = session.scalars(
             select(User)
             .join(Submission, Submission.user_id == User.id)
-            .where(*conditions)
+            .where(*conditions, *user_conditions)
             .group_by(User.id)
             .order_by(func.lower(User.display_name).asc(), User.id.asc())
             .offset((page - 1) * per_page)
@@ -322,18 +331,24 @@ class SubmissionsService(BaseService):
         return list(session.scalars(stmt))
 
     @staticmethod
-    def _count_users(session: Session, conditions: list[ColumnElement]) -> int:
+    def _count_users(
+        session: Session,
+        conditions: list[ColumnElement],
+        user_conditions: list[ColumnElement] | None = None,
+    ) -> int:
         """Counts the users that have at least one submission matching the conditions.
 
         :param session: the database session
         :param conditions: the submission conditions to match
+        :param user_conditions: optional user-level conditions (e.g. a display
+            name search) that narrow the set of users
         :return: the number of distinct users
         """
         stmt = (
             select(func.count(func.distinct(User.id)))
             .select_from(User)
             .join(Submission, Submission.user_id == User.id)
-            .where(*conditions)
+            .where(*conditions, *(user_conditions or []))
         )
         return session.execute(stmt).scalar_one()
 

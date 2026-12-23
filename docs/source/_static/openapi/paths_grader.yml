@@ -157,6 +157,15 @@ submissions:
           items:
             $ref: "./schemas.yml#/components/schemas/GradingStatusFilter"
           explode: false
+      - name: search
+        in: query
+        description: >-
+          Case-insensitive substring matched against the user's display name
+          (instructor version only).
+        required: false
+        example: "Ada"
+        schema:
+          type: string
     responses:
       200:
         description: OK
