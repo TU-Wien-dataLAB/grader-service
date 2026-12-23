@@ -24,10 +24,12 @@ from grader_service.api.models import (
     UserSubmissionsListDto,
 )
 from grader_service.services.file_services import GitFileService
-from grader_service.services.submissions_service import SubmissionCreateService
+from grader_service.services.submissions_service import (
+    INSTRUCTOR_SUBMISSION_HASH,
+    SubmissionCreateService,
+)
 from grader_service.errors import ConflictError
 from grader_service.artifact_types import ArtifactType
-from grader_service.handlers.submissions import INSTRUCTOR_SUBMISSION_HASH
 from grader_service.orm import Assignment as AssignmentORM
 from grader_service.orm import Role, SubmissionLogs, SubmissionProperties
 from grader_service.orm import Submission as SubmissionORM

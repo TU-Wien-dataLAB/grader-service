@@ -13,6 +13,7 @@ from grader_service.orm.submission import FeedbackStatus, ManualStatus
 from grader_service.orm.takepart import Scope
 from grader_service.services.base_service import BaseService
 from grader_service.services.mappers.submissions_mapper import to_submission_detail_instructor_dto
+from grader_service.services.submissions_service.constants import INSTRUCTOR_SUBMISSION_HASH
 
 log = logging.getLogger(__name__)
 
@@ -129,3 +130,41 @@ class SubmissionUpdateService(BaseService):
 
         session.commit()
         return to_submission_detail_instructor_dto(submission_orm, submission_orm.user_display_name)
+
+    async def update_submission_edit(
+        self, session: Session, user: User, lecture_id: int, assignment_id: int, submission_id: int
+    ) -> SubmissionDetailInstructorDto:
+        """Creates or overwrites (resets) the files with instructor's changes to a submission.
+
+        Submissions created by an instructor for a student cannot be edited or
+        reset. The edit files are produced by the file service and the submission
+        is marked as edited.
+
+        :param session: the database session
+        :param user: the requesting user
+        :param lecture_id: id of the lecture the submission has to belong to
+        :param assignment_id: id of the assignment the submission has to belong to
+        :param submission_id: id of the submission
+        :return: the updated submission mapped to the instructor detail dto
+        :raises NotFoundError: if the submission does not exist, does not belong to
+            the assignment/lecture, or is soft-deleted (when the requester is not an
+            admin)
+        :raises InvalidInputError: if the submission was created by an instructor
+            and therefore cannot be edited or reset
+        :raises FileServiceError: if the file service fails to create the edit files
+        """
+        self.get_assignment(session, lecture_id, assignment_id)
+        submission_orm = self.get_submission(session, lecture_id, assignment_id, submission_id)
+        if submission_orm.deleted == DeleteState.deleted and not user.is_admin:
+            raise NotFoundError(f"Submission with id {submission_id} was not found")
+        if submission_orm.commit_hash == INSTRUCTOR_SUBMISSION_HASH:
+            raise InvalidInputError(
+                "This artifact cannot be edited or reset, because it was created by instructor"
+            )
+
+        await self.file_service.edit_submission(submission_orm)
+        user_display_name = session.get(User, submission_orm.user_id).display_name
+
+        submission_orm.edited = True
+        session.commit()
+        return to_submission_detail_instructor_dto(submission_orm, user_display_name)

@@ -16,11 +16,7 @@ from grader_service.api.models import SubmissionUpdateDto
 from grader_service.api.models.submission_list_item_student_dto import SubmissionListItemStudentDto
 from grader_service.errors import APIError, ServiceError
 from grader_service.services.file_services import FileServiceError
-from grader_service.services.submissions_service import (
-    DEFAULT_PER_PAGE,
-    INSTRUCTOR_SUBMISSION_HASH,
-    MAX_PER_PAGE,
-)
+from grader_service.services.submissions_service import DEFAULT_PER_PAGE, MAX_PER_PAGE
 from grader_service.handlers.base_handler import GraderBaseHandler, authorize
 from grader_service.handlers.handler_utils import parse_ids
 from grader_service.orm.assignment import Assignment
@@ -587,30 +583,30 @@ class SubmissionEditHandler(GraderBaseHandler):
     @authorize([Scope.tutor, Scope.instructor])
     async def put(self, lecture_id: int, assignment_id: int, submission_id: int):
         """Creates or overwrites (resets) the files with instructor's changes to a submission.
-        :param lecture_id: lecture id
-        :param assignment_id: assignment id
-        :param submission_id: submission id
-        :return:
+
+        :param lecture_id: id of the lecture
+        :type lecture_id: int
+        :param assignment_id: id of the assignment
+        :type assignment_id: int
+        :param submission_id: id of the submission
+        :type submission_id: int
+        :raises APIError: if the submission does not exist in the given lecture and
+            assignment, is soft-deleted (when not allowed), or was created by an
+            instructor and therefore cannot be edited or reset
         """
         lecture_id, assignment_id, submission_id = parse_ids(
             lecture_id, assignment_id, submission_id
         )
         self.validate_parameters()
 
-        submission = self.get_submission(lecture_id, assignment_id, submission_id)
-        if submission.commit_hash == INSTRUCTOR_SUBMISSION_HASH:
-            raise HTTPError(
-                HTTPStatus.BAD_REQUEST,
-                reason="This artifact cannot be edited or reset, because it was created by instructor",
-            )
-
         try:
-            await self.file_service.edit_submission(submission)
+            submission = await self.services.submissions.update.update_submission_edit(
+                self.session, self.user, lecture_id, assignment_id, submission_id
+            )
+        except ServiceError as e:
+            raise self.to_api_error(e)
         except FileServiceError:
-            raise HTTPError(500, reason="Submission files error")
-
-        submission.edited = True
-        self.session.commit()
+            raise HTTPError(HTTPStatus.INTERNAL_SERVER_ERROR, reason="Submission files error")
         self.write_json(submission)
 
 
