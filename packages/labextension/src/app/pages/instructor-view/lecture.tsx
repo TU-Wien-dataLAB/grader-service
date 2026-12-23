@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../shadcn-components/ui/button';
 import { SearchField } from '../../components/ui/search';
 import {
-  FilterAssignmentsButton,
+  GroupedFilterButton,
   IFilterGroup,
   IFilterOption
 } from '../../components/ui/filter-button';
@@ -451,7 +451,7 @@ export const Lecture = () => {
                     render={
                       <span className="inline-block">
                         <Button
-                          className={'ml-auto cursor-pointer'}
+                          className={'ml-auto'}
                           disabled={!isAnyAssignmentChecked}
                           onClick={() => setOpenReleaseDialog(true)}
                         >
@@ -465,7 +465,7 @@ export const Lecture = () => {
                   </TooltipContent>
                 </Tooltip>
               )}
-              <FilterAssignmentsButton
+              <GroupedFilterButton
                 allFilters={allFilters}
                 activeFilters={activeFilters}
                 toggle={toggle}

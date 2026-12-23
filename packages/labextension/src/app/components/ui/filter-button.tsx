@@ -52,15 +52,13 @@ export const FilterLecturesButton = (props: IFilterLecturesButtonProps) => {
   );
 };
 
-interface IFilterAssignmentsButtonProps {
+interface IGroupedFilterButtonProps {
   allFilters: IFilterGroup[];
   activeFilters: Set<string>;
   toggle: (key: string, value: string, label: string) => void;
 }
 
-export const FilterAssignmentsButton = (
-  props: IFilterAssignmentsButtonProps
-) => {
+export const GroupedFilterButton = (props: IGroupedFilterButtonProps) => {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger>
@@ -77,7 +75,7 @@ export const FilterAssignmentsButton = (
                 <DropdownMenuLabel>{category}</DropdownMenuLabel>
                 {filterProperties.map(filter => (
                   <DropdownMenuCheckboxItem
-                    key={`${category}:${filter.value}`}
+                    key={`${category}:${filter.value}:${filter.label}`}
                     checked={props.activeFilters.has(
                       `${category}:${filter.value}:${filter.label}`
                     )}
