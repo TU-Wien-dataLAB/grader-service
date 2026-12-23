@@ -17,6 +17,7 @@ import {
 import { assignmentQuery } from '../../../services/queries/assignments.queries';
 import {
   lectureBasePath,
+  makeDirs,
   openInFileBrowser
 } from '../../../services/local-file.service';
 import Submissions from '../../components/grader-service/submissions/submissions';
@@ -46,6 +47,20 @@ export const Assignment = () => {
 
   useEffect(() => {
     if (activeTab === 'submissions') {
+      if (!lecture?.code) {
+        return;
+      }
+      const directoryNames = [
+        lecture.code,
+        'manualgrade',
+        String(assignmentId)
+      ];
+      const path = `${lectureBasePath}${lecture?.code}/manualgrade/${assignmentId}`;
+      const openDirectory = async () => {
+        await makeDirs(lectureBasePath, directoryNames);
+        openInFileBrowser(path);
+      };
+      openDirectory();
       openInFileBrowser(
         `${lectureBasePath}${lecture?.code}/manualgrade/${assignmentId}`
       );
@@ -99,10 +114,7 @@ export const Assignment = () => {
           <FilesView lectureId={lectureId} assignmentId={assignmentId} />
         </TabsContent>
         <TabsContent value="statistics">
-          <StatisticsView
-            lectureId={lectureId}
-            assignmentId={assignmentId}
-          />
+          <StatisticsView lectureId={lectureId} assignmentId={assignmentId} />
         </TabsContent>
         <TabsContent value="submissions">
           <Submissions lectureId={lectureId} assignmentId={assignmentId} />

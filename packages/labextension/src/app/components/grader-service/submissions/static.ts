@@ -1,3 +1,5 @@
+import { IFilterGroup } from '../../ui/filter-button';
+
 export const SUBMISSION_FILTER_OPTIONS = [
   { value: 'best', label: 'Best submissions' },
   { value: 'latest', label: 'Latest submissions' }
@@ -28,3 +30,28 @@ export const SCORE_OPTIONS = Array.from({ length: 11 }, (_, i) => {
 });
 
 export const TIMESTAMP_SPLIT = /(?=\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\])/;
+
+export const STATIC_FILTERS: IFilterGroup[] = [
+  {
+    Grading: [
+      {
+        value: 'pending',
+        label: 'Pending'
+      },
+      { value: 'automatically_graded', label: 'Automatically graded' },
+      {
+        value: 'not_graded',
+        label: 'Not graded'
+      },
+      {
+        value: 'grading_failed',
+        label: 'Grading failed'
+      }
+    ],
+    Feedback: [
+      { value: 'generated', label: 'Feedback given' },
+      { value: 'not_generated', label: 'No feedback' },
+      { value: 'generation_failed', label: 'Feedback failed' }
+    ]
+  }
+];

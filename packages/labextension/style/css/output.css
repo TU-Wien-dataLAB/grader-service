@@ -738,20 +738,8 @@
   .w-8 {
     width: calc(var(--spacing) * 8);
   }
-  .w-9\/12 {
-    width: calc(9 / 12 * 100%);
-  }
-  .w-10\/12 {
-    width: calc(10 / 12 * 100%);
-  }
   .w-20 {
     width: calc(var(--spacing) * 20);
-  }
-  .w-50 {
-    width: calc(var(--spacing) * 50);
-  }
-  .w-64 {
-    width: calc(var(--spacing) * 64);
   }
   .w-auto {
     width: auto;

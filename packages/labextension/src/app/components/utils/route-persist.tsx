@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { loadString, storeString } from '../../../services/storage.service';
 
 const STORAGE_KEY = 'lastRoute';
 
@@ -8,14 +9,14 @@ export default function RoutePersist(): null {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const savedRoute = localStorage.getItem(STORAGE_KEY);
+    const savedRoute = loadString(STORAGE_KEY);
     if (savedRoute && location.pathname === '/') {
       navigate(savedRoute, { replace: true });
     }
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(
+    storeString(
       STORAGE_KEY,
       location.pathname + location.search + location.hash
     );

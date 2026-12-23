@@ -64,10 +64,9 @@ export const useEditSubmission = ({
     return () => clearBaselinesRef.current();
   }, []);
 
-  const { mutateAutograde } = useAutogradeSubmission({
+  const { handleAutograde } = useAutogradeSubmission({
     lectureId,
-    assignmentId,
-    submissionId
+    assignmentId
   });
 
   const pushSubmissionFilesMutation = useMutation({
@@ -79,7 +78,7 @@ export const useEditSubmission = ({
         message: 'You successfully pushed submission files.',
         status: 'success'
       });
-      mutateAutograde.mutate();
+      handleAutograde(submissionId);
       resetBaselines();
       queryClient.invalidateQueries({
         queryKey: ['submissions', lectureId, assignmentId]

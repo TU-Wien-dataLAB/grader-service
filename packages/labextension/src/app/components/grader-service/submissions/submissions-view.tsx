@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { SearchField } from '../../ui/search';
 import { Button } from '../../../shadcn-components/ui/button';
 import { SubmissionsActions } from './submissions-actions';
-import { GroupedFilterButton, IFilterGroup } from '../../ui/filter-button';
+import { GroupedFilterButton } from '../../ui/filter-button';
 import { ColumnFiltersState, RowSelectionState } from '@tanstack/react-table';
 import SubmissionsDataTable from './submissions-data-table';
 import {
@@ -26,25 +26,25 @@ import {
 } from '../../../shadcn-components/ui/select';
 import { Badge } from '../../../shadcn-components/ui/badge';
 import { Loader, X } from 'lucide-react';
-import { queryClient, useMutationStatus } from '../../../../widget';
+import { useMutationStatus } from '../../../../widget';
 import { SuccessBanner } from '../../ui/success-banner';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { getAllSubmissions } from '../../../../services/queries/submissions.query';
 import {
   lectureBasePath,
+  makeDirs,
   openInFileBrowser
 } from '../../../../services/local-file.service';
 import { lectureQuery } from '../../../../services/queries/lectures.queries';
-import {
-  autogradeSubmission,
-  generateFeedback
-} from '../../../../services/grading.service';
 import { ErrorBanner } from '../../ui/error-banner';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
 } from '../../../shadcn-components/ui/tooltip';
+import { STATIC_FILTERS } from './static';
+import { useGenerateFeedback } from '../../../hooks/submissions/generate-feedback-hook';
+import { useAutogradeSubmission } from '../../../hooks/submissions/autograde-submission-hook';
 
 type TProps = {
   setOpenNewSubmission: (val: boolean) => void;
@@ -58,6 +58,14 @@ export const SubmissionsView = (props: TProps) => {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [activeFilters, setActiveFilters] = useState(new Set<string>());
   const { status, setStatus } = useMutationStatus();
+  const { handleGenerateFeedbackMultiple } = useGenerateFeedback({
+    lectureId,
+    assignmentId
+  });
+  const { handleAutogradeMultiple } = useAutogradeSubmission({
+    lectureId,
+    assignmentId
+  });
 
   const hasSelection = Object.values(rowSelection).some(Boolean);
 
@@ -99,84 +107,6 @@ export const SubmissionsView = (props: TProps) => {
     isFetching
   } = useQuery(getAllSubmissions(lectureId, assignmentId));
 
-  const STATIC_FILTERS: IFilterGroup[] = [
-    {
-      Grading: [
-        {
-          value: 'pending',
-          label: 'Pending'
-        },
-        { value: 'automatically_graded', label: 'Automatically graded' },
-        {
-          value: 'not_graded',
-          label: 'Not graded'
-        },
-        {
-          value: 'grading_failed',
-          label: 'Grading failed'
-        }
-      ],
-      Feedback: [
-        { value: 'generated', label: 'Feedback given' },
-        { value: 'not_generated', label: 'No feedback' },
-        { value: 'generation_failed', label: 'Feedback failed' }
-      ]
-    }
-  ];
-
-  const generateFeedbackMutation = useMutation({
-    mutationFn: async () => {
-      await Promise.all(
-        Object.keys(rowSelection).map(submissionId =>
-          generateFeedback(lectureId, assignmentId, Number(submissionId))
-        )
-      );
-    },
-    onSuccess: () => {
-      setStatus({
-        message:
-          'You successfully generated feedback for selected submissions!',
-        status: 'success'
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['submissions', lectureId, assignmentId]
-      });
-      setRowSelection({});
-    },
-    onError: () => {
-      setStatus({
-        message: 'Failed to generate a feedback. Please, try again!',
-        status: 'error'
-      });
-    }
-  });
-
-  const autogradeMutation = useMutation({
-    mutationFn: async () => {
-      await Promise.all(
-        Object.keys(rowSelection).map(submissionId =>
-          autogradeSubmission(lectureId, assignmentId, Number(submissionId))
-        )
-      );
-    },
-    onSuccess: () => {
-      setStatus({
-        message: 'You successfully autograded selected submissions!',
-        status: 'success'
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['submissions', lectureId, assignmentId]
-      });
-      setRowSelection({});
-    },
-    onError: () => {
-      setStatus({
-        message: 'Failed to autograde. Please, try again!',
-        status: 'error'
-      });
-    }
-  });
-
   const handleRefresh = async () => {
     const result = await refetch();
     setStatus(
@@ -193,8 +123,16 @@ export const SubmissionsView = (props: TProps) => {
   };
 
   useEffect(() => {
-    openInFileBrowser(path);
-  }, [path]);
+    if (!lecture?.code) {
+      return;
+    }
+    const directoryNames = [lecture.code, 'manualgrade', String(assignmentId)];
+    const openDirectory = async () => {
+      await makeDirs(lectureBasePath, directoryNames);
+      openInFileBrowser(path);
+    };
+    openDirectory();
+  }, [lecture, assignmentId, path]);
 
   return (
     <div className={'flex flex-col items-start gap-4 self-stretch'}>
@@ -331,7 +269,7 @@ export const SubmissionsView = (props: TProps) => {
         <Tooltip disabled={hasSelection}>
           <TooltipTrigger>
             <Button
-              onClick={() => autogradeMutation.mutate()}
+              onClick={() => handleAutogradeMultiple(rowSelection)}
               disabled={!hasSelection}
             >
               Autograde
@@ -345,7 +283,7 @@ export const SubmissionsView = (props: TProps) => {
         <Tooltip disabled={hasSelection}>
           <TooltipTrigger>
             <Button
-              onClick={() => generateFeedbackMutation.mutate()}
+              onClick={() => handleGenerateFeedbackMultiple(rowSelection)}
               variant="outline"
               disabled={!hasSelection}
             >

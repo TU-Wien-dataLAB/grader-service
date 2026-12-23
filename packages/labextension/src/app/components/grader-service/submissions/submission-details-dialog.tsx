@@ -54,10 +54,9 @@ export const SubmissionDetailsDialog = ({
   const { data: assignment } = useQuery(
     assignmentQuery(lectureId, assignmentId)
   );
-  const { mutateAutograde } = useAutogradeSubmission({
+  const { handleAutograde } = useAutogradeSubmission({
     lectureId,
-    assignmentId,
-    submissionId
+    assignmentId
   });
   const isSubmissionFilesPulled = useQuery(
     getPulledAutogradedOrOriginalFiles(lectureId, assignmentId, submissionId)
@@ -84,10 +83,9 @@ export const SubmissionDetailsDialog = ({
     getSubmissionById(lectureId, assignmentId, submissionId)
   );
 
-  const { mutateGenerateFeedback } = useGenerateFeedback({
+  const { handleGenerateFeedback } = useGenerateFeedback({
     lectureId,
-    assignmentId,
-    submissionId
+    assignmentId
   });
 
   return (
@@ -127,7 +125,7 @@ export const SubmissionDetailsDialog = ({
                 <div className="flex justify-between mb-2">
                   <h3 className="text-xl font-bold mb-2">Submission</h3>
                   <Button
-                    onClick={() => mutateAutograde.mutate()}
+                    onClick={() => handleAutograde(submissionId)}
                     variant="outline"
                   >
                     Autograde
@@ -146,7 +144,7 @@ export const SubmissionDetailsDialog = ({
                           disabled={
                             submission.auto_status !== 'automatically_graded'
                           }
-                          onClick={() => mutateGenerateFeedback.mutate()}
+                          onClick={() => handleGenerateFeedback(submissionId)}
                           variant="default"
                         >
                           Generate feedback

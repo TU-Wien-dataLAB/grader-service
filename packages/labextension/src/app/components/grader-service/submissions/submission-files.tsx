@@ -5,9 +5,6 @@ import { TSubmissionDirectory } from './submission-details-dialog';
 import { CustomBadge } from '../../ui/badges';
 import { useFileStatus } from './use-files-status-hook';
 
-const ROW_GRID =
-  'grid grid-cols-[minmax(0,15rem)_15rem_auto] items-center gap-x-6';
-
 const FileLink = ({
   file,
   isEditMode
@@ -20,7 +17,8 @@ const FileLink = ({
   return (
     <div
       onClick={() => openInNewTab(file.path)}
-      className="flex min-w-0 items-center gap-2 cursor-pointer"
+      title={file.name}
+      className="flex min-w-0 flex-1 items-center gap-2 cursor-pointer"
     >
       <BookIcon className="size-4 shrink-0" />
       <span className="truncate text-sm text-[#006699] underline underline-offset-2">
@@ -38,7 +36,7 @@ const FileRow = ({
   file: IFile;
   isEditMode: boolean;
 }) => (
-  <div className={`${ROW_GRID} rounded-xs bg-white py-2 px-4`}>
+  <div className="flex rounded-xs bg-white py-2 px-4">
     <FileLink isEditMode={isEditMode} file={file} />
   </div>
 );
@@ -54,15 +52,12 @@ const FolderBlock = ({
     <p className="font-medium">{folder.name}</p>
     <ul className="mt-3 space-y-3">
       {folder.content.map(file => (
-        <li key={file.path} className={ROW_GRID}>
-          <div className="flex min-w-0 items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="ml-0.5 inline-block h-2.5 w-2.5 shrink-0 border-b-2 border-l-2 border-[#8D8D8D]"
-            />
-            <FileLink isEditMode={isEditMode} file={file} />
-          </div>
-          <span />
+        <li key={file.path} className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="ml-0.5 inline-block h-2.5 w-2.5 shrink-0 border-b-2 border-l-2 border-[#8D8D8D]"
+          />
+          <FileLink isEditMode={isEditMode} file={file} />
         </li>
       ))}
     </ul>
@@ -80,8 +75,8 @@ const SubmissionFiles = ({
 }: ISubmissionFilesProps) => {
   return (
     <div className="space-y-2">
-      {files.map(item => {
-        return item.type === 'directory' ? (
+      {files.map(item =>
+        item.type === 'directory' ? (
           <FolderBlock
             isEditMode={isEditMode}
             key={item.path}
@@ -89,8 +84,8 @@ const SubmissionFiles = ({
           />
         ) : (
           <FileRow isEditMode={isEditMode} key={item.path} file={item} />
-        );
-      })}
+        )
+      )}
     </div>
   );
 };
