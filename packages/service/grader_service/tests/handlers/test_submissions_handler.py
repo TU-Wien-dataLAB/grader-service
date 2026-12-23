@@ -28,7 +28,7 @@ from grader_service.errors import ConflictError
 from grader_service.artifact_types import ArtifactType
 from grader_service.handlers.submissions import INSTRUCTOR_SUBMISSION_HASH
 from grader_service.orm import Assignment as AssignmentORM
-from grader_service.orm import Role, SubmissionLogs, SubmissionProperties
+from grader_service.orm import Role, SubmissionLogs, SubmissionProperties, User
 from grader_service.orm import Submission as SubmissionORM
 from grader_service.orm.base import DeleteState
 from grader_service.orm.submission import AutoStatus, FeedbackStatus, ManualStatus
@@ -394,6 +394,212 @@ async def test_get_submissions_instructor_version_unauthorized(
         )
     e = exc_info.value
     assert e.code == HTTPStatus.FORBIDDEN
+
+
+async def test_get_submissions_instructor_version_search_by_display_name(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor of lecture 3
+    a_id = 4  # assignment_2 of lecture 3
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+
+    # default user's display name is "ubuntu"; give student1 a distinct one
+    student = insert_student(engine, "student1", l_id)
+    with sessionmaker(engine)(expire_on_commit=False) as session:
+        session.get(User, student.id).display_name = "Ada Lovelace"
+        session.commit()
+
+    insert_submission(engine, a_id, default_user.name, user_id=default_user.id)
+    insert_submission(engine, a_id, student.name, user_id=student.id)
+
+    # the search is a case-insensitive substring match on the display name
+    url = (
+        service_base_url
+        + f"lectures/{l_id}/assignments/{a_id}/submissions/?instructor-version=true&search=ada"
+    )
+    response = await http_server_client.fetch(
+        url, method="GET", headers={"Authorization": f"Token {default_token}"}
+    )
+    assert response.code == HTTPStatus.OK
+    data = json.loads(response.body.decode())
+    assert data["total_items"] == 1
+    assert len(data["users"]) == 1
+    assert data["users"][0]["user"]["display_name"] == "Ada Lovelace"
+    # a user whose display name does not match the search is excluded
+    assert {u["user"]["id"] for u in data["users"]} == {student.id}
+
+
+async def test_get_submissions_instructor_version_search_case_insensitive(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor of lecture 3
+    a_id = 4  # assignment_2 of lecture 3
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+
+    student = insert_student(engine, "student1", l_id)
+    with sessionmaker(engine)(expire_on_commit=False) as session:
+        session.get(User, student.id).display_name = "Ada Lovelace"
+        session.commit()
+
+    insert_submission(engine, a_id, default_user.name, user_id=default_user.id)
+    insert_submission(engine, a_id, student.name, user_id=student.id)
+
+    url = (
+        service_base_url
+        + f"lectures/{l_id}/assignments/{a_id}/submissions/?instructor-version=true&search=LOVELACE"
+    )
+    response = await http_server_client.fetch(
+        url, method="GET", headers={"Authorization": f"Token {default_token}"}
+    )
+    assert response.code == HTTPStatus.OK
+    data = json.loads(response.body.decode())
+    assert data["total_items"] == 1
+    assert [u["user"]["id"] for u in data["users"]] == [student.id]
+
+
+async def test_get_submissions_instructor_version_search_no_matches(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor of lecture 3
+    a_id = 4  # assignment_2 of lecture 3
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+    other_user = insert_student(engine, "student1", l_id)
+
+    insert_submission(engine, a_id, default_user.name, user_id=default_user.id)
+    insert_submission(engine, a_id, other_user.name, user_id=other_user.id)
+
+    url = (
+        service_base_url
+        + f"lectures/{l_id}/assignments/{a_id}/submissions/?instructor-version=true&search=nomatch"
+    )
+    response = await http_server_client.fetch(
+        url, method="GET", headers={"Authorization": f"Token {default_token}"}
+    )
+    assert response.code == HTTPStatus.OK
+    data = json.loads(response.body.decode())
+    assert data["users"] == []
+    assert data["total_items"] == 0
+    assert data["total_pages"] == 0
+    # no user matches the search, but the assignment still has submissions at all
+    assert data["total_items_unfiltered"] == 2
+
+
+async def test_get_submissions_instructor_version_search_escapes_like_wildcards(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor of lecture 3
+    a_id = 4  # assignment_2 of lecture 3
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+
+    student = insert_student(engine, "student1", l_id)
+    with sessionmaker(engine)(expire_on_commit=False) as session:
+        session.get(User, student.id).display_name = "test_user"
+        session.commit()
+
+    insert_submission(engine, a_id, default_user.name, user_id=default_user.id)
+    insert_submission(engine, a_id, student.name, user_id=student.id)
+
+    headers = {"Authorization": f"Token {default_token}"}
+
+    # "_" must be matched literally: only the student display name contains an
+    # underscore (as a wildcard it would match a single character in any name)
+    response = await http_server_client.fetch(
+        service_base_url
+        + f"lectures/{l_id}/assignments/{a_id}/submissions/?instructor-version=true&search=_",
+        method="GET",
+        headers=headers,
+    )
+    assert response.code == HTTPStatus.OK
+    data = json.loads(response.body.decode())
+    assert [u["user"]["id"] for u in data["users"]] == [student.id]
+    assert data["total_items"] == 1
+
+    # "%" must be matched literally: no display name contains a percent sign
+    # (as a wildcard it would match all users)
+    response = await http_server_client.fetch(
+        service_base_url
+        + f"lectures/{l_id}/assignments/{a_id}/submissions/?instructor-version=true&search=%",
+        method="GET",
+        headers=headers,
+    )
+    assert response.code == HTTPStatus.OK
+    data = json.loads(response.body.decode())
+    assert data["users"] == []
+    assert data["total_items"] == 0
+    assert data["total_pages"] == 0
+
+
+async def test_get_submissions_instructor_version_search_with_feedback_filter(
+    app: GraderServer,
+    service_base_url,
+    http_server_client,
+    default_user,
+    default_token,
+    sql_alchemy_engine,
+    default_roles,
+    default_user_login,
+):
+    l_id = 3  # default user is instructor of lecture 3
+    a_id = 4  # assignment_2 of lecture 3
+    engine = sql_alchemy_engine
+    insert_assignments(engine, l_id)
+
+    student = insert_student(engine, "student1", l_id)
+    with sessionmaker(engine)(expire_on_commit=False) as session:
+        session.get(User, student.id).display_name = "Ada Lovelace"
+        session.commit()
+
+    # default user has no feedback -> dropped by the feedback-status filter
+    insert_submission(engine, a_id, default_user.name, user_id=default_user.id)
+    # student1 matches the search and has generated feedback -> kept
+    insert_submission(
+        engine, a_id, student.name, user_id=student.id, feedback=FeedbackStatus.GENERATED
+    )
+
+    url = (
+        service_base_url
+        + f"lectures/{l_id}/assignments/{a_id}/submissions/?instructor-version=true"
+        + "&search=ada&feedback-status=generated"
+    )
+    response = await http_server_client.fetch(
+        url, method="GET", headers={"Authorization": f"Token {default_token}"}
+    )
+    assert response.code == HTTPStatus.OK
+    data = json.loads(response.body.decode())
+    assert data["total_items"] == 1
+    assert [u["user"]["id"] for u in data["users"]] == [student.id]
 
 
 async def test_get_submissions_lecture_assignment_missmatch(
