@@ -18,7 +18,7 @@ from grader_service.services.file_services import FileServiceError
 from grader_service.services.submissions_service import DEFAULT_PER_PAGE, MAX_PER_PAGE
 from grader_service.handlers.base_handler import GraderBaseHandler, authorize
 from grader_service.handlers.handler_utils import parse_ids
-from grader_service.orm.submission import AutoStatus, Submission
+from grader_service.orm.submission import AutoStatus
 from grader_service.orm.takepart import Role, Scope
 from grader_service.plugins.lti import LTISyncGrades
 from grader_service.registry import VersionSpecifier, register_handler
@@ -681,16 +681,16 @@ class SubmissionCountHandler(GraderBaseHandler):
         :type lecture_id: int
         :param assignment_id: id of the assignment
         :type assignment_id: int
+        :raises APIError: if the assignment does not exist in the given lecture, or the
+            user has no role in the lecture
         """
         lecture_id, assignment_id = parse_ids(lecture_id, assignment_id)
 
-        role = self.get_role(lecture_id)
+        try:
+            count = self.services.submissions.read.count_own_submissions(
+                self.session, self.user, lecture_id, assignment_id
+            )
+        except ServiceError as e:
+            raise self.to_api_error(e)
 
-        usersubmissions_count = (
-            self.session.query(Submission)
-            .filter(Submission.assignid == assignment_id, Submission.user_id == role.user_id)
-            .count()
-        )
-
-        self.write_json({"submission_count": usersubmissions_count})
-        self.session.close()
+        self.write_json({"submission_count": count})

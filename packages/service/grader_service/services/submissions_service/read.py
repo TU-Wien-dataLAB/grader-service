@@ -221,6 +221,29 @@ class SubmissionReadService(BaseService):
         submissions = self._get_user_submissions(session, user_id, conditions)
         return [to_submission_list_item_student_dto(s) for s in submissions]
 
+    def count_own_submissions(
+        self, session: Session, user: User, lecture_id: int, assignment_id: int
+    ) -> int:
+        """Returns the number of submissions made by the user for an assignment,
+        regardless of whether the submissions are soft-deleted or not.
+
+        :param session: the database session
+        :param user: the requesting user
+        :param lecture_id: id of the lecture the assignment has to belong to
+        :param assignment_id: id of the assignment
+        :return: the number of the user's submissions for the assignment
+        :raises NotFoundError: if the assignment does not exist or does not belong to
+            the lecture, or the user has no role in the lecture
+        """
+        self.get_assignment(session, lecture_id, assignment_id)
+        role = self.get_role(session, lecture_id, user)
+        stmt = (
+            select(func.count())
+            .select_from(Submission)
+            .where(Submission.assignid == assignment_id, Submission.user_id == role.user_id)
+        )
+        return session.execute(stmt).scalar_one()
+
     def get_submission_by_id(
         self,
         session: Session,
