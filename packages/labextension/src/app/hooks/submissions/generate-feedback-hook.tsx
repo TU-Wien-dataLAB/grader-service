@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { RowSelectionState } from '@tanstack/react-table';
 import { useMutationStatus } from '../../../widget';
 import { generateFeedback } from '../../../services/grading.service';
 import { getErrorMessage } from '../../components/utils/error';
-import { RowSelectionState } from '@tanstack/react-table';
+import { getSelectedIds } from '../../components/utils/id-selection';
 
 interface IUseGenerateFeedbackProps {
   lectureId: number;
@@ -17,26 +18,20 @@ export const useGenerateFeedback = ({
   const { setStatus } = useMutationStatus();
 
   const mutateGenerateFeedback = useMutation({
-    mutationFn: async (submissionId: number) => {
-      await generateFeedback(lectureId, assignmentId, submissionId);
-    },
-    onSuccess: (_, submissionId) => {
+    mutationFn: (submissionId: number) =>
+      generateFeedback(lectureId, assignmentId, submissionId),
+    onSuccess: () => {
       setStatus({
-        message: 'You successfully generated a feedback!',
+        message:
+          'Feedback requested. This may take a moment, and the status will update automatically.',
         status: 'success'
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['submissions', lectureId, assignmentId]
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['submission', lectureId, assignmentId, submissionId]
       });
     },
     onError: error => {
       setStatus({
         message: getErrorMessage(
           error,
-          'Failed to generate a feedback. Please, try again!'
+          'Failed to generate feedback. Please try again.'
         ),
         status: 'error'
       });
@@ -44,12 +39,29 @@ export const useGenerateFeedback = ({
   });
 
   const handleGenerateFeedback = (submissionId: number) =>
-    mutateGenerateFeedback.mutate(submissionId);
+    mutateGenerateFeedback
+      .mutateAsync(submissionId)
+      .then(() =>
+        queryClient.invalidateQueries({
+          queryKey: ['submission', lectureId, assignmentId, submissionId]
+        })
+      )
+      .catch(() => {
+        // error message is already shown by onError
+      });
 
-  const handleGenerateFeedbackMultiple = (submissionIds: RowSelectionState) =>
-    Object.keys(submissionIds).forEach(id =>
-      handleGenerateFeedback(Number(id))
+  const handleGenerateFeedbackMultiple = async (
+    rowSelection: RowSelectionState
+  ) => {
+    await Promise.allSettled(
+      getSelectedIds(rowSelection).map(id =>
+        mutateGenerateFeedback.mutateAsync(id)
+      )
     );
+    queryClient.invalidateQueries({
+      queryKey: ['submissions', lectureId, assignmentId]
+    });
+  };
 
   return { handleGenerateFeedback, handleGenerateFeedbackMultiple };
 };
