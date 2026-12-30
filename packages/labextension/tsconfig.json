@@ -29,5 +29,5 @@
     "target": "ES2022",
     "types": ["jest", "node", "@testing-library/jest-dom"]
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*", "src/**/*.json"]
 }

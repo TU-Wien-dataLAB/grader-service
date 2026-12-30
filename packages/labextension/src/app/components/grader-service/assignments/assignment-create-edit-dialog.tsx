@@ -118,6 +118,10 @@ export const AssignmentCreateEditDialog = (props: IAssignmentSettingsForm) => {
       }
       if (!createAnother) {
         props.setOpenDialog(false);
+        handleCreateAssignment(newAssignment, props.lectureId);
+      }
+      if (!createAnother) {
+        props.setOpenDialog(false);
       }
     }
   });
@@ -178,9 +182,7 @@ export const AssignmentCreateEditDialog = (props: IAssignmentSettingsForm) => {
     const minutesDiff = timeDiff.minutesDiff;
     const parts: string[] = [];
     if (daysDiff > 0) {
-      parts.push(
-        `${daysDiff} ${pluralize({ text: 'day', data: daysDiff })}`
-      );
+      parts.push(`${daysDiff} ${pluralize({ text: 'day', data: daysDiff })}`);
     }
     if (hoursDiff > 0) {
       parts.push(
@@ -691,7 +693,6 @@ export const AssignmentCreateEditDialog = (props: IAssignmentSettingsForm) => {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      )}
-    </Dialog>
-  );
-};
+    )}
+      </Dialog>
+  )};

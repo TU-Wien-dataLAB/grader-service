@@ -21,6 +21,7 @@ const DropdownMenuTrigger = React.forwardRef<
   return (
     <MenuPrimitive.Trigger
       ref={ref}
+      className="cursor-pointer"
       data-slot="dropdown-menu-trigger"
       {...props}
     />

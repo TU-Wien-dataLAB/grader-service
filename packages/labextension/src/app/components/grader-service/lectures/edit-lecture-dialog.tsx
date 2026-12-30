@@ -28,6 +28,7 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '../../../shadcn-components/ui/tooltip';
+import { useTranslation } from 'react-i18next';
 
 interface IEditLectureDialog {
   lecture: Lecture;
@@ -37,6 +38,7 @@ export const EditLectureDialog = (props: IEditLectureDialog) => {
   const [openDialog, setOpenDialog] = useState(false);
 
   const { mutateLecture } = useUpdateLecture();
+  const { t } = useTranslation();
 
   const form = useForm({
     defaultValues: {
@@ -44,11 +46,6 @@ export const EditLectureDialog = (props: IEditLectureDialog) => {
       status: props.lecture.complete ? 'completed' : 'active'
     },
     onSubmit: async ({ value }) => {
-      // don't do anything if values haven't changed
-      if (form.state.isPristine) {
-        setOpenDialog(false);
-        return;
-      }
       await mutateLecture.mutateAsync({
         name: value.name.trim(),
         complete: value.status === 'completed',
@@ -73,7 +70,7 @@ export const EditLectureDialog = (props: IEditLectureDialog) => {
           />
         </DialogTrigger>
         <TooltipContent>
-          <p>Edit course</p>
+          <p>{t('course.editTooltip')}</p>
         </TooltipContent>
       </Tooltip>
       <DialogContent className="sm:max-w-186">
