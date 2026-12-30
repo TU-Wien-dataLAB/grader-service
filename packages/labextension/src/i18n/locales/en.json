@@ -1,0 +1,38 @@
+{
+  "sidebar": {
+    "instructorView": "Instructor View",
+    "studentView": "Student View",
+    "collapse": "Collapse Sidebar"
+  },
+  "noResults": "No results found",
+  "course": {
+    "hello": "Hello, {{name}}",
+    "title": "Courses",
+    "searchPlaceholder": "Search for course",
+    "results_one": "<bold>{{count, number}}</bold> result found for <bold>“{{query}}”</bold>",
+    "results_other": "<bold>{{count, number}}</bold> results found for <bold>“{{query}}”</bold>",
+
+    "gridView": "Grid view",
+    "listView": "List view",
+    "editTooltip": "Edit course",
+    "filter": {
+      "status": {
+        "active": "Active",
+        "completed": "Completed"
+      }
+    },
+    "sort": {
+      "newest": "Date: new to old",
+      "oldest": "Date: old to new",
+      "titleAsc": "Title: A–Z",
+      "titleDesc": "Title: Z–A"
+    },
+    "actions": {
+      "sort": "Sort"
+    },
+    "assignments_one": "{{count, number}} Assignment",
+    "assignments_other": "{{count, number}} Assignments",
+    "students_one": "{{count, number}} Student",
+    "students_other": "{{count, number}} Students"
+  }
+}

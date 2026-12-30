@@ -8,6 +8,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger
 } from '../../shadcn-components/ui/dropdown-menu';
+import { useTranslation } from 'react-i18next';
 
 interface ISortButtonProps {
   className?: string;
@@ -17,6 +18,7 @@ interface ISortButtonProps {
 
 export const SortButton = (props: ISortButtonProps) => {
   const [sortValue, setSortValue] = useState('');
+  const { t } = useTranslation();
   const handleSortChange = (value: string) => {
     setSortValue(value);
     switch (value) {
@@ -37,33 +39,36 @@ export const SortButton = (props: ISortButtonProps) => {
   return (
     <div className={`flex flex-row justify-center`}>
       <DropdownMenu modal={false}>
-        <DropdownMenuTrigger>
-          <Button
-            variant={'link'}
-            className={'px-2 justify-self-end underline'}
-          >
-            <ArrowUpDown
-              className={'text-primary size-4 justify-self-center'}
-            />
-            Sort
-          </Button>
-        </DropdownMenuTrigger>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              data-testid="sort-btn"
+              variant={'link'}
+              className={'px-2 justify-self-end underline'}
+            >
+              <ArrowUpDown
+                className={'text-primary size-4 justify-self-center'}
+              />
+              {t('course.actions.sort')}
+            </Button>
+          }
+        />
         <DropdownMenuContent>
           <DropdownMenuRadioGroup
             value={sortValue}
             onValueChange={handleSortChange}
           >
             <DropdownMenuRadioItem value={'date-new-to-old'}>
-              Date: new to old
+              {t('course.sort.newest')}
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value={'date-old-to-new'}>
-              Date: old to new
+              {t('course.sort.oldest')}
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value={'title-a-z'}>
-              Title: A-Z
+              {t('course.sort.titleAsc')}
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value={'title-z-a'}>
-              Title: Z-A
+              {t('course.sort.titleDesc')}
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>

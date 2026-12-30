@@ -10,6 +10,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger
 } from '../../shadcn-components/ui/dropdown-menu';
+import { useTranslation } from 'react-i18next';
 
 export interface IFilterOption<V extends string = string> {
   value: V;
@@ -27,22 +28,29 @@ interface IFilterLecturesButtonProps {
 }
 
 export const FilterLecturesButton = (props: IFilterLecturesButtonProps) => {
+  const { t } = useTranslation();
   return (
     <DropdownMenu modal={false}>
-      <DropdownMenuTrigger>
-        <Button variant={'link'} className={'p-2 justify-self-end underline'}>
-          <ListFilter className={'text-primary size-4 justify-self-center'} />
-          Filter
-        </Button>
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            data-testid="filter-btn"
+            variant={'link'}
+            className={'p-2 justify-self-end underline'}
+          >
+            <ListFilter className={'text-primary size-4 justify-self-center'} />
+            Filter
+          </Button>
+        }
+      />
       <DropdownMenuContent align={'start'}>
         <DropdownMenuGroup>
           <DropdownMenuLabel>Status</DropdownMenuLabel>
           <DropdownMenuItem onClick={() => props.setFilterBy('active')}>
-            Active
+            {t('course.filter.status.active')}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => props.setFilterBy('completed')}>
-            Completed
+            {t('course.filter.status.completed')}
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
@@ -59,12 +67,14 @@ interface IGroupedFilterButtonProps {
 export const GroupedFilterButton = (props: IGroupedFilterButtonProps) => {
   return (
     <DropdownMenu modal={false}>
-      <DropdownMenuTrigger>
-        <Button variant={'link'} className={'p-1 justify-self-end'}>
-          <ListFilter className={'text-primary size-5 justify-self-center'} />
-          Filter
-        </Button>
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger
+        render={
+          <Button variant={'link'} className={'p-1 justify-self-end'}>
+            <ListFilter className={'text-primary size-5 justify-self-center'} />
+            Filter
+          </Button>
+        }
+      />
       <DropdownMenuContent align={'end'}>
         {props.allFilters &&
           props.allFilters.map(group =>

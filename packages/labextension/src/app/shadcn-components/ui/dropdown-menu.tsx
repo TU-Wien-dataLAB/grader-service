@@ -14,15 +14,21 @@ function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
   return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />;
 }
 
-function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
+const DropdownMenuTrigger = React.forwardRef<
+  HTMLButtonElement,
+  MenuPrimitive.Trigger.Props
+>(({ ...props }, ref) => {
   return (
     <MenuPrimitive.Trigger
+      ref={ref}
       className="cursor-pointer"
       data-slot="dropdown-menu-trigger"
       {...props}
     />
   );
-}
+});
+
+DropdownMenuTrigger.displayName = 'DropdownMenuTrigger';
 
 function DropdownMenuContent({
   align = 'start',
