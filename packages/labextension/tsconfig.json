@@ -27,7 +27,7 @@
     "strictNullChecks": false,
     "skipLibCheck": true,
     "target": "ES2022",
-    "types": ["jest", "node"]
+    "types": ["jest", "node", "@testing-library/jest-dom"]
   },
   "include": ["src/**/*", "src/**/*.json"]
 }
