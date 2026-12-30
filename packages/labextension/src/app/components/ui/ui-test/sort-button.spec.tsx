@@ -20,9 +20,9 @@ test('should show correct sort options', async () => {
     screen.getByRole('menuitemradio', { name: 'Date: old to new' })
   ).toBeInTheDocument();
   expect(
-    screen.getByRole('menuitemradio', { name: 'Title: A-Z' })
+    screen.getByRole('menuitemradio', { name: 'Title: A–Z' })
   ).toBeInTheDocument();
   expect(
-    screen.getByRole('menuitemradio', { name: 'Title: Z-A' })
+    screen.getByRole('menuitemradio', { name: 'Title: Z–A' })
   ).toBeInTheDocument();
 });

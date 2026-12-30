@@ -4,7 +4,7 @@ import { createAllProvidersWrapper } from '../../../../test/utils';
 import { Header } from '../header';
 import { getCurrentUser } from '../../../../services/user.service';
 
-jest.mock('../../../services/user.service');
+jest.mock('../../../../services/user.service');
 
 const mockedGetCurrentUser = jest.mocked(getCurrentUser);
 

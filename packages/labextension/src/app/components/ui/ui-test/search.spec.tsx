@@ -4,7 +4,7 @@ import { loadObject } from '../../../../services/storage.service';
 import { SearchField } from '../search';
 import React from 'react';
 
-jest.mock('../../../services/storage.service', () => ({
+jest.mock('../../../../services/storage.service', () => ({
   loadObject: jest.fn(),
   storeObject: jest.fn()
 }));

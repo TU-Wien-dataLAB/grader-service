@@ -5,7 +5,7 @@ import { createAllProvidersWrapper } from '../../../../test/utils';
 import { getLectures } from '../../../../services/lectures.service';
 import { SidebarProvider } from '../../../shadcn-components/ui/sidebar';
 
-jest.mock('../../../services/lectures.service');
+jest.mock('../../../../services/lectures.service');
 
 const mockedGetAllLectures = jest.mocked(getLectures);
 
