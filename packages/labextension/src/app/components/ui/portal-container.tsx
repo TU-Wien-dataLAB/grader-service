@@ -1,9 +1,11 @@
 import * as React from 'react';
 import { cn } from '../../lib/utils';
 
-export const PortalContainerContext = React.createContext<HTMLElement | null>(
-  null
-);
+// undefined: no provider, so portals fall back to document.body
+// null: provider present, but its container has not mounted yet
+export const PortalContainerContext = React.createContext<
+  HTMLElement | null | undefined
+>(undefined);
 export const usePortalContainer = () =>
   React.useContext(PortalContainerContext);
 
