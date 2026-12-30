@@ -17,11 +17,8 @@ import { useAssignmentStatus } from '../../../hooks/assignment/assignment-status
 import { Checkbox } from '../../../shadcn-components/ui/checkbox';
 import { CornerDownRight } from 'lucide-react';
 import { Textarea } from '../../../shadcn-components/ui/textarea';
-import {
-  CreatedAssignmentBadge,
-  ReleasedAssignmentBadge
-} from '../../ui/badges';
 import { Badge } from '../../../shadcn-components/ui/badge';
+import { CustomBadge } from '../../ui/badges';
 
 interface IReleaseDialog {
   assignments: Assignment | IAssignmentChecked[];
@@ -53,11 +50,11 @@ export const ReleaseDialog = (props: IReleaseDialog) => {
     const status = assignment.status;
     switch (status) {
       case 'created':
-        return <CreatedAssignmentBadge />;
+        return <CustomBadge type="not_released" />;
       case 'pushed':
         return <Badge>Pushed</Badge>;
       case 'released':
-        return <ReleasedAssignmentBadge />;
+        return <CustomBadge type="released" />;
       case 'complete':
         return <Badge>Completed</Badge>;
     }

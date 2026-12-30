@@ -5,7 +5,7 @@ import {
   INDENT_STEP,
   NestedTable,
   selectColumn
-} from '../../ui/nested-table/nested-table';
+} from '../../ui/nested-table';
 import { determineFileSize, getDate } from '../../utils/utils';
 import {
   ColumnFiltersState,
